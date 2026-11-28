@@ -1,14 +1,22 @@
 import { apiFetch } from "@/lib/api/client";
+import type { DocumentBBox } from "@/lib/api/documents";
 
 export interface ChatSessionPublic {
   id: string;
   workspace_id: string;
   title: string;
+  scoped_document_ids?: string[] | null;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface ChatSessionListResponse {
   items: ChatSessionPublic[];
+  pagination?: {
+    page: number;
+    page_size: number;
+    total: number;
+  };
 }
 
 export interface CitationPublic {
@@ -21,6 +29,9 @@ export interface CitationPublic {
   source_excerpt: string;
   claim_text: string | null;
   verification_status: string;
+  section_path?: string | null;
+  article_label?: string | null;
+  bboxes?: DocumentBBox[] | null;
 }
 
 export interface ChatMessagePublic {
@@ -30,11 +41,35 @@ export interface ChatMessagePublic {
   answer_status: string | null;
   abstention_reason: string | null;
   citations: CitationPublic[];
+  created_at?: string;
 }
 
 export interface ChatSessionDetailResponse {
   session: ChatSessionPublic;
   messages: ChatMessagePublic[];
+}
+
+export interface SearchHitPublic {
+  chunk_id: string;
+  document_id: string;
+  document_title: string;
+  page_start: number;
+  page_end: number;
+  section_path: string | null;
+  article_label: string | null;
+  excerpt: string;
+  score: number;
+  bboxes?: DocumentBBox[] | null;
+}
+
+export async function searchWorkspaceDocuments(
+  workspaceId: string,
+  payload: { query: string; document_ids?: string[]; limit?: number }
+): Promise<{ items: SearchHitPublic[]; evidence_gate_passed: boolean }> {
+  return apiFetch(`/api/v1/workspaces/${workspaceId}/search`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function listChatSessions(
@@ -48,13 +83,20 @@ export async function listChatSessions(
 
 export async function createChatSession(
   workspaceId: string,
-  title?: string
+  title?: string,
+  scopedDocumentIds?: string[]
 ): Promise<ChatSessionPublic> {
   return apiFetch<ChatSessionPublic>(
     `/api/v1/workspaces/${workspaceId}/chat/sessions`,
     {
       method: "POST",
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({
+        title,
+        scoped_document_ids:
+          scopedDocumentIds && scopedDocumentIds.length > 0
+            ? scopedDocumentIds
+            : undefined,
+      }),
     }
   );
 }
@@ -66,4 +108,38 @@ export async function getChatSessionDetail(
   return apiFetch<ChatSessionDetailResponse>(
     `/api/v1/workspaces/${workspaceId}/chat/sessions/${sessionId}`
   );
+}
+
+export async function renameChatSession(
+  workspaceId: string,
+  sessionId: string,
+  title: string
+): Promise<ChatSessionPublic> {
+  return apiFetch<ChatSessionPublic>(
+    `/api/v1/workspaces/${workspaceId}/chat/sessions/${sessionId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ title }),
+    }
+  );
+}
+
+export async function deleteChatSession(
+  workspaceId: string,
+  sessionId: string
+): Promise<void> {
+  await apiFetch(
+    `/api/v1/workspaces/${workspaceId}/chat/sessions/${sessionId}`,
+    { method: "DELETE" }
+  );
+}
+
+export async function getMessageCitations(
+  workspaceId: string,
+  messageId: string
+): Promise<CitationPublic[]> {
+  const res = await apiFetch<{ message_id: string; items: CitationPublic[] }>(
+    `/api/v1/workspaces/${workspaceId}/chat/messages/${messageId}/citations`
+  );
+  return res.items;
 }

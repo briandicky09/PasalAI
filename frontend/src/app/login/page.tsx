@@ -1,20 +1,30 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
+import { AuthLayoutShell } from "@/components/auth/auth-layout-shell";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { loginAccount } from "@/lib/api/auth";
-import { ApiRequestError } from "@/lib/api/client";
 
-export default function LoginPage(): React.JSX.Element {
+function getSafeNextPath(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/app";
+  }
+  return raw;
+}
+
+function LoginFormInner(): React.JSX.Element {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const searchParams = useSearchParams();
+  const nextPath = getSafeNextPath(searchParams.get("next"));
+
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -22,74 +32,108 @@ export default function LoginPage(): React.JSX.Element {
     setLoading(true);
     try {
       await loginAccount({ email, password });
-      router.push("/console");
+      router.push(nextPath);
     } catch (err) {
-      if (err instanceof ApiRequestError) {
-        setError(err.message);
-      } else {
-        setError("Gagal masuk. Periksa koneksi Anda.");
-      }
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal masuk. Periksa email dan kata sandi Anda."
+      );
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F5F7FA] px-4">
-      <Card className="w-full max-w-md p-6">
-        <h1 className="text-xl font-semibold text-[#172B4D]">
-          Masuk ke PasalAI
-        </h1>
-        <p className="mt-1 text-sm text-brand-muted">
-          Konsol verifikasi Phase 2–4 (Autentikasi, Workspace, Dokumen & AI).
-        </p>
+    <AuthLayoutShell
+      title="Masuk ke PasalAI"
+      subtitle="Akses workspace personal dan organisasi Anda secara aman."
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          id="login-email"
+          label="Email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="nama@perusahaan.co.id"
+        />
+
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-medium text-brand-ink"
+            >
+              Kata Sandi
+            </label>
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-brand-blue hover:underline"
+            >
+              Lupa kata sandi?
+            </Link>
+          </div>
+          <Input
+            id="login-password"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
+        </div>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          <div
+            role="alert"
+            className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+          >
             {error}
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-[#172B4D]">
-              Email
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-brand-border px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
-              placeholder="nama@perusahaan.co.id"
-            />
-          </div>
+        <Button
+          type="submit"
+          variant="dark"
+          loading={loading}
+          className="w-full py-2.5"
+        >
+          {loading ? "Memverifikasi sesi..." : "Masuk"}
+        </Button>
+      </form>
 
-          <div>
-            <label className="block text-sm font-medium text-[#172B4D]">
-              Kata Sandi
-            </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-brand-border px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
-            />
-          </div>
-
-          <Button type="submit" disabled={loading} className="w-full bg-[#2563EB]">
-            {loading ? "Memproses..." : "Masuk"}
-          </Button>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-brand-muted">
+      <div className="mt-6 flex items-center justify-between border-t border-brand-border pt-4 text-xs text-brand-muted">
+        <span>
           Belum punya akun?{" "}
-          <Link href="/register" className="font-medium text-[#2563EB] hover:underline">
-            Daftar akun baru
+          <Link
+            href="/register"
+            className="font-semibold text-brand-blue hover:underline"
+          >
+            Daftar gratis
           </Link>
-        </p>
-      </Card>
-    </main>
+        </span>
+        <Link href="/demo" className="font-medium text-brand-ink hover:underline">
+          Coba Demo →
+        </Link>
+      </div>
+    </AuthLayoutShell>
+  );
+}
+
+export default function LoginPage(): React.JSX.Element {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-brand-surface text-sm text-brand-muted">
+          Memuat halaman masuk...
+        </div>
+      }
+    >
+      <LoginFormInner />
+    </React.Suspense>
   );
 }

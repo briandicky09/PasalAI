@@ -6,8 +6,17 @@
   color-scheme: light;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: #ffffff;
-  color: #0f172a;
+  color: #172033;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+::selection {
+  background-color: #dbeafe;
+  color: #172033;
 }

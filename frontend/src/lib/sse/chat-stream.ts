@@ -42,33 +42,10 @@ export function parseSseBlock(rawBlock: string): RagStreamEvent | null {
   return { event: eventName, data: parsed } as RagStreamEvent;
 }
 
-export async function streamWorkspaceChatMessage(
-  workspaceId: string,
-  sessionId: string,
-  content: string,
-  onEvent: (ev: RagStreamEvent) => void,
-  signal?: AbortSignal
+async function consumeSseResponse(
+  response: Response,
+  onEvent: (ev: RagStreamEvent) => void
 ): Promise<void> {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    Accept: "text/event-stream",
-  };
-  const csrf = getCsrfToken();
-  if (csrf) {
-    headers["X-CSRF-Token"] = csrf;
-  }
-
-  const response = await fetch(
-    `${getApiBaseUrl()}/api/v1/workspaces/${workspaceId}/chat/sessions/${sessionId}/messages`,
-    {
-      method: "POST",
-      headers,
-      credentials: "include",
-      body: JSON.stringify({ content }),
-      signal,
-    }
-  );
-
   if (!response.ok || !response.body) {
     throw await parseSafeErrorResponse(response);
   }
@@ -103,4 +80,58 @@ export async function streamWorkspaceChatMessage(
       onEvent(ev);
     }
   }
+}
+
+export async function streamWorkspaceChatMessage(
+  workspaceId: string,
+  sessionId: string,
+  content: string,
+  onEvent: (ev: RagStreamEvent) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Accept: "text/event-stream",
+  };
+  const csrf = getCsrfToken();
+  if (csrf) {
+    headers["X-CSRF-Token"] = csrf;
+  }
+
+  const response = await fetch(
+    `${getApiBaseUrl()}/api/v1/workspaces/${workspaceId}/chat/sessions/${sessionId}/messages`,
+    {
+      method: "POST",
+      headers,
+      credentials: "include",
+      body: JSON.stringify({ content }),
+      signal,
+    }
+  );
+
+  await consumeSseResponse(response, onEvent);
+}
+
+export async function streamDemoQuestion(
+  question: string,
+  documentIds: string[] | undefined,
+  onEvent: (ev: RagStreamEvent) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  const response = await fetch(`${getApiBaseUrl()}/api/v1/demo/ask`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+    },
+    credentials: "include",
+    body: JSON.stringify({
+      question,
+      document_ids:
+        documentIds && documentIds.length > 0 ? documentIds : undefined,
+    }),
+    signal,
+  });
+
+  await consumeSseResponse(response, onEvent);
 }

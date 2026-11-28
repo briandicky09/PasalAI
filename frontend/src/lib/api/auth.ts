@@ -29,6 +29,21 @@ export interface RegisterResponse {
   csrf_token: string;
 }
 
+export interface StatusMessageResponse {
+  status: string;
+  message: string;
+}
+
+export interface SessionItemPublic {
+  id: string;
+  user_agent: string | null;
+  ip_address: string | null;
+  expires_at: string;
+  last_seen_at: string;
+  created_at: string;
+  is_current: boolean;
+}
+
 export async function registerAccount(payload: {
   full_name: string;
   email: string;
@@ -66,4 +81,64 @@ export async function logoutAccount(): Promise<void> {
     body: JSON.stringify({}),
   });
   setCsrfToken(null);
+}
+
+export async function logoutAllAccounts(): Promise<StatusMessageResponse> {
+  const res = await apiFetch<StatusMessageResponse>("/api/v1/auth/logout-all", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+  setCsrfToken(null);
+  return res;
+}
+
+export async function forgotPassword(
+  email: string
+): Promise<StatusMessageResponse> {
+  return apiFetch<StatusMessageResponse>("/api/v1/auth/forgot-password", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function resetPassword(payload: {
+  token: string;
+  new_password: string;
+}): Promise<StatusMessageResponse> {
+  return apiFetch<StatusMessageResponse>("/api/v1/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateProfile(payload: {
+  full_name: string;
+}): Promise<{ user: UserPublic }> {
+  return apiFetch<{ user: UserPublic }>("/api/v1/auth/profile", {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function changePassword(payload: {
+  current_password: string;
+  new_password: string;
+}): Promise<StatusMessageResponse> {
+  return apiFetch<StatusMessageResponse>("/api/v1/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function listSessions(): Promise<SessionItemPublic[]> {
+  const res = await apiFetch<{ items: SessionItemPublic[] }>(
+    "/api/v1/auth/sessions"
+  );
+  return res.items;
+}
+
+export async function revokeSession(sessionId: string): Promise<void> {
+  await apiFetch(`/api/v1/auth/sessions/${sessionId}`, {
+    method: "DELETE",
+  });
 }

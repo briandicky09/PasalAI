@@ -1,0 +1,97 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
+
+import { AuthLayoutShell } from "@/components/auth/auth-layout-shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { forgotPassword } from "@/lib/api/auth";
+
+export default function ForgotPasswordPage(): React.JSX.Element {
+  const [email, setEmail] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [sentMessage, setSentMessage] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent): Promise<void> {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await forgotPassword(email);
+      setSentMessage(
+        res.message ||
+          "Apabila email terdaftar, instruksi pemulihan kata sandi telah dikirim."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal memproses permintaan pemulihan kata sandi."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <AuthLayoutShell
+      title="Lupa Kata Sandi"
+      subtitle="Masukkan email akun Anda untuk menerima tautan pengaturan ulang kata sandi."
+    >
+      {sentMessage ? (
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-relaxed text-emerald-900">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+            <span>{sentMessage}</span>
+          </div>
+          <Link
+            href="/login"
+            className="inline-flex w-full items-center justify-center rounded-lg bg-brand-navy py-2.5 text-sm font-medium text-white hover:bg-brand-navyDeep"
+          >
+            Kembali ke Halaman Masuk
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
+            id="forgot-email"
+            label="Email Terdaftar"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nama@perusahaan.co.id"
+          />
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+            >
+              {error}
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            variant="dark"
+            loading={loading}
+            className="w-full py-2.5"
+          >
+            Kirim Tautan Pemulihan
+          </Button>
+        </form>
+      )}
+
+      <div className="mt-6 border-t border-brand-border pt-4 text-center text-xs text-brand-muted">
+        Ingat kata sandi Anda?{" "}
+        <Link href="/login" className="font-semibold text-brand-blue hover:underline">
+          Masuk sekarang
+        </Link>
+      </div>
+    </AuthLayoutShell>
+  );
+}

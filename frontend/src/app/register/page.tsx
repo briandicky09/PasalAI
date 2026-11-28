@@ -1,21 +1,31 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
+import { AuthLayoutShell } from "@/components/auth/auth-layout-shell";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { registerAccount } from "@/lib/api/auth";
-import { ApiRequestError } from "@/lib/api/client";
 
-export default function RegisterPage(): React.JSX.Element {
+function getSafeNextPath(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return "/app";
+  }
+  return raw;
+}
+
+function RegisterFormInner(): React.JSX.Element {
   const router = useRouter();
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const searchParams = useSearchParams();
+  const nextPath = getSafeNextPath(searchParams.get("next"));
+
+  const [fullName, setFullName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -23,90 +33,107 @@ export default function RegisterPage(): React.JSX.Element {
     setLoading(true);
     try {
       await registerAccount({ full_name: fullName, email, password });
-      router.push("/console");
+      router.push(nextPath);
     } catch (err) {
-      if (err instanceof ApiRequestError) {
-        setError(err.message);
-      } else {
-        setError("Gagal mendaftar. Periksa koneksi Anda.");
-      }
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Registrasi gagal. Periksa kembali isian Anda."
+      );
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F5F7FA] px-4">
-      <Card className="w-full max-w-md p-6">
-        <h1 className="text-xl font-semibold text-[#172B4D]">
-          Daftar Akun PasalAI
-        </h1>
-        <p className="mt-1 text-sm text-brand-muted">
-          Personal Workspace dibuat otomatis saat pendaftaran berhasil.
-        </p>
+    <AuthLayoutShell
+      title="Buat Akun PasalAI"
+      subtitle="Workspace personal akan dibuat otomatis saat Anda mendaftar."
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          id="reg-name"
+          label="Nama Lengkap"
+          type="text"
+          required
+          minLength={2}
+          autoComplete="name"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          placeholder="Nama lengkap Anda"
+        />
+
+        <Input
+          id="reg-email"
+          label="Email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="nama@instansi.co.id"
+        />
+
+        <Input
+          id="reg-password"
+          label="Kata Sandi"
+          type="password"
+          required
+          minLength={8}
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Minimal 8 karakter"
+          hint="Gunakan kombinasi huruf dan angka minimal 8 karakter."
+        />
 
         {error && (
-          <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          <div
+            role="alert"
+            className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+          >
             {error}
           </div>
         )}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-[#172B4D]">
-              Nama Lengkap
-            </label>
-            <input
-              type="text"
-              required
-              minLength={2}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-brand-border px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
-              placeholder="Andi Wijaya"
-            />
-          </div>
+        <Button
+          type="submit"
+          variant="dark"
+          loading={loading}
+          className="w-full py-2.5"
+        >
+          {loading ? "Membuat akun & workspace..." : "Daftar & Masuk"}
+        </Button>
+      </form>
 
-          <div>
-            <label className="block text-sm font-medium text-[#172B4D]">
-              Email
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-brand-border px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
-              placeholder="andi@perusahaan.co.id"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-[#172B4D]">
-              Kata Sandi (min. 8 karakter, huruf & angka)
-            </label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-brand-border px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
-            />
-          </div>
-
-          <Button type="submit" disabled={loading} className="w-full bg-[#2563EB]">
-            {loading ? "Mendaftarkan..." : "Daftar & Masuk"}
-          </Button>
-        </form>
-
-        <p className="mt-4 text-center text-sm text-brand-muted">
-          Sudah punya akun?{" "}
-          <Link href="/login" className="font-medium text-[#2563EB] hover:underline">
+      <div className="mt-6 flex items-center justify-between border-t border-brand-border pt-4 text-xs text-brand-muted">
+        <span>
+          Sudah memiliki akun?{" "}
+          <Link
+            href="/login"
+            className="font-semibold text-brand-blue hover:underline"
+          >
             Masuk di sini
           </Link>
-        </p>
-      </Card>
-    </main>
+        </span>
+        <Link href="/demo" className="font-medium text-brand-ink hover:underline">
+          Lihat Demo
+        </Link>
+      </div>
+    </AuthLayoutShell>
+  );
+}
+
+export default function RegisterPage(): React.JSX.Element {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-brand-surface text-sm text-brand-muted">
+          Memuat formulir pendaftaran...
+        </div>
+      }
+    >
+      <RegisterFormInner />
+    </React.Suspense>
   );
 }
