@@ -1,0 +1,70 @@
+import uuid
+
+from app.db.models import Base
+from app.db.repository import WorkspaceScopedRepository
+from app.modules.documents.models import Document
+from sqlalchemy.dialects import postgresql
+
+EXPECTED_15_TABLES = {
+    "users",
+    "sessions",
+    "workspaces",
+    "workspace_members",
+    "workspace_invitations",
+    "documents",
+    "document_chunks",
+    "ingestion_jobs",
+    "chat_sessions",
+    "chat_messages",
+    "citations",
+    "retrieval_traces",
+    "audit_logs",
+    "eval_runs",
+    "eval_case_results",
+}
+
+WORKSPACE_OWNED_TABLES = {
+    "documents",
+    "document_chunks",
+    "ingestion_jobs",
+    "chat_sessions",
+    "chat_messages",
+    "citations",
+    "retrieval_traces",
+}
+
+
+def test_all_15_required_tables_registered() -> None:
+    assert set(Base.metadata.tables.keys()) == EXPECTED_15_TABLES
+
+
+def test_workspace_owned_tables_have_explicit_workspace_id() -> None:
+    for table_name in WORKSPACE_OWNED_TABLES:
+        table = Base.metadata.tables[table_name]
+        assert "workspace_id" in table.c, f"{table_name} wajib memiliki kolom workspace_id"
+        assert table.c.workspace_id.nullable is False
+
+
+def test_documents_partial_unique_sha256_index_exists() -> None:
+    doc_table = Base.metadata.tables["documents"]
+    index_names = {idx.name for idx in doc_table.indexes}
+    assert "uq_documents_workspace_sha256_active" in index_names
+
+
+def test_document_chunks_has_hnsw_and_gin_indexes() -> None:
+    chunk_table = Base.metadata.tables["document_chunks"]
+    index_names = {idx.name for idx in chunk_table.indexes}
+    assert "ix_chunks_embedding_hnsw" in index_names
+    assert "ix_chunks_fts_gin" in index_names
+    assert "ix_chunks_workspace_doc_page" in index_names
+
+
+def test_workspace_scoped_repository_filters_by_workspace_id() -> None:
+    class DummyDocRepo(WorkspaceScopedRepository[Document]):
+        model = Document
+
+    ws_id = uuid.uuid4()
+    repo = DummyDocRepo(session=None, workspace_id=ws_id)  # type: ignore[arg-type]
+    stmt = repo._base_workspace_query()
+    compiled = str(stmt.compile(dialect=postgresql.dialect()))
+    assert "documents.workspace_id =" in compiled

@@ -1,0 +1,1 @@
+"""PasalAI Backend Modular Monolith."""
