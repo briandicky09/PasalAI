@@ -1,0 +1,385 @@
+import uuid
+from collections.abc import Awaitable, Callable
+from uuid import UUID
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import Settings
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.storage import BaseStorageService, StorageService
+from app.db.base import utc_now
+from app.modules.auth.models import User
+from app.modules.documents.models import Document, IngestionJob
+from app.modules.documents.repository import DocumentRepository
+from app.modules.documents.schemas import (
+    DocumentChunkDetailResponse,
+    DocumentListResponse,
+    DocumentPublic,
+    DocumentStatusResponse,
+    DocumentViewUrlResponse,
+    UpdateDocumentMetadataRequest,
+)
+from app.modules.documents.validator import validate_pdf_bytes
+from app.modules.workspaces.models import Workspace
+from app.modules.workspaces.rbac import WorkspaceRole, can_delete_document
+from app.modules.workspaces.repository import record_audit_log
+from app.modules.workspaces.schemas import PaginationMeta
+
+JobEnqueuerFn = Callable[[UUID], Awaitable[str | None]]
+
+
+def _to_document_public(doc: Document) -> DocumentPublic:
+    return DocumentPublic(
+        id=doc.id,
+        workspace_id=doc.workspace_id,
+        uploaded_by_user_id=doc.uploaded_by_user_id,
+        title=doc.title,
+        original_filename=doc.original_filename,
+        mime_type=doc.mime_type,
+        file_size_bytes=doc.file_size_bytes,
+        page_count=doc.page_count,
+        sha256_hash=doc.sha256_hash,
+        category=doc.category,
+        document_number=doc.document_number,
+        document_year=doc.document_year,
+        pdf_metadata=doc.pdf_metadata,
+        status=doc.status,
+        failure_code=doc.failure_code,
+        failure_message=doc.failure_message,
+        chunk_count=doc.chunk_count,
+        indexed_at=doc.indexed_at,
+        created_at=doc.created_at,
+        updated_at=doc.updated_at,
+    )
+
+
+class DocumentService:
+    """Layanan manajemen dokumen PDF, validasi, deduplikasi SHA-256, dan siklus hidup ingesti."""
+
+    def __init__(
+        self,
+        *,
+        db: AsyncSession,
+        workspace_id: UUID,
+        storage: BaseStorageService,
+        settings: Settings,
+        enqueuer: JobEnqueuerFn,
+    ) -> None:
+        self.db = db
+        self.workspace_id = workspace_id
+        self.storage = storage
+        self.settings = settings
+        self.enqueuer = enqueuer
+        self.repo = DocumentRepository(db, workspace_id)
+
+    async def upload_document(
+        self,
+        *,
+        workspace: Workspace,
+        actor: User,
+        filename: str,
+        content_type: str | None,
+        file_bytes: bytes,
+        title: str | None,
+        category: str | None,
+        document_number: str | None,
+        document_year: int | None,
+        ip_address: str | None,
+        request_id: str | None,
+    ) -> DocumentPublic:
+        validated = validate_pdf_bytes(
+            data=file_bytes,
+            content_type=content_type,
+            settings=self.settings,
+        )
+
+        existing = await self.repo.get_active_by_sha256(validated.sha256_hash)
+        if existing is not None:
+            raise ConflictError(
+                code="DOCUMENT_DUPLICATE",
+                message="Dokumen PDF yang identik sudah ada di workspace ini.",
+                details={"existing_document_id": str(existing.id)},
+            )
+
+        document_id = uuid.uuid4()
+        storage_key = (
+            StorageService.build_demo_document_key(workspace.id, document_id, validated.sha256_hash)
+            if workspace.is_demo
+            else StorageService.build_workspace_document_key(
+                workspace.id, document_id, validated.sha256_hash
+            )
+        )
+
+        safe_filename = (filename or "dokumen.pdf").strip()[:255] or "dokumen.pdf"
+        resolved_title = (
+            title.strip()
+            if title and title.strip()
+            else validated.pdf_metadata.get("title") or safe_filename.rsplit(".", 1)[0]
+        )[:255]
+
+        await self.storage.upload_bytes(storage_key, file_bytes, content_type="application/pdf")
+
+        doc = Document(
+            id=document_id,
+            workspace_id=workspace.id,
+            uploaded_by_user_id=actor.id,
+            title=resolved_title,
+            original_filename=safe_filename,
+            storage_key=storage_key,
+            mime_type="application/pdf",
+            file_size_bytes=validated.file_size_bytes,
+            page_count=validated.page_count,
+            sha256_hash=validated.sha256_hash,
+            category=category.strip() if category else None,
+            document_number=document_number.strip() if document_number else None,
+            document_year=document_year,
+            pdf_metadata=validated.pdf_metadata,
+            status="QUEUED",
+        )
+        job = IngestionJob(
+            workspace_id=workspace.id,
+            document_id=document_id,
+            status="QUEUED",
+        )
+
+        try:
+            self.db.add(doc)
+            await self.db.flush()
+            self.db.add(job)
+            await self.db.flush()
+            record_audit_log(
+                self.db,
+                workspace_id=workspace.id,
+                actor_user_id=actor.id,
+                action="DOCUMENT_UPLOADED",
+                resource_type="document",
+                resource_id=doc.id,
+                metadata={
+                    "title": doc.title,
+                    "page_count": doc.page_count,
+                    "sha256_hash": doc.sha256_hash,
+                },
+                ip_address=ip_address,
+                request_id=request_id,
+            )
+            await self.db.commit()
+        except IntegrityError as exc:
+            await self.db.rollback()
+            await self.storage.delete_object(storage_key)
+            raise ConflictError(
+                code="DOCUMENT_DUPLICATE",
+                message="Dokumen PDF yang identik sudah ada di workspace ini.",
+            ) from exc
+
+        try:
+            arq_job_id = await self.enqueuer(job.id)
+            if arq_job_id:
+                job.arq_job_id = arq_job_id
+                await self.db.commit()
+        except Exception as exc:
+            job.status = "FAILED"
+            job.error_code = "QUEUE_UNAVAILABLE"
+            job.error_detail_internal = f"Failed to enqueue job: {type(exc).__name__}: {exc}"
+            doc.status = "FAILED"
+            doc.failure_code = "QUEUE_UNAVAILABLE"
+            doc.failure_message = "Antrean pemrosesan sedang tidak tersedia. Gunakan tombol retry."
+            await self.db.commit()
+
+        await self.db.refresh(doc)
+        return _to_document_public(doc)
+
+    async def list_documents(
+        self,
+        *,
+        page: int,
+        page_size: int,
+        q: str | None = None,
+        status_filter: str | None = None,
+        category: str | None = None,
+    ) -> DocumentListResponse:
+        docs, total = await self.repo.list_active_documents(
+            page=page,
+            page_size=page_size,
+            q=q,
+            status_filter=status_filter,
+            category=category,
+        )
+        return DocumentListResponse(
+            items=[_to_document_public(d) for d in docs],
+            pagination=PaginationMeta(page=page, page_size=page_size, total=total),
+        )
+
+    async def get_document(self, document_id: UUID) -> DocumentPublic:
+        doc = await self.repo.get_active_by_id(document_id)
+        if doc is None:
+            raise NotFoundError("Dokumen tidak ditemukan.")
+        return _to_document_public(doc)
+
+    async def update_metadata(
+        self,
+        document_id: UUID,
+        payload: UpdateDocumentMetadataRequest,
+        *,
+        actor: User,
+        ip_address: str | None,
+        request_id: str | None,
+    ) -> DocumentPublic:
+        doc = await self.repo.get_active_by_id(document_id)
+        if doc is None:
+            raise NotFoundError("Dokumen tidak ditemukan.")
+
+        if payload.title is not None:
+            doc.title = payload.title.strip()
+        if payload.category is not None:
+            doc.category = payload.category.strip() or None
+        if payload.document_number is not None:
+            doc.document_number = payload.document_number.strip() or None
+        if payload.document_year is not None:
+            doc.document_year = payload.document_year
+
+        record_audit_log(
+            self.db,
+            workspace_id=self.workspace_id,
+            actor_user_id=actor.id,
+            action="DOCUMENT_METADATA_UPDATED",
+            resource_type="document",
+            resource_id=doc.id,
+            metadata={"title": doc.title},
+            ip_address=ip_address,
+            request_id=request_id,
+        )
+        await self.db.commit()
+        await self.db.refresh(doc)
+        return _to_document_public(doc)
+
+    async def get_status(self, document_id: UUID) -> DocumentStatusResponse:
+        doc = await self.repo.get_active_by_id(document_id)
+        if doc is None:
+            raise NotFoundError("Dokumen tidak ditemukan.")
+        job = await self.repo.get_latest_ingestion_job(document_id)
+        return DocumentStatusResponse(
+            document_id=doc.id,
+            status=doc.status,
+            attempt_count=job.attempt_count if job else 0,
+            max_attempts=job.max_attempts if job else 3,
+            failure_code=doc.failure_code,
+            failure_message=doc.failure_message,
+            updated_at=doc.updated_at,
+        )
+
+    async def retry_ingestion(
+        self,
+        document_id: UUID,
+        *,
+        actor: User,
+        actor_role: WorkspaceRole,
+    ) -> DocumentStatusResponse:
+        doc = await self.repo.get_active_by_id(document_id)
+        if doc is None:
+            raise NotFoundError("Dokumen tidak ditemukan.")
+        if actor_role == WorkspaceRole.WORKSPACE_MEMBER and doc.uploaded_by_user_id != actor.id:
+            raise ForbiddenError(
+                "Member hanya dapat mengulang pemrosesan dokumen yang diunggahnya."
+            )
+        if doc.status != "FAILED":
+            raise ConflictError(
+                code="DOCUMENT_NOT_RETRYABLE",
+                message="Hanya dokumen berstatus FAILED yang dapat diproses ulang.",
+            )
+
+        doc.status = "QUEUED"
+        doc.failure_code = None
+        doc.failure_message = None
+        new_job = IngestionJob(
+            workspace_id=self.workspace_id,
+            document_id=doc.id,
+            status="QUEUED",
+        )
+        self.db.add(new_job)
+        await self.db.commit()
+
+        arq_job_id = await self.enqueuer(new_job.id)
+        if arq_job_id:
+            new_job.arq_job_id = arq_job_id
+            await self.db.commit()
+
+        await self.db.refresh(doc)
+        return DocumentStatusResponse(
+            document_id=doc.id,
+            status=doc.status,
+            attempt_count=new_job.attempt_count,
+            max_attempts=new_job.max_attempts,
+            failure_code=None,
+            failure_message=None,
+            updated_at=doc.updated_at,
+        )
+
+    async def get_view_url(self, document_id: UUID) -> DocumentViewUrlResponse:
+        doc = await self.repo.get_active_by_id(document_id)
+        if doc is None:
+            raise NotFoundError("Dokumen tidak ditemukan.")
+        ttl = self.settings.presigned_url_ttl_seconds
+        url = await self.storage.generate_presigned_download_url(doc.storage_key, ttl_seconds=ttl)
+        return DocumentViewUrlResponse(
+            url=url,
+            expires_in_seconds=ttl,
+            title=doc.title,
+            page_count=doc.page_count,
+        )
+
+    async def get_chunk_detail(
+        self,
+        document_id: UUID,
+        chunk_id: UUID,
+    ) -> DocumentChunkDetailResponse:
+        result = await self.repo.get_chunk_with_document(document_id, chunk_id)
+        if result is None:
+            raise NotFoundError("Potongan dokumen tidak ditemukan.")
+        chunk, doc = result
+        return DocumentChunkDetailResponse(
+            chunk_id=chunk.id,
+            document_id=doc.id,
+            document_title=doc.title,
+            page_start=chunk.page_start,
+            page_end=chunk.page_end,
+            section_path=chunk.section_path,
+            article_label=chunk.article_label,
+            content=chunk.content,
+            bboxes=chunk.bboxes,
+        )
+
+    async def delete_document(
+        self,
+        document_id: UUID,
+        *,
+        actor: User,
+        actor_role: WorkspaceRole,
+        ip_address: str | None,
+        request_id: str | None,
+    ) -> None:
+        if not can_delete_document(actor_role):
+            raise ForbiddenError("Hanya Owner atau Admin workspace yang dapat menghapus dokumen.")
+
+        doc = await self.repo.get_active_by_id(document_id)
+        if doc is None:
+            raise NotFoundError("Dokumen tidak ditemukan.")
+
+        storage_key = doc.storage_key
+        await self.repo.delete_document_chunks(doc.id)
+        doc.deleted_at = utc_now()
+        doc.chunk_count = 0
+
+        record_audit_log(
+            self.db,
+            workspace_id=self.workspace_id,
+            actor_user_id=actor.id,
+            action="DOCUMENT_DELETED",
+            resource_type="document",
+            resource_id=doc.id,
+            metadata={"title": doc.title, "sha256_hash": doc.sha256_hash},
+            ip_address=ip_address,
+            request_id=request_id,
+        )
+        await self.db.commit()
+        await self.storage.delete_object(storage_key)

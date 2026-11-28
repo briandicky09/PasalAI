@@ -18,6 +18,13 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def ensure_utc(dt: datetime) -> datetime:
+    """Menormalisasi datetime agar selalu timezone-aware UTC (aman lintas PG/SQLite)."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
 class Base(DeclarativeBase):
     """Base declarative model SQLAlchemy untuk seluruh domain tabel PasalAI."""
 

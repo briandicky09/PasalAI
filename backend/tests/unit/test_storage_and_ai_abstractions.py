@@ -1,9 +1,9 @@
 import uuid
 
 import pytest
-from app.ai.embeddings import get_embedding_provider
-from app.ai.llm import LLMMessage, get_llm_provider
-from app.ai.reranker import RerankCandidate, get_reranker_provider
+from app.ai.embeddings import resolve_embedding_provider
+from app.ai.llm import LLMMessage, resolve_llm_provider
+from app.ai.reranker import RerankCandidate, resolve_reranker_provider
 from app.core.exceptions import ProviderNotConfiguredError
 from app.core.storage import StorageService
 
@@ -27,9 +27,9 @@ async def test_unconfigured_ai_providers_raise_explicit_error(test_settings: obj
     cfg = test_settings  # type: ignore[assignment]
     assert isinstance(cfg, Settings)
 
-    embedder = get_embedding_provider(cfg)
-    reranker = get_reranker_provider(cfg)
-    llm = get_llm_provider(cfg)
+    embedder = resolve_embedding_provider(cfg)
+    reranker = resolve_reranker_provider(cfg)
+    llm = resolve_llm_provider(cfg)
 
     with pytest.raises(ProviderNotConfiguredError):
         await embedder.embed_query("Apa isi Pasal 1?")

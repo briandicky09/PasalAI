@@ -6,6 +6,12 @@ from app.core.exceptions import register_exception_handlers
 from app.core.health import router as health_router
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
+from app.modules.admin.router import ops_router
+from app.modules.auth.router import router as auth_router
+from app.modules.chat.router import router as chat_router
+from app.modules.demo.router import router as demo_router
+from app.modules.documents.router import router as documents_router
+from app.modules.workspaces.router import invitations_router, workspaces_router
 
 
 def create_app() -> FastAPI:
@@ -35,6 +41,13 @@ def create_app() -> FastAPI:
 
     api_v1 = APIRouter(prefix="/api/v1")
     api_v1.include_router(health_router)
+    api_v1.include_router(auth_router)
+    api_v1.include_router(workspaces_router)
+    api_v1.include_router(invitations_router)
+    api_v1.include_router(documents_router)
+    api_v1.include_router(chat_router)
+    api_v1.include_router(demo_router)
+    api_v1.include_router(ops_router)
     app.include_router(api_v1)
 
     return app

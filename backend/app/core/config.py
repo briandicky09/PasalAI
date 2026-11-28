@@ -17,7 +17,7 @@ class Settings(BaseSettings):
 
     app_name: str = "PasalAI"
     app_env: Literal["development", "test", "staging", "production"] = "development"
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     secret_key: str = Field(
@@ -25,10 +25,20 @@ class Settings(BaseSettings):
         min_length=32,
     )
 
+    # --- Session, Auth & Invitations ---
+    session_cookie_name: str = "pasalai_session"
+    session_ttl_hours: int = Field(default=168, ge=1, le=720)
+    cookie_secure: bool | None = None
+    password_reset_ttl_minutes: int = Field(default=30, ge=5, le=120)
+    invitation_ttl_hours: int = Field(default=168, ge=1, le=720)
+    frontend_base_url: str = "http://localhost:3000"
+
+    # --- Database & Redis ---
     database_url: str = "postgresql+asyncpg://pasalai:pasalai_local_dev_pw@localhost:5432/pasalai"
     redis_url: str = "redis://localhost:6379/0"
     worker_heartbeat_ttl_seconds: int = Field(default=60, ge=10, le=3600)
 
+    # --- Object Storage (MinIO / S3 / R2) ---
     s3_endpoint_url: str = "http://localhost:9000"
     s3_public_endpoint_url: str = "http://localhost:9000"
     s3_access_key: str = ""
@@ -38,25 +48,55 @@ class Settings(BaseSettings):
     s3_use_ssl: bool = False
     presigned_url_ttl_seconds: int = Field(default=120, ge=30, le=900)
 
+    # --- Document Ingestion & FTS ---
     max_upload_size_mb: int = Field(default=25, ge=1, le=100)
     max_pdf_pages: int = Field(default=300, ge=1, le=2000)
     min_meaningful_chars_per_page: int = Field(default=30, ge=1, le=500)
     fts_language_config: str = "pg_catalog.indonesian"
+    chunk_target_tokens: int = Field(default=520, ge=200, le=1000)
+    chunk_max_tokens: int = Field(default=750, ge=300, le=1200)
+    chunk_overlap_tokens: int = Field(default=70, ge=0, le=200)
 
+    # --- AI Providers & RAG Tuning ---
     embedding_provider: str = "unconfigured"
     embedding_model: str = "BAAI/bge-m3"
+    embedding_base_url: str = "https://api.openai.com/v1"
     embedding_dimension: int = Field(default=1024, ge=128, le=4096)
     embedding_api_key: str | None = None
+    embedding_batch_size: int = Field(default=32, ge=1, le=128)
 
     reranker_provider: str = "unconfigured"
     reranker_model: str = "BAAI/bge-reranker-v2-m3"
+    reranker_base_url: str = "https://api.cohere.com/v2"
     reranker_api_key: str | None = None
 
     llm_provider: str = "unconfigured"
     llm_model: str = "gpt-4o-mini"
+    llm_base_url: str = "https://api.openai.com/v1"
     llm_api_key: str | None = None
 
+    ai_request_timeout_seconds: float = Field(default=30.0, ge=5.0, le=180.0)
+    ai_max_retries: int = Field(default=2, ge=0, le=5)
+
+    rag_vector_top_k: int = Field(default=30, ge=5, le=100)
+    rag_fts_top_k: int = Field(default=30, ge=5, le=100)
+    rag_rrf_k: int = Field(default=60, ge=1, le=200)
+    rag_rrf_top_k: int = Field(default=20, ge=5, le=60)
+    rag_rerank_top_k: int = Field(default=6, ge=1, le=20)
+    reranker_min_score: float = Field(default=0.25, ge=0.0, le=1.0)
+
+    # --- Email Delivery ---
+    email_driver: Literal["dev", "smtp"] = "dev"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_use_tls: bool = False
+    smtp_from_email: str = "noreply@pasalai.local"
+
+    # --- Web, CORS & Rate Limits ---
     cors_origins: str = "http://localhost:3000"
+    auth_rate_limit_per_minute: int = Field(default=20, ge=1, le=200)
     demo_rate_limit_per_minute: int = Field(default=10, ge=1, le=120)
 
     @property
@@ -66,6 +106,12 @@ class Settings(BaseSettings):
     @property
     def max_upload_size_bytes(self) -> int:
         return self.max_upload_size_mb * 1024 * 1024
+
+    @property
+    def use_secure_cookie(self) -> bool:
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return self.app_env in {"staging", "production"}
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":

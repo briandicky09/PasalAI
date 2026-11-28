@@ -38,3 +38,9 @@ def hash_token_sha256(raw_token: str) -> str:
 def constant_time_compare(left: str, right: str) -> bool:
     """Perbandingan string waktu konstan untuk mencegah timing side-channel."""
     return hmac.compare_digest(left.encode("utf-8"), right.encode("utf-8"))
+
+
+def derive_csrf_token(secret_key: str, session_id: str, session_token_hash: str) -> str:
+    """Menurunkan token CSRF deterministik terikat sesi menggunakan HMAC-SHA256."""
+    msg = f"{session_id}:{session_token_hash}".encode()
+    return hmac.new(secret_key.encode("utf-8"), msg, hashlib.sha256).hexdigest()

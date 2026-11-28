@@ -1,14 +1,301 @@
+import time
 from typing import Any
 from uuid import UUID
 
+from arq.connections import ArqRedis, create_pool
+from sqlalchemy import delete, literal, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.ai.chunker import chunk_parsed_pdf
+from app.ai.embeddings import BaseEmbeddingProvider, resolve_embedding_provider
+from app.ai.parser import PdfParseError, parse_pdf_document
+from app.core.config import Settings, get_settings
+from app.core.database import async_session_factory
+from app.core.exceptions import ServiceUnavailableError
+from app.core.fts import build_document_chunk_tsvector
 from app.core.logging import get_logger
+from app.core.redis import get_arq_redis_settings
+from app.core.storage import BaseStorageService, StorageService
+from app.db.base import utc_now
+from app.modules.documents.models import Document, DocumentChunk, IngestionJob
 
 logger = get_logger(__name__)
 
 
-async def ingest_document(ctx: dict[str, Any], job_id: str) -> dict[str, str]:
-    """Task ingesti dokumen asinkron (implementasi pipeline lengkap pada Phase 3)."""
+class IngestionProcessor:
+    """Mesin status ingesti dokumen PDF (QUEUED -> PARSING -> CHUNKING -> EMBEDDING -> INDEXED)."""
+
+    def __init__(
+        self,
+        *,
+        db: AsyncSession,
+        storage: BaseStorageService,
+        embedding_provider: BaseEmbeddingProvider,
+        settings: Settings,
+    ) -> None:
+        self.db = db
+        self.storage = storage
+        self.embedding_provider = embedding_provider
+        self.settings = settings
+
+    async def _is_document_deleted(self, document_id: UUID) -> bool:
+        doc = await self.db.get(Document, document_id)
+        return doc is None or doc.deleted_at is not None
+
+    async def _mark_failed(
+        self,
+        job: IngestionJob,
+        doc: Document | None,
+        *,
+        error_code: str,
+        user_message: str,
+        internal_detail: str,
+    ) -> None:
+        job.status = "FAILED"
+        job.error_code = error_code
+        job.error_detail_internal = internal_detail[:2000]
+        job.finished_at = utc_now()
+        if doc is not None and doc.deleted_at is None:
+            doc.status = "FAILED"
+            doc.failure_code = error_code
+            doc.failure_message = user_message
+        await self.db.commit()
+
+    async def process_job(self, job_id: UUID) -> dict[str, Any]:
+        job = await self.db.get(IngestionJob, job_id)
+        if job is None:
+            return {"status": "missing", "job_id": str(job_id)}
+
+        doc = await self.db.get(Document, job.document_id)
+        if doc is None or doc.deleted_at is not None:
+            job.status = "FAILED"
+            job.error_code = "DOCUMENT_DELETED"
+            job.error_detail_internal = "Dokumen sudah dihapus sebelum pemrosesan selesai."
+            job.finished_at = utc_now()
+            await self.db.commit()
+            return {"status": "aborted_deleted", "job_id": str(job_id)}
+
+        if doc.status == "INDEXED" and job.status == "INDEXED":
+            return {"status": "already_indexed", "job_id": str(job_id)}
+
+        job.attempt_count += 1
+        job.started_at = job.started_at or utc_now()
+        job.error_code = None
+        job.error_detail_internal = None
+        timings_ms: dict[str, float] = {}
+
+        # --- Stage 1: PARSING ---
+        t0 = time.perf_counter()
+        job.status = "PARSING"
+        doc.status = "PARSING"
+        doc.failure_code = None
+        doc.failure_message = None
+        await self.db.commit()
+
+        try:
+            pdf_bytes = await self.storage.download_bytes(doc.storage_key)
+        except Exception as exc:
+            await self._mark_failed(
+                job,
+                doc,
+                error_code="STORAGE_OBJECT_MISSING",
+                user_message="Berkas PDF tidak dapat diambil dari penyimpanan.",
+                internal_detail=f"Failed reading {doc.storage_key}: {exc}",
+            )
+            return {"status": "failed", "error_code": "STORAGE_OBJECT_MISSING"}
+
+        try:
+            parsed = parse_pdf_document(
+                pdf_bytes,
+                min_meaningful_chars_per_page=self.settings.min_meaningful_chars_per_page,
+            )
+        except PdfParseError as exc:
+            await self._mark_failed(
+                job,
+                doc,
+                error_code=exc.code,
+                user_message=exc.user_message,
+                internal_detail=exc.internal_detail,
+            )
+            return {"status": "failed", "error_code": exc.code}
+
+        timings_ms["parsing_ms"] = round((time.perf_counter() - t0) * 1000, 2)
+
+        if await self._is_document_deleted(doc.id):
+            return {"status": "aborted_deleted", "job_id": str(job_id)}
+
+        # Simpan info halaman scan pada dokumen campuran tanpa kehilangan halaman berteks
+        updated_meta = dict(doc.pdf_metadata or {})
+        updated_meta["text_pages_count"] = parsed.text_pages_count
+        updated_meta["scanned_pages"] = parsed.scanned_pages
+        updated_meta["partial_scan_warning"] = parsed.partial_scan_warning
+        doc.pdf_metadata = updated_meta
+
+        # --- Stage 2: CHUNKING ---
+        t1 = time.perf_counter()
+        job.status = "CHUNKING"
+        doc.status = "CHUNKING"
+        await self.db.commit()
+
+        chunks = chunk_parsed_pdf(
+            parsed,
+            target_tokens=self.settings.chunk_target_tokens,
+            max_tokens=self.settings.chunk_max_tokens,
+            overlap_tokens=self.settings.chunk_overlap_tokens,
+        )
+        if not chunks:
+            await self._mark_failed(
+                job,
+                doc,
+                error_code="EMPTY_TEXT_CONTENT",
+                user_message="Tidak ada potongan teks yang dapat diindeks dari dokumen ini.",
+                internal_detail="Chunker produced 0 chunks.",
+            )
+            return {"status": "failed", "error_code": "EMPTY_TEXT_CONTENT"}
+
+        timings_ms["chunking_ms"] = round((time.perf_counter() - t1) * 1000, 2)
+
+        if await self._is_document_deleted(doc.id):
+            return {"status": "aborted_deleted", "job_id": str(job_id)}
+
+        # --- Stage 3: EMBEDDING ---
+        t2 = time.perf_counter()
+        job.status = "EMBEDDING"
+        doc.status = "EMBEDDING"
+        await self.db.commit()
+
+        try:
+            embed_res = await self.embedding_provider.embed_documents([c.content for c in chunks])
+        except ServiceUnavailableError as exc:
+            is_retryable = job.attempt_count < job.max_attempts
+            await self._mark_failed(
+                job,
+                doc,
+                error_code=exc.code,
+                user_message=exc.message,
+                internal_detail=f"Retryable={is_retryable}; {exc}",
+            )
+            if is_retryable:
+                raise
+            return {"status": "failed", "error_code": exc.code}
+        except Exception as exc:
+            await self._mark_failed(
+                job,
+                doc,
+                error_code="EMBEDDING_FAILED",
+                user_message="Gagal membuat representasi vektor untuk dokumen ini.",
+                internal_detail=f"Unexpected embedding error: {type(exc).__name__}: {exc}",
+            )
+            return {"status": "failed", "error_code": "EMBEDDING_FAILED"}
+
+        if len(embed_res.vectors) != len(chunks):
+            await self._mark_failed(
+                job,
+                doc,
+                error_code="EMBEDDING_COUNT_MISMATCH",
+                user_message="Terjadi ketidaksesuaian jumlah embedding saat pengindeksan.",
+                internal_detail=f"chunks={len(chunks)} vectors={len(embed_res.vectors)}",
+            )
+            return {"status": "failed", "error_code": "EMBEDDING_COUNT_MISMATCH"}
+
+        timings_ms["embedding_ms"] = round((time.perf_counter() - t2) * 1000, 2)
+
+        if await self._is_document_deleted(doc.id):
+            return {"status": "aborted_deleted", "job_id": str(job_id)}
+
+        # --- Stage 4: Atomic DB Indexing -> INDEXED ---
+        bind = self.db.get_bind()
+        dialect_name = bind.dialect.name if bind is not None else "postgresql"
+
+        await self.db.execute(
+            delete(DocumentChunk).where(
+                DocumentChunk.workspace_id == doc.workspace_id,
+                DocumentChunk.document_id == doc.id,
+            )
+        )
+
+        for chunk, vector in zip(chunks, embed_res.vectors, strict=True):
+            if dialect_name == "postgresql":
+                fts_val: Any = build_document_chunk_tsvector(
+                    literal(chunk.content),
+                    literal(chunk.article_label),
+                )
+            else:
+                fts_val = f"{chunk.article_label or ''} {chunk.content}".strip().lower()
+
+            self.db.add(
+                DocumentChunk(
+                    workspace_id=doc.workspace_id,
+                    document_id=doc.id,
+                    chunk_index=chunk.chunk_index,
+                    content=chunk.content,
+                    token_count=chunk.token_count,
+                    page_start=chunk.page_start,
+                    page_end=chunk.page_end,
+                    section_path=chunk.section_path,
+                    article_label=chunk.article_label,
+                    bboxes=chunk.bboxes,
+                    embedding=vector,
+                    fts_vector=fts_val,
+                )
+            )
+
+        doc.status = "INDEXED"
+        doc.chunk_count = len(chunks)
+        doc.indexed_at = utc_now()
+        doc.failure_code = None
+        doc.failure_message = None
+
+        job.status = "INDEXED"
+        job.finished_at = utc_now()
+        job.metrics = {
+            "timings_ms": timings_ms,
+            "chunk_count": len(chunks),
+            "text_pages_count": parsed.text_pages_count,
+            "scanned_pages_count": len(parsed.scanned_pages),
+            "embedding_model": embed_res.model_name,
+            "embedding_tokens": embed_res.total_tokens,
+        }
+        await self.db.commit()
+
+        logger.info(
+            "document_indexed_successfully",
+            workspace_id=str(doc.workspace_id),
+            document_id=str(doc.id),
+            chunk_count=len(chunks),
+        )
+        return {"status": "indexed", "document_id": str(doc.id), "chunk_count": len(chunks)}
+
+
+async def enqueue_ingestion_job(job_id: UUID) -> str | None:
+    """Mengirim job ingesti ke Redis ARQ pool."""
+    pool: ArqRedis = await create_pool(get_arq_redis_settings())
+    try:
+        arq_job = await pool.enqueue_job("ingest_document", str(job_id))
+        return arq_job.job_id if arq_job is not None else None
+    finally:
+        await pool.close(close_connection_pool=True)
+
+
+async def ingest_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
+    """Task worker ARQ untuk memproses ingesti PDF secara asinkron."""
     _ = ctx
-    parsed_id = UUID(job_id)
-    logger.info("ingestion_task_placeholder_invoked", job_id=str(parsed_id))
-    raise NotImplementedError("Pipeline ingesti dokumen penuh akan diimplementasikan pada Phase 3.")
+    settings = get_settings()
+    storage = StorageService(settings)
+    embedding_provider = resolve_embedding_provider(settings)
+    parsed_job_id = UUID(job_id)
+
+    async with async_session_factory() as session:
+        processor = IngestionProcessor(
+            db=session,
+            storage=storage,
+            embedding_provider=embedding_provider,
+            settings=settings,
+        )
+        result = await processor.process_job(parsed_job_id)
+
+        # Pastikan job yang sudah terputus/crash di attempt sebelumnya terdeteksi jika perlu
+        latest = await session.scalar(select(IngestionJob).where(IngestionJob.id == parsed_job_id))
+        if latest is not None:
+            logger.info("ingestion_task_finished", job_id=job_id, status=latest.status)
+        return result

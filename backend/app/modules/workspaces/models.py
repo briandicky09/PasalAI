@@ -95,7 +95,7 @@ class WorkspaceInvitation(Base, UUIDPrimaryKeyMixin):
             name="invitation_role_valid",
         ),
         CheckConstraint(
-            "status IN ('PENDING', 'ACCEPTED', 'REVOKED', 'EXPIRED')",
+            "status IN ('PENDING', 'ACCEPTED', 'REJECTED', 'REVOKED', 'EXPIRED')",
             name="invitation_status_valid",
         ),
         Index(

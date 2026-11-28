@@ -1,6 +1,6 @@
 import asyncio
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 from uuid import UUID
 
 import boto3
@@ -18,6 +18,29 @@ class StorageHealthStatus:
     connected: bool
     bucket_accessible: bool
     detail: str | None = None
+
+
+class BaseStorageService(Protocol):
+    """Kontrak penyimpanan objek privat untuk biner PDF."""
+
+    async def check_health(self) -> StorageHealthStatus: ...
+
+    async def upload_bytes(
+        self,
+        storage_key: str,
+        data: bytes,
+        content_type: str = "application/pdf",
+    ) -> None: ...
+
+    async def download_bytes(self, storage_key: str) -> bytes: ...
+
+    async def delete_object(self, storage_key: str) -> None: ...
+
+    async def generate_presigned_download_url(
+        self,
+        storage_key: str,
+        ttl_seconds: int | None = None,
+    ) -> str: ...
 
 
 class StorageService:
@@ -80,6 +103,38 @@ class StorageService:
                 bucket_accessible=False,
                 detail=f"Object storage tidak terjangkau: {type(exc).__name__}",
             )
+
+    def _upload_bytes_sync(self, storage_key: str, data: bytes, content_type: str) -> None:
+        client = self._create_client()
+        client.put_object(
+            Bucket=self._settings.s3_bucket_name,
+            Key=storage_key,
+            Body=data,
+            ContentType=content_type,
+        )
+
+    async def upload_bytes(
+        self,
+        storage_key: str,
+        data: bytes,
+        content_type: str = "application/pdf",
+    ) -> None:
+        await asyncio.to_thread(self._upload_bytes_sync, storage_key, data, content_type)
+
+    def _download_bytes_sync(self, storage_key: str) -> bytes:
+        client = self._create_client()
+        resp = client.get_object(Bucket=self._settings.s3_bucket_name, Key=storage_key)
+        return resp["Body"].read()
+
+    async def download_bytes(self, storage_key: str) -> bytes:
+        return await asyncio.to_thread(self._download_bytes_sync, storage_key)
+
+    def _delete_object_sync(self, storage_key: str) -> None:
+        client = self._create_client()
+        client.delete_object(Bucket=self._settings.s3_bucket_name, Key=storage_key)
+
+    async def delete_object(self, storage_key: str) -> None:
+        await asyncio.to_thread(self._delete_object_sync, storage_key)
 
     def _generate_presigned_get_sync(self, storage_key: str, ttl_seconds: int) -> str:
         client = self._create_client(use_public_endpoint=True)

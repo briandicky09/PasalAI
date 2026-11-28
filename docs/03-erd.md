@@ -115,7 +115,7 @@ erDiagram
 | `role` | `varchar(32)` | NOT NULL (`WORKSPACE_ADMIN` atau `WORKSPACE_MEMBER`) |
 | `token_hash` | `varchar(128)` | NOT NULL, UNIQUE |
 | `invited_by_user_id` | `uuid` | FK → `users(id)`, NOT NULL |
-| `status` | `varchar(24)` | NOT NULL (`PENDING`, `ACCEPTED`, `REVOKED`, `EXPIRED`) |
+| `status` | `varchar(24)` | NOT NULL (`PENDING`, `ACCEPTED`, `REJECTED`, `REVOKED`, `EXPIRED`) |
 | `expires_at` | `timestamptz` | NOT NULL |
 | `accepted_at` | `timestamptz` | NULLABLE |
 | `created_at` | `timestamptz` | NOT NULL |

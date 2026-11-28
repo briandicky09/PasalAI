@@ -86,6 +86,7 @@ Digunakan oleh endpoint chat terautentikasi dan Public Interactive Demo:
 | `POST` | `/api/v1/workspaces/{workspace_id}/invitations` | `OWNER` / `ADMIN` + CSRF | `{"email", "role": "WORKSPACE_ADMIN" \| "WORKSPACE_MEMBER"}` | `201`: `{invitation}`. `400 PERSONAL_WORKSPACE_NO_INVITES`, `409 ALREADY_MEMBER_OR_INVITED`. |
 | `DELETE` | `/api/v1/workspaces/{workspace_id}/invitations/{invitation_id}` | `OWNER` / `ADMIN` + CSRF | — | `204` membatalkan undangan `PENDING`. |
 | `POST` | `/api/v1/invitations/accept` | Authenticated + CSRF | `{"token"}` | `200`: `{workspace, role}`. `403 INVITATION_EMAIL_MISMATCH`, `400 INVITATION_EXPIRED`. |
+| `POST` | `/api/v1/invitations/reject` | Authenticated + CSRF | `{"token"}` | `200`: `{"status": "REJECTED"}`. `403 INVITATION_EMAIL_MISMATCH`, `400 INVITATION_EXPIRED`. |
 | `GET` | `/api/v1/workspaces/{workspace_id}/audit-logs` | `OWNER` / `ADMIN` | `?page=1&page_size=20&action=` | `200`: daftar log aktivitas workspace terpaginasi. |
 
 ---

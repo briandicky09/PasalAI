@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ShieldCheck, Database, FileSearch, Layers } from "lucide-react";
 
 import { SystemStatusCard } from "@/components/layout/system-status-card";
@@ -49,7 +50,21 @@ export default function HomePage(): React.JSX.Element {
               </span>
             </div>
           </div>
-          <Badge tone="info">Phase 1 — Fondasi Arsitektur</Badge>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/login"
+              className="text-sm font-medium text-brand-navy hover:text-brand-blue"
+            >
+              Masuk
+            </Link>
+            <Link
+              href="/register"
+              className="rounded-lg bg-brand-blue px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800"
+            >
+              Daftar
+            </Link>
+            <Badge tone="info">Phase 2–4 — Backend & RAG Engine</Badge>
+          </div>
         </div>
       </header>
 

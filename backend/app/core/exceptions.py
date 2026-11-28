@@ -36,6 +36,45 @@ class NotFoundError(AppError):
         super().__init__(code=code, message=message, status_code=status.HTTP_404_NOT_FOUND)
 
 
+class UnauthorizedError(AppError):
+    def __init__(
+        self,
+        message: str = "Autentikasi diperlukan untuk mengakses layanan ini.",
+        code: str = "UNAUTHORIZED",
+    ) -> None:
+        super().__init__(code=code, message=message, status_code=status.HTTP_401_UNAUTHORIZED)
+
+
+class PayloadTooLargeError(AppError):
+    def __init__(
+        self,
+        message: str = "Ukuran berkas melebihi batas maksimal yang diizinkan.",
+        code: str = "FILE_TOO_LARGE",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            code=code,
+            message=message,
+            status_code=413,
+            details=details,
+        )
+
+
+class TooManyRequestsError(AppError):
+    def __init__(
+        self,
+        message: str = "Terlalu banyak permintaan. Silakan coba beberapa saat lagi.",
+        code: str = "RATE_LIMIT_EXCEEDED",
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(
+            code=code,
+            message=message,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            details=details,
+        )
+
+
 class ForbiddenError(AppError):
     def __init__(
         self,
@@ -70,7 +109,7 @@ class ValidationAppError(AppError):
         super().__init__(
             code=code,
             message=message,
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             details=details,
         )
 
@@ -145,7 +184,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             for err in exc.errors()
         ]
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=422,
             content=_build_error_payload(
                 code="REQUEST_VALIDATION_ERROR",
                 message="Permintaan tidak sesuai format yang diharapkan.",
