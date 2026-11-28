@@ -47,10 +47,11 @@ export interface AuditLogPublic {
   workspace_id: string | null;
   actor_user_id: string | null;
   action: string;
-  resource_type: string | null;
+  resource_type: string;
   resource_id: string | null;
-  metadata_json?: Record<string, unknown> | null;
+  metadata: Record<string, unknown>;
   ip_address: string | null;
+  request_id: string | null;
   created_at: string;
 }
 

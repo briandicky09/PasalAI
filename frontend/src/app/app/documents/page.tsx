@@ -505,11 +505,14 @@ export default function DocumentsPage(): React.JSX.Element {
         ) : (
           <div className="mt-4 divide-y divide-brand-border">
             {documents.map((doc) => {
-              const hasPartialScan = Boolean(
-                doc.pdf_metadata?.has_partial_scan ||
-                  (typeof doc.pdf_metadata?.empty_pages === "number" &&
-                    doc.pdf_metadata.empty_pages > 0)
-              );
+              const scannedPages = Array.isArray(doc.pdf_metadata?.scanned_pages)
+                ? doc.pdf_metadata.scanned_pages.filter(
+                    (pg): pg is number => typeof pg === "number" && Number.isFinite(pg)
+                  )
+                : [];
+              const hasPartialScan =
+                Boolean(doc.pdf_metadata?.partial_scan_warning) ||
+                scannedPages.length > 0;
               return (
                 <div
                   key={doc.id}
@@ -539,9 +542,12 @@ export default function DocumentsPage(): React.JSX.Element {
                       <div className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-900">
                         <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
                         <span>
-                          Sebagian halaman ({doc.pdf_metadata?.empty_pages ?? 0}{" "}
-                          halaman) berupa gambar hasil pindai (scan) tanpa teks.
-                          Halaman yang berisi teks tetap siap digunakan.
+                          Sebagian halaman (
+                          {scannedPages.length > 0
+                            ? `Halaman ${scannedPages.join(", ")}`
+                            : "sebagian halaman"}
+                          ) berupa gambar hasil pindai (scan) tanpa teks. Halaman
+                          yang berisi teks tetap siap digunakan.
                         </span>
                       </div>
                     )}

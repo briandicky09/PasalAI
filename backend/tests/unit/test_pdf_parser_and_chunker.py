@@ -1,4 +1,4 @@
-import fitz
+import pymupdf
 import pytest
 from app.ai.chunker import chunk_parsed_pdf
 from app.ai.parser import ScannedPdfUnsupportedError, parse_pdf_document
@@ -8,16 +8,16 @@ from app.modules.documents.validator import validate_pdf_bytes
 
 
 def build_pdf_bytes(pages_text: list[str], *, encrypt_password: str | None = None) -> bytes:
-    doc = fitz.open()
+    doc = pymupdf.open()
     try:
         for text in pages_text:
             page = doc.new_page(width=595, height=842)
             if text:
-                page.insert_textbox(fitz.Rect(50, 50, 545, 792), text, fontsize=11)
+                page.insert_textbox(pymupdf.Rect(50, 50, 545, 792), text, fontsize=11)
         if encrypt_password:
             return bytes(
                 doc.tobytes(
-                    encryption=fitz.PDF_ENCRYPT_AES_256,
+                    encryption=pymupdf.PDF_ENCRYPT_AES_256,
                     user_pw=encrypt_password,
                     owner_pw=encrypt_password,
                 )

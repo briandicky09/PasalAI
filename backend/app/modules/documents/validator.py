@@ -2,7 +2,7 @@ import hashlib
 from dataclasses import dataclass
 from typing import Any
 
-import fitz
+import pymupdf
 
 from app.core.config import Settings
 from app.core.exceptions import AppError, PayloadTooLargeError, ValidationAppError
@@ -51,7 +51,7 @@ def validate_pdf_bytes(
         )
 
     try:
-        doc = fitz.open(stream=data, filetype="pdf")
+        doc = pymupdf.open(stream=data, filetype="pdf")
     except Exception as exc:
         raise AppError(
             code="PDF_CORRUPTED",

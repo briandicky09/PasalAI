@@ -57,9 +57,9 @@ export interface SearchHitPublic {
   page_end: number;
   section_path: string | null;
   article_label: string | null;
-  excerpt: string;
-  score: number;
-  bboxes?: DocumentBBox[] | null;
+  snippet: string;
+  rrf_score: number;
+  rerank_score: number | null;
 }
 
 export async function searchWorkspaceDocuments(

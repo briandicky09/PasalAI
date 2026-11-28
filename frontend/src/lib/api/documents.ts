@@ -18,10 +18,9 @@ export interface DocumentBBox {
 }
 
 export interface DocumentPdfMetadata {
-  text_pages?: number;
-  empty_pages?: number;
-  has_partial_scan?: boolean;
-  ocr_note?: string;
+  text_pages_count?: number;
+  scanned_pages?: number[];
+  partial_scan_warning?: boolean;
   [key: string]: unknown;
 }
 

@@ -344,7 +344,7 @@ export default function PublicDemoPage(): React.JSX.Element {
               ) : prompts.length === 0 ? (
                 <p className="mt-4 text-xs text-brand-muted">
                   Contoh pertanyaan belum muncul. Kamu tetap bisa mengetik
-                  pertanyaan kamu sendiri di kotak sebelah kanan.
+                  pertanyaan kamu sendiri di kolom tanya jawab.
                 </p>
               ) : (
                 <div className="mt-4 space-y-2">
@@ -404,7 +404,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                 <EmptyState
                   icon={<FileText className="h-5 w-5" />}
                   title="Siap Mencoba PasalAI"
-                  description="Klik salah satu contoh pertanyaan di sebelah kiri—termasuk contoh pertanyaan di luar dokumen—atau ketik pertanyaan kamu sendiri di bawah."
+                  description="Pilih salah satu contoh pertanyaan yang tersedia—termasuk contoh pertanyaan di luar dokumen—atau ketik pertanyaan kamu sendiri di kolom tanya jawab."
                 />
               ) : (
                 exchanges.map((item) => (

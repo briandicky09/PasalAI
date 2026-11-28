@@ -2,7 +2,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 
-import fitz
+import pymupdf
 
 
 class PdfParseError(Exception):
@@ -90,7 +90,7 @@ def parse_pdf_document(
 ) -> ParsedPdfDocument:
     """Mengekstrak teks per halaman, bounding box ternormalisasi, dan klasifikasi scan."""
     try:
-        doc = fitz.open(stream=data, filetype="pdf")
+        doc = pymupdf.open(stream=data, filetype="pdf")
     except Exception as exc:
         raise PdfParseError(
             code="PDF_CORRUPTED",
