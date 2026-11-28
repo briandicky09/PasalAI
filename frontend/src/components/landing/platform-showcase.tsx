@@ -21,153 +21,153 @@ interface InnovationFeature {
 const INNOVATION_FEATURES: InnovationFeature[] = [
   {
     id: "assistant",
-    title: "Asisten AI Terverifikasi",
+    title: "Asisten AI",
     description:
-      "Menjawab pertanyaan regulasi melalui streaming SSE bertahap dengan penanda sitasi [c1], [c2] dan verifikasi klaim terhadap teks asli.",
+      "Menjawab pertanyaan tentang isi dokumen dengan bahasa yang jelas, ditampilkan secara bertahap, dan disertai nomor kutipan [c1], [c2].",
     href: "/demo",
-    panelHeader: "Alur Eksekusi Asisten PasalAI",
-    panelBadge: "SSE Real-Time",
+    panelHeader: "Cara Asisten AI Menjawab",
+    panelBadge: "Bertahap & Jelas",
     panelRows: [
       {
-        label: "Klaim 1 · Batas retensi log aktivitas kepatuhan",
-        value: "Hal. 14 · [c1] Terverifikasi",
+        label: "Isi aturan · Lama penyimpanan catatan aktivitas",
+        value: "Hal. 14 · [c1] Didukung",
         highlight: true,
       },
       {
-        label: "Klaim 2 · Pembatasan hak hapus untuk Owner & Admin",
-        value: "Hal. 6 · [c2] Terverifikasi",
+        label: "Penjelasan sederhana · Siapa yang boleh akses catatan",
+        value: "Hal. 6 · [c2] Didukung",
       },
       {
-        label: "Status Akhir · Seluruh klaim tertaut kutipan sah",
-        value: "ANSWERED",
+        label: "Hasil akhir · Semua pernyataan punya sumber asli",
+        value: "Didukung Dokumen",
       },
     ],
-    panelFootnote: "Setiap penanda [cN] mengikat langsung ID chunk & koordinat halaman.",
+    panelFootnote: "Setiap penanda [c1] langsung terhubung ke halaman PDF yang sesuai.",
   },
   {
     id: "vault",
-    title: "Pustaka & Vault PDF",
+    title: "Dokumen Saya",
     description:
-      "Unggah PDF hingga 25 MB dan 300 halaman dengan deduplikasi SHA-256, pemantauan worker ARQ, serta peringatan jujur untuk halaman scan sebagian.",
+      "Unggah file PDF hingga 25 MB (sampai 300 halaman). Kamu bisa memantau status pemrosesan dan melihat peringatan jika ada halaman hasil pindai (scan).",
     href: "/app/documents",
-    panelHeader: "Pipeline Ingestion PDF Asinkron",
-    panelBadge: "ARQ + MinIO",
+    panelHeader: "Pemrosesan Dokumen PDF",
+    panelBadge: "Otomatis",
     panelRows: [
       {
-        label: "Status PDF Teks Penuh (42/42 halaman)",
-        value: "INDEXED · Siap Tanya",
+        label: "PDF dengan teks lengkap (42/42 halaman)",
+        value: "Siap Digunakan",
         highlight: true,
       },
       {
-        label: "Status PDF Campuran (8 teks, 2 halaman scan)",
-        value: "INDEXED · Notifikasi Parsial",
+        label: "PDF campuran (8 halaman teks, 2 gambar pindai)",
+        value: "Siap (Ada Pindai)",
       },
       {
-        label: "PDF Scan Penuh Tanpa Lapisan Teks",
-        value: "FAILED · Pesan Transparan",
+        label: "PDF berisi gambar pindai penuh tanpa teks",
+        value: "Gagal Diproses",
       },
     ],
-    panelFootnote: "Halaman teks pada dokumen campuran tidak terbuang dan tetap diindeks.",
+    panelFootnote: "Halaman yang berisi teks tetap bisa dicari dan ditanyakan ke AI.",
   },
   {
     id: "hybrid",
-    title: "Pencarian Hibrida Indonesia",
+    title: "Pencarian Gabungan",
     description:
-      "Menggabungkan vektor semantik pgvector dengan PostgreSQL Full Text Search konfigurasi pg_catalog.indonesian melalui Reciprocal Rank Fusion.",
+      "Menggabungkan pencarian kata persis (seperti nomor pasal) dan pencarian berdasarkan makna agar bagian dokumen yang tepat tidak terlewat.",
     href: "/demo",
-    panelHeader: "Fusi Peringkat Semantik & Leksikal",
-    panelBadge: "pg_catalog.indonesian",
+    panelHeader: "Pencarian Kata & Makna",
+    panelBadge: "Bahasa Indonesia",
     panelRows: [
       {
-        label: "Leksikal FTS ID · Kecocokan eksak \"Pasal 18 ayat (3)\"",
-        value: "Peringkat #1",
+        label: "Kata persis · Mencari tepat \"Pasal 18 ayat (3)\"",
+        value: "Cocok #1",
         highlight: true,
       },
       {
-        label: "Vektor Semantik · Kedekatan makna kewajiban pelaporan",
-        value: "Peringkat #2",
+        label: "Berdasarkan makna · Paham kalimat yang berbeda kata",
+        value: "Cocok #2",
       },
       {
-        label: "RRF Fusion · Menggabungkan konteks tanpa bias satu sinyal",
-        value: "Top-K Bukti",
+        label: "Pengurutan ulang hasil · Bagian paling sesuai tampil atas",
+        value: "Hasil Terbaik",
       },
     ],
-    panelFootnote: "Presisi pada nomor peraturan sekaligus paham variasi kata kerja imbuhan.",
+    panelFootnote: "Cocok untuk mencari istilah hukum resmi maupun pertanyaan sehari-hari.",
   },
   {
     id: "viewer",
-    title: "Sitasi & Penampil PDF",
+    title: "Lihat Halaman PDF",
     description:
-      "Klik nomor sitasi di jawaban AI untuk membuka PDF asli via tautan bertanda tangan sesaat (120 detik), melompat ke halaman terkait, dan melihat sorotan BBox.",
+      "Klik nomor kutipan pada jawaban untuk langsung membuka dokumen PDF asli, melompat ke halaman tepat, dan membaca kutipan sumbernya.",
     href: "/demo",
-    panelHeader: "Jembatan Jawaban ↔ Sumber PDF",
-    panelBadge: "pdfjs-dist",
+    panelHeader: "Cek Langsung ke File PDF",
+    panelBadge: "Tanpa Cari Manual",
     panelRows: [
       {
-        label: "Tautan Sesaat Object Storage Privat",
-        value: "TTL 120 Detik",
+        label: "Tautan baca aman berbatas waktu",
+        value: "Aktif 120 Detik",
         highlight: true,
       },
       {
-        label: "Lompatan Halaman + Kotak Sorotan (BBox)",
+        label: "Langsung melompat ke halaman sumber",
         value: "Hal. 14 · Otomatis",
       },
       {
-        label: "Panel Kutipan Database Authoritative",
-        value: "Verbatim Excerpt",
+        label: "Kotak kutipan asli tampil di samping",
+        value: "Teks Asli PDF",
       },
     ],
-    panelFootnote: "Pengguna tidak perlu membaca manual ratusan halaman untuk verifikasi.",
+    panelFootnote: "Tidak perlu menggulir ratusan halaman secara manual lagi.",
   },
   {
     id: "abstention",
-    title: "Gerbang Abstensi Jujur",
+    title: "Jujur Saat Informasi Kurang",
     description:
-      "Evidence Gate mengevaluasi kecukupan skor sebelum LLM merangkai kata. Bila pertanyaan di luar dokumen, PasalAI memilih menahan jawaban.",
+      "Sebelum menjawab, PasalAI memeriksa apakah isi dokumen cukup. Jika pertanyaan di luar isi dokumen, AI akan bilang jujur tanpa menebak.",
     href: "/demo",
-    panelHeader: "Gerbang Bukti & Verifikasi Klaim",
-    panelBadge: "Zero Fabrication",
+    panelHeader: "Pemeriksaan Kecukupan Bukti",
+    panelBadge: "Tanpa Mengarang",
     panelRows: [
       {
-        label: "Pertanyaan: Tarif pajak komoditas di luar SOP internal",
-        value: "Di Luar Cakupan",
+        label: "Pertanyaan tentang pajak di luar isi file SOP",
+        value: "Di Luar Dokumen",
         highlight: true,
       },
       {
-        label: "Keputusan Evidence Gate",
-        value: "ABSTAINED",
+        label: "Keputusan sistem",
+        value: "Informasi Belum Cukup",
       },
       {
-        label: "Respons ke Pengguna",
-        value: "Menolak Berspekulasi",
+        label: "Jawaban ke pengguna",
+        value: "Menolak Menebak",
       },
     ],
-    panelFootnote: "Lebih aman menyatakan ketidaktahuan daripada mengarang pasal.",
+    panelFootnote: "Lebih aman mengatakan tidak tahu daripada memberikan info yang salah.",
   },
   {
     id: "isolation",
-    title: "Isolasi Multi-Workspace",
+    title: "Ruang Kerja Terpisah",
     description:
-      "Setiap dokumen, chunk vektor, dan sesi percakapan terkunci oleh workspace_id sejak database. Public Demo terpisah penuh dari seluruh data privat.",
+      "Dokumen di ruang kerja pribadi, ruang kerja tim, dan halaman demo publik disimpan terpisah total agar tidak pernah tercampur.",
     href: "#keamanan",
-    panelHeader: "Batasan Isolasi & RBAC Workspace",
-    panelBadge: "Tenant-Scoped",
+    panelHeader: "Pemisahan Data & Hak Akses",
+    panelBadge: "Aman & Terpisah",
     panelRows: [
       {
-        label: "Workspace Personal ↔ Organisasi ↔ Public Demo",
-        value: "Terisolasi Penuh",
+        label: "Ruang Kerja Pribadi ↔ Organisasi ↔ Demo",
+        value: "Terpisah Total",
         highlight: true,
       },
       {
-        label: "Hak Unggah & Analisis AI",
-        value: "Owner, Admin, Member",
+        label: "Unggah dokumen & tanya Asisten AI",
+        value: "Pemilik, Admin, Anggota",
       },
       {
-        label: "Hak Hapus Dokumen Permanen",
-        value: "Owner & Admin Saja",
+        label: "Menghapus dokumen secara permanen",
+        value: "Pemilik & Admin Saja",
       },
     ],
-    panelFootnote: "Penegakan otorisasi berjalan konsisten di lapisan backend API & SQL.",
+    panelFootnote: "Dokumen satu ruang kerja tidak akan pernah muncul di ruang kerja lain.",
   },
 ];
 
@@ -191,35 +191,33 @@ export function PlatformShowcase(): React.JSX.Element {
 
   return (
     <>
-      {/* Harvey Section 4: Spotlight Launch Band */}
       <section
-        id="platform"
+        id="fitur"
         className="border-t border-brand-border/70 bg-white py-20 sm:py-24"
       >
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
           <SectionReveal className="mx-auto max-w-2xl text-center">
             <span className="inline-block rounded-[4px] bg-brand-navy px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white">
-              PASALAI ENGINE
+              CARA KERJA PASALAI
             </span>
             <h2 className="mt-4 font-serif text-3xl font-normal tracking-tight text-brand-ink sm:text-5xl">
-              Arsitektur Verifikasi Berlapis
+              Setiap Jawaban Selalu Dicek ke Sumbernya
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-brand-muted sm:text-base">
-              Dirancang khusus untuk menjawab keterbatasan chatbot generik:
-              mengikat ekstraksi struktur pasal, pencarian hibrida bahasa
-              Indonesia, dan gerbang abstensi dalam satu alur teraudit.
+              Berbeda dengan chatbot biasa yang sering menebak, PasalAI membaca
+              dokumen kamu langkah demi langkah dan hanya menjawab berdasarkan
+              bukti yang benar-benar tertulis.
             </p>
             <div className="mt-6">
               <Link
                 href="/demo"
                 className="inline-flex h-11 items-center justify-center rounded-[5px] bg-brand-navy px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-navyDeep"
               >
-                Uji Alur Verifikasi di Demo
+                Coba Demo
               </Link>
             </div>
           </SectionReveal>
 
-          {/* Architectural Dark Monogram Pipeline Frame */}
           <SectionReveal delay={0.06} className="mt-12">
             <div
               className="overflow-hidden rounded-[8px] border border-brand-border/50 px-6 py-12 text-white sm:px-12 sm:py-16"
@@ -235,26 +233,26 @@ export function PlatformShowcase(): React.JSX.Element {
                     {
                       step: "01",
                       icon: Layers,
-                      name: "Parsing Struktur",
-                      desc: "Bab, Pasal, Ayat & BBox halaman PDF.",
+                      name: "Baca Isi Dokumen",
+                      desc: "Susunan bab, pasal, dan nomor halaman PDF tetap terjaga.",
                     },
                     {
                       step: "02",
                       icon: FileText,
-                      name: "Retrieval Hibrida",
-                      desc: "pgvector + FTS Indonesia via RRF.",
+                      name: "Cari Bagian Tepat",
+                      desc: "Pencarian gabungan kata persis dan makna kalimat.",
                     },
                     {
                       step: "03",
                       icon: ShieldAlert,
-                      name: "Evidence Gate",
-                      desc: "Abstensi otomatis saat bukti kurang.",
+                      name: "Cek Kecukupan Bukti",
+                      desc: "Jika informasinya tidak ada, AI jujur tidak menebak.",
                     },
                     {
                       step: "04",
                       icon: CheckCircle2,
-                      name: "Sitasi Terverifikasi",
-                      desc: "Klik [c1] menuju halaman PDF asli.",
+                      name: "Buka Halaman Asli",
+                      desc: "Klik penanda [c1] untuk melihat halaman PDF sumbernya.",
                     },
                   ].map((item) => {
                     const Icon = item.icon;
@@ -283,14 +281,12 @@ export function PlatformShowcase(): React.JSX.Element {
         </div>
       </section>
 
-      {/* Harvey Section 5: Interactive Product Innovation Accordion (Desktop) + Vertical Stack (Mobile) */}
-      <section id="produk" className="bg-white pb-20 pt-4 sm:pb-28">
+      <section id="fitur-lengkap" className="bg-white pb-20 pt-4 sm:pb-28">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
           <h2 className="font-sans text-2xl font-medium tracking-tight text-brand-ink sm:text-3xl">
-            Inovasi Produk untuk Ketelitian Dokumen
+            Fitur yang Memudahkan Kerja Kamu
           </h2>
 
-          {/* Desktop 42/58 Asymmetric Interactive Accordion Split */}
           <div
             className="mt-10 hidden lg:grid lg:grid-cols-12 lg:gap-12"
             onMouseEnter={() => setPaused(true)}
@@ -341,7 +337,7 @@ export function PlatformShowcase(): React.JSX.Element {
                             href={feat.href}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-navy hover:text-brand-blue"
                           >
-                            Pelajari lebih lanjut
+                            Pelajari Lebih Lanjut
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         </div>
@@ -352,7 +348,6 @@ export function PlatformShowcase(): React.JSX.Element {
               </div>
             </div>
 
-            {/* Right Dark Textured Showcase Frame */}
             <div className="lg:col-span-7">
               <div
                 className="flex h-full min-h-[440px] items-center justify-center rounded-[8px] p-8 sm:p-10"
@@ -401,7 +396,6 @@ export function PlatformShowcase(): React.JSX.Element {
             </div>
           </div>
 
-          {/* Mobile/Tablet Smart Pattern Shift: Stacked Vertical Editorial List */}
           <div className="mt-8 space-y-8 lg:hidden">
             {INNOVATION_FEATURES.map((feat) => (
               <div
@@ -418,7 +412,7 @@ export function PlatformShowcase(): React.JSX.Element {
                   href={feat.href}
                   className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-navy"
                 >
-                  Pelajari lebih lanjut
+                  Pelajari Lebih Lanjut
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <div className="mt-4 rounded-[8px] bg-[#0F1E38] p-4">

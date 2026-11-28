@@ -6,19 +6,18 @@ import { SectionReveal } from "@/components/ui/section-reveal";
 
 export function SolutionsSection(): React.JSX.Element {
   return (
-    <section id="solusi" className="bg-white pb-20 pt-4 sm:pb-28">
+    <section id="kegunaan" className="bg-white pb-20 pt-4 sm:pb-28">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
         <SectionReveal className="mx-auto max-w-2xl text-center">
           <h2 className="font-serif text-3xl font-normal tracking-tight text-brand-ink sm:text-5xl">
-            Satu Platform untuk Setiap Pekerjaan Dokumen
+            Satu Tempat untuk Semua Dokumen Penting
           </h2>
           <p className="mt-4 text-sm leading-relaxed text-brand-muted sm:text-base">
-            Satu akun terhubung mulus antara workspace personal Anda dan
-            workspace organisasi lintas tim dengan isolasi data mutlak.
+            Satu akun bisa dipakai untuk ruang kerja pribadi maupun bergabung di
+            beberapa ruang kerja tim. Data tiap ruang kerja selalu terpisah aman.
           </p>
         </SectionReveal>
 
-        {/* Harvey-Style 2-Column Equal-Width Tall Dark Editorial Cards */}
         <div className="mt-12 grid gap-4 lg:grid-cols-2">
           {/* Left Card: Organizations */}
           <div
@@ -32,56 +31,55 @@ export function SolutionsSection(): React.JSX.Element {
             <div className="px-6 sm:px-10">
               <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-blue-300">
                 <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Workspace Organisasi
+                Ruang Kerja Organisasi
               </div>
               <h3 className="mt-3 font-serif text-2xl font-normal text-white sm:text-3xl">
-                Untuk Tim Legal, Kepatuhan &amp; SOP
+                Untuk Tim &amp; Organisasi
               </h3>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300">
-                Satukan peraturan internal dan kontrak dalam repositori organisasi.
-                Owner dan Admin mengendalikan akses anggota, audit log, dan hak
-                penghapusan dokumen permanen.
+                Kumpulkan aturan kerja, SOP, dan kontrak di satu tempat. Pemilik
+                dan Admin dapat mengatur siapa saja yang bisa mengunggah atau
+                menghapus file.
               </p>
               <Link
                 href="/register"
                 className="mt-6 inline-flex h-10 items-center justify-center rounded-[5px] border border-white/30 bg-white/[0.06] px-4 text-xs font-semibold text-white transition-colors hover:bg-white/15"
               >
-                Buat Workspace Organisasi
+                Buat Ruang Kerja
               </Link>
             </div>
 
-            {/* Cropped Inset Light-Mode UI Preview */}
             <div className="mt-10 pl-6 sm:pl-10">
               <div className="rounded-tl-[8px] border-l border-t border-white/15 bg-white p-5 text-brand-ink sm:p-6">
-                <div className="flex items-center justify-between border-b border-brand-border pb-3">
+                <div className="flex items-center justify-between gap-2 border-b border-brand-border pb-3">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-                      Divisi Kepatuhan · RBAC Aktif
+                      Tim Kepatuhan · Akses Diatur
                     </p>
                     <p className="mt-0.5 font-serif text-lg text-brand-ink">
-                      Pustaka Regulasi Korporat
+                      Dokumen Saya (Organisasi)
                     </p>
                   </div>
-                  <span className="rounded-[4px] bg-brand-blueSoft px-2 py-1 text-[11px] font-semibold text-brand-blue">
-                    Isolasi Workspace
+                  <span className="shrink-0 rounded-[4px] bg-brand-blueSoft px-2 py-1 text-[11px] font-semibold text-brand-blue">
+                    Data Terpisah
                   </span>
                 </div>
                 <div className="mt-4 space-y-2.5">
                   {[
                     {
-                      name: "POJK Nomor 12 Tahun 2024 — Tata Kelola TI.pdf",
-                      meta: "84 hlm · Diunggah Owner",
-                      status: "INDEXED",
+                      name: "Aturan Tata Kelola TI Perusahaan.pdf",
+                      meta: "84 halaman · Diunggah oleh Pemilik",
+                      status: "Siap Digunakan",
                     },
                     {
-                      name: "SOP Penanganan Insiden & Audit Log v3.1.pdf",
-                      meta: "32 hlm · Diunggah Member",
-                      status: "INDEXED",
+                      name: "SOP Penanganan Laporan Gangguan v3.1.pdf",
+                      meta: "32 halaman · Diunggah oleh Anggota",
+                      status: "Siap Digunakan",
                     },
                     {
-                      name: "Lampiran Kebijakan Vendor 2025.pdf",
-                      meta: "18 hlm · Akses Hapus: Owner/Admin",
-                      status: "INDEXED",
+                      name: "Panduan Kerja Sama Vendor 2025.pdf",
+                      meta: "18 halaman · Hapus: Pemilik & Admin",
+                      status: "Siap Digunakan",
                     },
                   ].map((doc) => (
                     <div
@@ -116,45 +114,44 @@ export function SolutionsSection(): React.JSX.Element {
             <div className="px-6 sm:px-10">
               <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.12em] text-blue-300">
                 <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Workspace Personal
+                Ruang Kerja Pribadi
               </div>
               <h3 className="mt-3 font-serif text-2xl font-normal text-white sm:text-3xl">
-                Untuk Individu, Konsultan &amp; Peneliti
+                Untuk Penggunaan Pribadi
               </h3>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300">
-                Setiap pendaftaran otomatis memperoleh ruang kerja pribadi. Unggah
-                regulasi atau naskah PDF, ajukan pertanyaan kompleks, dan verifikasi
-                langsung tiap halaman sumber.
+                Begitu mendaftar, kamu langsung mendapat ruang kerja pribadi.
+                Unggah peraturan atau PDF apa saja, ajukan pertanyaan, dan buka
+                halaman sumbernya dalam satu klik.
               </p>
               <Link
                 href="/register"
                 className="mt-6 inline-flex h-10 items-center justify-center rounded-[5px] border border-white/30 bg-white/[0.06] px-4 text-xs font-semibold text-white transition-colors hover:bg-white/15"
               >
-                Mulai Workspace Personal
+                Mulai Sekarang
               </Link>
             </div>
 
-            {/* Cropped Inset Light-Mode UI Preview */}
             <div className="mt-10 pl-6 sm:pl-10">
               <div className="rounded-tl-[8px] border-l border-t border-white/15 bg-white p-5 text-brand-ink sm:p-6">
-                <div className="flex items-center justify-between border-b border-brand-border pb-3">
+                <div className="flex items-center justify-between gap-2 border-b border-brand-border pb-3">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-                      Asisten Riset Pribadi
+                      Asisten AI Pribadi
                     </p>
                     <p className="mt-0.5 font-serif text-lg text-brand-ink">
-                      Verifikasi Sitasi Pasal Otomatis
+                      Jawaban Lengkap dengan Kutipan Sumber
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-[4px] bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-[4px] bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800">
                     <CheckCircle2 className="h-3 w-3" />
-                    Terverifikasi
+                    Didukung Dokumen
                   </span>
                 </div>
                 <div className="mt-4 space-y-3">
                   <div className="rounded-[5px] border border-brand-border bg-brand-surface/70 p-3.5 text-xs leading-relaxed text-brand-ink">
-                    Kewajiban pemberitahuan pelanggaran perlindungan data pribadi
-                    paling lambat 3×24 jam kepada subjek data dan lembaga pengawas{" "}
+                    Perusahaan wajib memberitahukan kebocoran data pribadi paling
+                    lambat 3×24 jam kepada pemilik data dan pihak pengawas{" "}
                     <span className="rounded bg-brand-blueSoft px-1 py-0.5 font-semibold text-brand-blue">
                       [c1]
                     </span>
@@ -163,7 +160,7 @@ export function SolutionsSection(): React.JSX.Element {
                   <div className="flex items-center justify-between rounded-[5px] border border-blue-200 bg-brand-blueSoft/50 px-3.5 py-2.5 text-xs">
                     <span className="flex items-center gap-2 font-medium text-brand-navy">
                       <FileText className="h-3.5 w-3.5 text-brand-blue" />
-                      UU PDP No. 27/2022 · Pasal 46 Ayat (1)
+                      UU Pelindungan Data Pribadi · Pasal 46
                     </span>
                     <span className="font-semibold text-brand-blue">Hal. 24</span>
                   </div>

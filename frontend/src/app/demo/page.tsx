@@ -29,14 +29,8 @@ import {
   type DemoDocumentPublic,
   type DemoPromptPublic,
 } from "@/lib/api/demo";
+import { formatAnswerStatus, formatChatStage, GLOSSARY } from "@/lib/i18n/id";
 import { streamDemoQuestion } from "@/lib/sse/chat-stream";
-
-const STAGE_LABELS: Record<string, string> = {
-  searching: "Mencari di indeks hibrida demo...",
-  evaluating: "Mengukur kecukupan bukti (Evidence Gate)...",
-  generating: "Menyusun jawaban berbasis kutipan...",
-  verifying: "Memverifikasi klaim terhadap teks sumber...",
-};
 
 interface DemoExchange {
   id: string;
@@ -60,7 +54,6 @@ export default function PublicDemoPage(): React.JSX.Element {
   const [askError, setAskError] = React.useState<string | null>(null);
   const [exchanges, setExchanges] = React.useState<DemoExchange[]>([]);
 
-  // Active PDF Preview State
   const [previewTitle, setPreviewTitle] = React.useState<string>("");
   const [previewPdfUrl, setPreviewPdfUrl] = React.useState<string | null>(null);
   const [previewPage, setPreviewPage] = React.useState(1);
@@ -80,12 +73,10 @@ export default function PublicDemoPage(): React.JSX.Element {
         setDocuments(docs);
         setPrompts(promptList);
       })
-      .catch((err) => {
+      .catch(() => {
         if (cancelled) return;
         setInitError(
-          err instanceof Error
-            ? err.message
-            : "Tidak dapat terhubung ke layanan Demo Publik backend."
+          "Layanan demo belum terhubung ke server. Pastikan server utama PasalAI sudah aktif."
         );
       })
       .finally(() => {
@@ -115,7 +106,7 @@ export default function PublicDemoPage(): React.JSX.Element {
       setAskError(
         err instanceof Error
           ? err.message
-          : "Gagal memuat tautan PDF dokumen demo."
+          : "Gagal membuka dokumen PDF contoh ini."
       );
       setPdfModalOpen(false);
     } finally {
@@ -129,7 +120,7 @@ export default function PublicDemoPage(): React.JSX.Element {
 
     setAskError(null);
     setStreaming(true);
-    setStageLabel(STAGE_LABELS.searching);
+    setStageLabel(formatChatStage("searching"));
     setQuestion("");
 
     const exchangeId = `demo-${Date.now()}`;
@@ -151,9 +142,7 @@ export default function PublicDemoPage(): React.JSX.Element {
         selectedDocIds.length > 0 ? selectedDocIds : undefined,
         (ev) => {
           if (ev.event === "stage") {
-            setStageLabel(
-              STAGE_LABELS[ev.data.stage] ?? `Tahap: ${ev.data.stage}...`
-            );
+            setStageLabel(formatChatStage(ev.data.stage));
           } else if (ev.event === "token") {
             setExchanges((prev) =>
               prev.map((item) =>
@@ -200,7 +189,7 @@ export default function PublicDemoPage(): React.JSX.Element {
       setAskError(
         err instanceof Error
           ? err.message
-          : "Permintaan demo gagal diproses atau melewati batas rate limit."
+          : "Pertanyaan tidak dapat diproses saat ini. Tunggu sebentar lalu coba lagi."
       );
     } finally {
       setStreaming(false);
@@ -210,14 +199,13 @@ export default function PublicDemoPage(): React.JSX.Element {
 
   return (
     <div className="min-h-screen bg-brand-surface text-brand-ink">
-      {/* Header */}
       <header className="sticky top-0 z-30 border-b border-brand-border bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <Link href="/" aria-label="Beranda PasalAI">
+            <Link href="/" aria-label="Halaman Utama PasalAI">
               <PasalAiLogo size="md" />
             </Link>
-            <Badge tone="info">Demo Publik Terisolasi</Badge>
+            <Badge tone="info">Demo Gratis</Badge>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -231,32 +219,31 @@ export default function PublicDemoPage(): React.JSX.Element {
               href="/register"
               className="rounded-lg bg-brand-navy px-4 py-2 text-sm font-medium text-white hover:bg-brand-navyDeep"
             >
-              Buat Workspace Pribadi
+              Daftar Sekarang
             </Link>
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        {/* Intro + Security Isolation Notice */}
         <div className="flex flex-col justify-between gap-4 border-b border-brand-border pb-6 lg:flex-row lg:items-end">
           <div className="max-w-3xl">
-            <h1 className="font-serif text-3xl font-medium tracking-tight text-brand-ink sm:text-4xl">
-              Demo Interaktif Regulasi &amp; Verifikasi Sitasi
+            <h1 className="font-serif text-3xl font-normal tracking-tight text-brand-ink sm:text-4xl">
+              Coba Demo PasalAI
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-brand-muted">
-              Uji kemampuan PasalAI menjawab pertanyaan dari korpus regulasi demo,
-              melihat sitasi halaman PDF secara langsung, serta menguji ketegasan
-              sistem menahan jawaban saat pertanyaan keluar dari dokumen.
+              Coba tanya jawab dari contoh dokumen peraturan, lihat langsung
+              halaman PDF sumbernya, dan uji apakah AI jujur saat ditanya hal di
+              luar isi dokumen.
             </p>
           </div>
 
           <div className="flex items-start gap-2.5 rounded-xl border border-brand-border bg-white px-4 py-3 text-xs text-brand-muted lg:max-w-sm">
             <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" />
             <span>
-              <strong className="text-brand-ink">Isolasi Total:</strong> Demo
-              publik hanya membaca dokumen demo dan terpisah penuh dari seluruh
-              workspace privat. Permintaan dibatasi rate limit berkala.
+              <strong className="text-brand-ink">Aman &amp; Terpisah:</strong>{" "}
+              Demo ini hanya memakai contoh dokumen umum dan tidak pernah
+              terhubung ke dokumen pribadi atau dokumen tim kamu.
             </span>
           </div>
         </div>
@@ -266,20 +253,18 @@ export default function PublicDemoPage(): React.JSX.Element {
             role="alert"
             className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
           >
-            <strong>Catatan Koneksi Backend Demo:</strong> {initError}. Pastikan
-            server API FastAPI aktif dan korpus demo telah dimuat.
+            <strong>Info Koneksi Demo:</strong> {initError}
           </div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left Column: Demo Docs + Example Prompts */}
           <aside className="space-y-5 lg:col-span-4">
             <Card className="p-5">
               <h2 className="text-sm font-semibold text-brand-ink">
-                Dokumen Korpus Demo
+                Contoh Dokumen Tersedia
               </h2>
               <p className="mt-1 text-xs text-brand-muted">
-                Pilih dokumen untuk memfilter konteks atau klik Lihat PDF.
+                Centang dokumen yang ingin ditanyakan atau klik Lihat PDF.
               </p>
 
               {loadingInit ? (
@@ -289,7 +274,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                 </div>
               ) : documents.length === 0 ? (
                 <p className="mt-4 text-xs text-brand-muted">
-                  Belum ada dokumen demo yang tersedia pada server saat ini.
+                  Contoh dokumen belum tersedia saat ini.
                 </p>
               ) : (
                 <div className="mt-4 space-y-2.5">
@@ -345,10 +330,10 @@ export default function PublicDemoPage(): React.JSX.Element {
 
             <Card className="p-5">
               <h2 className="text-sm font-semibold text-brand-ink">
-                Contoh Pertanyaan Uji Coba
+                Contoh Pertanyaan Cepat
               </h2>
               <p className="mt-1 text-xs text-brand-muted">
-                Klik salah satu contoh untuk langsung menjalankan demo.
+                Klik pertanyaan di bawah untuk langsung mencoba.
               </p>
 
               {loadingInit ? (
@@ -358,8 +343,8 @@ export default function PublicDemoPage(): React.JSX.Element {
                 </div>
               ) : prompts.length === 0 ? (
                 <p className="mt-4 text-xs text-brand-muted">
-                  Contoh prompt belum tersedia dari server. Anda dapat mengetik
-                  pertanyaan sendiri di sebelah kanan.
+                  Contoh pertanyaan belum muncul. Kamu tetap bisa mengetik
+                  pertanyaan kamu sendiri di kotak sebelah kanan.
                 </p>
               ) : (
                 <div className="mt-4 space-y-2">
@@ -376,8 +361,8 @@ export default function PublicDemoPage(): React.JSX.Element {
                           tone={prompt.is_out_of_scope ? "warning" : "success"}
                         >
                           {prompt.is_out_of_scope
-                            ? "Uji Abstensi (Di Luar Dokumen)"
-                            : "Pertanyaan Terjawab"}
+                            ? "Contoh Di Luar Dokumen"
+                            : "Contoh Bisa Dijawab"}
                         </Badge>
                       </div>
                       <p className="text-xs leading-relaxed text-brand-ink">
@@ -390,18 +375,17 @@ export default function PublicDemoPage(): React.JSX.Element {
             </Card>
           </aside>
 
-          {/* Right Column: Live Demo Chat Playground */}
           <section className="flex flex-col rounded-2xl border border-brand-border bg-white lg:col-span-8">
             <div className="border-b border-brand-border px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
                   <Sparkles className="h-4 w-4 text-brand-blue" />
-                  Simulasi Tanya Jawab Terverifikasi
+                  {GLOSSARY.aiAssistant} (Mode Demo)
                 </div>
                 <span className="text-[11px] text-brand-muted">
                   {selectedDocIds.length > 0
                     ? `${selectedDocIds.length} dokumen dipilih`
-                    : "Seluruh korpus demo"}
+                    : "Semua contoh dokumen"}
                 </span>
               </div>
             </div>
@@ -415,12 +399,12 @@ export default function PublicDemoPage(): React.JSX.Element {
               </div>
             )}
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-6 min-h-[420px] max-h-[600px]">
+            <div className="min-h-[420px] max-h-[600px] flex-1 space-y-4 overflow-y-auto p-6">
               {exchanges.length === 0 ? (
                 <EmptyState
                   icon={<FileText className="h-5 w-5" />}
-                  title="Siap Menguji PasalAI"
-                  description="Pilih salah satu contoh pertanyaan di panel kiri—termasuk contoh Uji Abstensi—atau ajukan pertanyaan Anda sendiri di bawah."
+                  title="Siap Mencoba PasalAI"
+                  description="Klik salah satu contoh pertanyaan di sebelah kiri—termasuk contoh pertanyaan di luar dokumen—atau ketik pertanyaan kamu sendiri di bawah."
                 />
               ) : (
                 exchanges.map((item) => (
@@ -429,22 +413,24 @@ export default function PublicDemoPage(): React.JSX.Element {
                       {item.question}
                     </div>
 
-                    <div className="rounded-xl border border-brand-border bg-brand-surface/65 p-4 space-y-3">
+                    <div className="space-y-3 rounded-xl border border-brand-border bg-brand-surface/65 p-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-brand-navy">
-                          Respons PasalAI (Demo)
+                          Jawaban {GLOSSARY.aiAssistant}
                         </span>
                         {item.answerStatus === "ABSTAINED" ? (
                           <Badge tone="warning">
                             <ShieldAlert className="h-3 w-3" />
-                            Abstensi Jujur
+                            {formatAnswerStatus(item.answerStatus)}
                           </Badge>
                         ) : item.answerStatus === "PARTIAL" ? (
-                          <Badge tone="warning">Terverifikasi Sebagian</Badge>
+                          <Badge tone="warning">
+                            {formatAnswerStatus(item.answerStatus)}
+                          </Badge>
                         ) : item.answerStatus ? (
                           <Badge tone="success">
                             <CheckCircle2 className="h-3 w-3" />
-                            Terverifikasi
+                            {formatAnswerStatus(item.answerStatus)}
                           </Badge>
                         ) : null}
                       </div>
@@ -464,7 +450,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                           onSelectCitation={(cit) =>
                             void openDemoPdf(
                               cit.document_id,
-                              cit.document_title ?? "Dokumen Demo",
+                              cit.document_title ?? "Dokumen Contoh",
                               cit.page_number,
                               cit
                             )
@@ -472,14 +458,14 @@ export default function PublicDemoPage(): React.JSX.Element {
                         />
                       ) : (
                         <p className="text-xs italic text-brand-muted">
-                          Menganalisis korpus demo...
+                          Sedang membaca contoh dokumen...
                         </p>
                       )}
 
                       {item.citations.length > 0 && (
                         <div className="border-t border-brand-border pt-3">
                           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-                            Klik Sitasi untuk Verifikasi PDF
+                            Klik Sumber untuk Melihat Halaman PDF
                           </p>
                           <div className="grid gap-2 sm:grid-cols-2">
                             {item.citations.map((cit, idx) => (
@@ -489,7 +475,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                                 onClick={() =>
                                   void openDemoPdf(
                                     cit.document_id,
-                                    cit.document_title ?? "Dokumen Demo",
+                                    cit.document_title ?? "Dokumen Contoh",
                                     cit.page_number,
                                     cit
                                   )
@@ -532,12 +518,12 @@ export default function PublicDemoPage(): React.JSX.Element {
                 <input
                   id="demo-question-input"
                   name="question"
-                  aria-label="Pertanyaan demo PasalAI"
+                  aria-label="Tulis pertanyaan kamu untuk demo PasalAI"
                   type="text"
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   disabled={streaming}
-                  placeholder="Ajukan pertanyaan Anda terhadap korpus demo PasalAI..."
+                  placeholder="Tulis pertanyaan tentang contoh dokumen di sini..."
                   className="flex-1 rounded-xl border border-brand-border bg-white px-4 py-2.5 text-sm text-brand-ink focus:border-brand-blue focus:outline-none disabled:bg-brand-surface"
                 />
                 <Button
@@ -547,7 +533,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                   loading={streaming}
                 >
                   <Send className="h-4 w-4" />
-                  Tanya Demo
+                  Kirim Pertanyaan
                 </Button>
               </form>
             </div>
@@ -561,17 +547,17 @@ export default function PublicDemoPage(): React.JSX.Element {
           setPdfModalOpen(false);
           setPreviewPdfUrl(null);
         }}
-        title={previewTitle || "Dokumen Demo"}
+        title={previewTitle || "Dokumen Contoh"}
         description={
           activeCitation
-            ? `Sitasi ${activeCitation.marker} · Halaman ${activeCitation.page_number}`
-            : "Pratinjau Dokumen PDF Demo"
+            ? `Kutipan ${activeCitation.marker} · Halaman ${activeCitation.page_number}`
+            : "Tampilan File PDF Contoh"
         }
         size="full"
       >
         <PdfCitationViewer
           pdfUrl={previewPdfUrl}
-          title={previewTitle || "Dokumen Demo"}
+          title={previewTitle || "Dokumen Contoh"}
           initialPage={previewPage}
           bboxes={activeCitation?.bboxes}
           sourceExcerpt={activeCitation?.source_excerpt}

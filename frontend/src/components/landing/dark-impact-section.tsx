@@ -20,81 +20,81 @@ interface WorkflowCase {
 const WORKFLOW_CASES: WorkflowCase[] = [
   {
     id: "regulasi",
-    tabLabel: "Regulasi & POJK",
+    tabLabel: "Peraturan & Hukum",
     headline:
-      "Menemukan kewajiban pelaporan insiden dan tenggat waktu dari puluhan halaman regulasi keuangan.",
+      "Menemukan batas waktu pelaporan dan kewajiban penting dari puluhan halaman aturan resmi.",
     query:
-      "Apa batas waktu penyampaian laporan awal insiden gangguan TI menurut ketentuan pengawasan?",
+      "Berapa lama batas waktu melaporkan gangguan sistem kepada pihak pengawas?",
     responseExcerpt:
-      "Laporan awal wajib disampaikan paling lambat 1×24 jam setelah insiden kritikal teridentifikasi, diikuti laporan investigasi tertulis dalam 5 hari kerja [c1].",
-    citationBadge: "POJK Tata Kelola TI · Hal. 19",
+      "Laporan awal wajib dikirim paling lambat 1×24 jam setelah gangguan ditemukan, lalu diikuti laporan lengkap maksimal 5 hari kerja [c1].",
+    citationBadge: "Aturan Tata Kelola · Hal. 19",
   },
   {
     id: "sop",
-    tabLabel: "SOP Operasional",
+    tabLabel: "SOP Harian",
     headline:
-      "Menjawab pertanyaan prosedur kerja harian lintas divisi langsung dari naskah SOP resmi.",
+      "Membantu anggota tim menanyakan prosedur kerja sehari-hari langsung dari buku panduan SOP.",
     query:
-      "Bagaimana urutan eskalasi persetujuan pengadaan di atas ambang batas standar operasional?",
+      "Bagaimana alur persetujuan pembelian barang di atas batas biaya standar?",
     responseExcerpt:
-      "Permintaan di atas ambang standar wajib melalui verifikasi kepatuhan tertulis sebelum ditandatangani Kepala Divisi Operasional [c1].",
-    citationBadge: "SOP Pengadaan Internal · Hal. 8",
+      "Pembelian di atas batas standar harus diperiksa tim kepatuhan terlebih dahulu sebelum disetujui Kepala Operasional [c1].",
+    citationBadge: "Buku Panduan SOP · Hal. 8",
   },
   {
     id: "audit",
-    tabLabel: "Audit Kepatuhan",
+    tabLabel: "Pemeriksaan & Audit",
     headline:
-      "Memeriksa kelayakan bukti arsip dan jejak aktivitas pengguna dalam satu alur pemeriksaan.",
+      "Memudahkan tim audit memeriksa catatan arsip dan aturan penyimpanan dokumen perusahaan.",
     query:
-      "Berapa lama catatan audit pengaksesan dokumen rahasia harus dipertahankan?",
+      "Berapa lama catatan akses dokumen rahasia harus disimpan oleh perusahaan?",
     responseExcerpt:
-      "Catatan audit aktivitas pengaksesan wajib disimpan sekurang-kurangnya 5 tahun kalender dan hanya dapat diakses Owner/Admin [c1].",
-    citationBadge: "Kebijakan Audit & Arsip · Hal. 14",
+      "Catatan akses dokumen rahasia wajib disimpan minimal 5 tahun dan hanya dapat dibuka oleh Pemilik atau Admin ruang kerja [c1].",
+    citationBadge: "Aturan Arsip Internal · Hal. 14",
   },
   {
     id: "kebijakan",
-    tabLabel: "Kebijakan Internal",
+    tabLabel: "Aturan Internal",
     headline:
-      "Menjaga konsistensi jawaban SDM dan tata kelola tanpa risiko mengutip versi peraturan yang salah.",
+      "Menjaga jawaban soal hak akses dan peraturan kerja tetap konsisten dengan dokumen terbaru.",
     query:
-      "Siapa yang berwenang mengubah peran atau menghapus anggota dalam workspace organisasi?",
+      "Siapa yang boleh mengubah peran atau mengeluarkan anggota di ruang kerja tim?",
     responseExcerpt:
-      "Hanya Workspace Owner dan Admin yang berhak mengelola keanggotaan, sedangkan Admin tidak dapat menurunkan atau menghapus Owner [c1].",
-    citationBadge: "Matriks Kewenangan RBAC · Hal. 6",
+      "Pemilik dan Admin dapat mengatur anggota tim. Admin tidak dapat mengubah atau mengeluarkan Pemilik ruang kerja [c1].",
+    citationBadge: "Panduan Hak Akses · Hal. 6",
   },
   {
-    id: "riset",
-    tabLabel: "Uji Batas Bukti",
+    id: "luar-dokumen",
+    tabLabel: "Pertanyaan di Luar Dokumen",
     headline:
-      "Menguji ketegasan PasalAI menahan jawaban ketika pertanyaan tidak tercakup dalam dokumen.",
+      "Berani menjawab jujur saat pertanyaan kamu tidak dibahas di dalam dokumen mana pun.",
     query:
-      "Berapa estimasi tarif pajak ekspor komoditas tahun depan?",
+      "Berapa perkiraan tarif pajak ekspor tahun depan?",
     responseExcerpt:
-      "Informasi tidak ditemukan pada dokumen workspace yang tersedia. Sistem memilih abstensi jujur daripada berspekulasi di luar teks.",
-    citationBadge: "Evidence Gate · ABSTAINED",
+      "Maaf, informasi dalam dokumen yang tersedia belum cukup untuk menjawab pertanyaan ini.",
+    citationBadge: "Informasi Belum Cukup",
     isAbstain: true,
   },
 ];
 
 const ARCHITECTURAL_LEDGER = [
   {
-    label: "Batas ukuran berkas PDF per unggahan terverifikasi",
+    label: "Ukuran maksimal untuk setiap file PDF yang diunggah",
     value: "25 MB",
   },
   {
-    label: "Kapasitas halaman per dokumen PDF yang diproses",
+    label: "Jumlah maksimal halaman per file PDF yang bisa dibaca",
     value: "300+",
   },
   {
-    label: "Masa berlaku tautan bertanda tangan PDF privat",
+    label: "Lama berlaku tautan aman saat membuka file PDF",
     value: "120 dtk",
   },
   {
-    label: "Isolasi query dokumen & vektor per workspace aktif",
+    label: "Pemisahan dokumen antara satu ruang kerja dan ruang kerja lain",
     value: "100%",
   },
   {
-    label: "Toleransi sitasi palsu atau fabrikasi nomor pasal",
+    label: "Jawaban yang dibuat tanpa dukungan sumber dokumen",
     value: "0",
   },
 ];
@@ -104,29 +104,27 @@ export function DarkImpactSection(): React.JSX.Element {
 
   return (
     <div id="dark-zone-start" className="bg-[#0F1E38] text-white">
-      {/* Harvey Section 7: Real Workflows Showcase */}
-      <section id="alur-kerja" className="py-20 sm:py-24">
+      <section id="contoh-alur" className="py-20 sm:py-24">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <h2 className="font-sans text-2xl font-medium tracking-tight text-white sm:text-3xl">
-                Dampak Nyata untuk Alur Kerja Dokumen
+                Contoh Penggunaan Sehari-hari
               </h2>
               <p className="mt-2 max-w-xl text-sm text-slate-300">
-                Dari penelusuran pasal regulasi hingga pengujian batas bukti di
-                berbagai skenario tim.
+                Lihat bagaimana PasalAI menjawab pertanyaan dari aturan resmi,
+                SOP kantor, hingga menolak menebak jika datanya tidak ada.
               </p>
             </div>
             <Link
               href="/demo"
               className="inline-flex h-10 w-fit items-center justify-center rounded-[5px] border border-white/25 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
             >
-              Buka Demo Publik
+              Coba Demo
             </Link>
           </div>
         </div>
 
-        {/* Desktop Peekaboo Horizontal Showcase Carousel */}
         <div className="mt-10 hidden overflow-hidden lg:block">
           <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
             <div className="grid grid-cols-12 gap-5">
@@ -187,7 +185,7 @@ export function DarkImpactSection(): React.JSX.Element {
                           </div>
                           <div className="lg:col-span-7">
                             <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">
-                              Respons PasalAI
+                              Jawaban Asisten AI
                             </p>
                             <p className="mt-1.5 text-xs leading-relaxed text-white">
                               {item.responseExcerpt}
@@ -200,7 +198,7 @@ export function DarkImpactSection(): React.JSX.Element {
                             href="/demo"
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-blue-300"
                           >
-                            Uji Skenario Serupa di Demo
+                            Coba Langsung di Demo
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
                         </div>
@@ -215,7 +213,7 @@ export function DarkImpactSection(): React.JSX.Element {
                         </p>
                         <span className="mt-4 inline-flex items-center gap-1 text-[11px] text-slate-300">
                           <FileText className="h-3.5 w-3.5" />
-                          Pilih
+                          Lihat Contoh
                         </span>
                       </div>
                     )}
@@ -225,7 +223,6 @@ export function DarkImpactSection(): React.JSX.Element {
             </div>
           </div>
 
-          {/* 5-Item Selector Bar with Vertical Hairlines */}
           <div className="mx-auto mt-8 flex max-w-4xl flex-wrap items-center justify-center divide-x divide-white/20 px-4">
             {WORKFLOW_CASES.map((item, idx) => (
               <button
@@ -245,7 +242,6 @@ export function DarkImpactSection(): React.JSX.Element {
           </div>
         </div>
 
-        {/* Mobile & Tablet Stacked Cards */}
         <div className="mx-auto mt-8 space-y-4 px-4 sm:px-8 lg:hidden">
           {WORKFLOW_CASES.slice(0, 3).map((item) => (
             <div
@@ -266,12 +262,11 @@ export function DarkImpactSection(): React.JSX.Element {
         </div>
       </section>
 
-      {/* Harvey Section 8: Architectural Guarantees Ledger */}
       <section className="border-t border-white/10 pb-20 pt-14 sm:pb-28 sm:pt-20">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
           <SectionReveal>
             <h2 className="max-w-lg font-sans text-2xl font-medium leading-snug tracking-tight text-white sm:text-3xl">
-              Standar Ketelitian &amp; Batas Teknis yang Terukur
+              Aturan &amp; Batas Sistem yang Jelas
             </h2>
 
             <div className="mt-10 divide-y divide-white/15 border-y border-white/15">

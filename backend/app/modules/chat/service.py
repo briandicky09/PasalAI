@@ -320,10 +320,9 @@ class ChatService:
 
             # Evidence Sufficiency Gate gagal -> Honest Abstention langsung
             if not retrieval.evidence_gate_passed:
-                abstention_msg = (
-                    retrieval.abstention_reason
-                    or "Maaf, dokumen di workspace ini tidak memuat bukti yang cukup "
-                    "untuk menjawab pertanyaan Anda."
+                abstention_msg = retrieval.abstention_reason or (
+                    "Maaf, informasi dalam dokumen yang tersedia belum cukup "
+                    "untuk menjawab pertanyaan ini."
                 )
                 latency_ms = int((time.perf_counter() - t_start) * 1000)
                 assistant_msg_id = ""

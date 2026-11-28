@@ -21,65 +21,65 @@ interface MegaColumn {
 
 const PLATFORM_COLUMNS: MegaColumn[] = [
   {
-    heading: "Inti Platform",
+    heading: "Fitur Utama",
     items: [
       {
-        title: "Asisten AI Terverifikasi",
+        title: "Asisten AI",
         description:
-          "Tanya jawab berbasis bukti dengan streaming real-time dan penanda sitasi.",
-        href: "#platform",
+          "Tanya jawab isi dokumen dengan jawaban singkat yang disertai sumber halaman.",
+        href: "#fitur",
         badge: "UTAMA",
       },
       {
-        title: "Pustaka & Vault PDF",
+        title: "Dokumen Saya",
         description:
-          "Repositori regulasi dan SOP terisolasi dengan deduplikasi SHA-256.",
-        href: "#produk",
+          "Tempat menyimpan file PDF aturan dan SOP dengan rapi dan terpisah per ruang kerja.",
+        href: "#fitur-lengkap",
       },
       {
-        title: "Pencarian Hibrida Indonesia",
+        title: "Pencarian Gabungan",
         description:
-          "Fusi peringkat vektor pgvector dan PostgreSQL Full Text Search.",
-        href: "#produk",
+          "Mencocokkan kata persis sekaligus memahami maksud pertanyaan kamu dalam bahasa Indonesia.",
+        href: "#fitur-lengkap",
       },
     ],
   },
   {
-    heading: "Verifikasi & PDF",
+    heading: "Pemeriksaan Jawaban",
     items: [
       {
-        title: "Penampil Sitasi PDF",
+        title: "Lihat Halaman PDF",
         description:
-          "Lompat ke halaman tepat lengkap dengan kotak sorotan bukti.",
-        href: "#produk",
+          "Klik nomor kutipan sumber untuk langsung membuka halaman asli di file PDF.",
+        href: "#fitur-lengkap",
       },
       {
-        title: "Gerbang Abstensi Jujur",
+        title: "Jujur Saat Informasi Kurang",
         description:
-          "Menahan jawaban secara transparan saat bukti tidak mencukupi.",
+          "PasalAI tidak mengarang jawaban jika isi dokumen tidak membahas pertanyaan kamu.",
         href: "#sorotan",
       },
       {
-        title: "Deteksi PDF Scan Sebagian",
+        title: "Info Dokumen Hasil Pindai",
         description:
-          "Status halaman teks vs halaman scan dilaporkan secara eksplisit.",
-        href: "#produk",
+          "Memberi tahu bagian mana yang berupa gambar hasil pindai (scan) tanpa membuang teks yang ada.",
+        href: "#fitur-lengkap",
       },
     ],
   },
   {
-    heading: "Akses & Eksplorasi",
+    heading: "Mulai Menggunakan",
     items: [
       {
-        title: "Demo Publik Interaktif",
+        title: "Coba Demo",
         description:
-          "Uji langsung alur sitasi dan uji abstensi di korpus demo terisolasi.",
+          "Uji langsung cara kerja PasalAI dengan contoh dokumen publik tanpa perlu daftar.",
         href: "/demo",
       },
       {
-        title: "Workspace Organisasi",
+        title: "Ruang Kerja Tim",
         description:
-          "Kolaborasi divisi dengan peran Owner, Admin, dan Member.",
+          "Bagikan dokumen dengan tim kamu dan atur siapa yang bisa melihat atau menghapus file.",
         href: "/register",
       },
     ],
@@ -88,60 +88,60 @@ const PLATFORM_COLUMNS: MegaColumn[] = [
 
 const SOLUTIONS_COLUMNS: MegaColumn[] = [
   {
-    heading: "Berdasarkan Peran",
+    heading: "Untuk Siapa",
     items: [
       {
-        title: "Tim Legal & Kepatuhan",
+        title: "Tim Hukum & Kepatuhan",
         description:
-          "Telusuri pasal peraturan dan dasar hukum memorandum dalam hitungan detik.",
-        href: "#solusi",
+          "Temukan isi pasal aturan dan kewajiban perusahaan jauh lebih cepat.",
+        href: "#kegunaan",
       },
       {
-        title: "Operasional & Pengelola SOP",
+        title: "Tim Operasional & Pengelola SOP",
         description:
-          "Jadikan SOP perusahaan mudah diakses tim tanpa risiko perubahan arsip.",
-        href: "#solusi",
+          "Permudah seluruh divisi menanyakan aturan kerja tanpa mengubah dokumen asli.",
+        href: "#kegunaan",
       },
     ],
   },
   {
-    heading: "Tipe Workspace",
+    heading: "Jenis Ruang Kerja",
     items: [
       {
-        title: "Workspace Organisasi",
+        title: "Ruang Kerja Organisasi",
         description:
-          "Kontrol anggota, undangan tim, log audit, dan kendali penghapusan ketat.",
-        href: "#solusi",
+          "Undang anggota tim, atur hak akses, dan pantau aktivitas ruang kerja bersama.",
+        href: "#kegunaan",
       },
       {
-        title: "Workspace Personal",
+        title: "Ruang Kerja Pribadi",
         description:
-          "Ruang kerja privat otomatis sejak hari pertama akun dibuat.",
-        href: "#solusi",
+          "Langsung tersedia otomatis begitu kamu membuat akun untuk dokumen pribadi.",
+        href: "#kegunaan",
       },
     ],
   },
   {
-    heading: "Sektor Regulasi",
+    heading: "Kebutuhan Harian",
     items: [
       {
-        title: "Jasa Keuangan & POJK",
+        title: "Peraturan & Kepatuhan",
         description:
-          "Pemetaan kewajiban pelaporan, retensi arsip, dan ketentuan kepatuhan.",
-        href: "#alur-kerja",
+          "Cari batas waktu pelaporan, kewajiban, dan ketentuan penting di dalam aturan.",
+        href: "#contoh-alur",
       },
       {
-        title: "Tata Kelola Internal & SDM",
+        title: "Kebijakan Internal & HR",
         description:
-          "Pencarian eksak kebijakan operasional, kontrak vendor, dan audit.",
-        href: "#alur-kerja",
+          "Jawab pertanyaan tentang aturan cuti, pengadaan, atau prosedur kerja sehari-hari.",
+        href: "#contoh-alur",
       },
     ],
   },
 ];
 
 export function LandingHeader(): React.JSX.Element {
-  const [openMenu, setOpenMenu] = React.useState<"platform" | "solusi" | null>(
+  const [openMenu, setOpenMenu] = React.useState<"fitur" | "kegunaan" | null>(
     null
   );
   const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -201,7 +201,6 @@ export function LandingHeader(): React.JSX.Element {
         )}
       >
         <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-4 sm:px-8">
-          {/* Left: Logo + Left-Aligned Navigation */}
           <div className="flex items-center gap-8">
             <Link
               href="/"
@@ -219,25 +218,23 @@ export function LandingHeader(): React.JSX.Element {
               <button
                 type="button"
                 onClick={() =>
-                  setOpenMenu((prev) =>
-                    prev === "platform" ? null : "platform"
-                  )
+                  setOpenMenu((prev) => (prev === "fitur" ? null : "fitur"))
                 }
-                aria-expanded={openMenu === "platform"}
+                aria-expanded={openMenu === "fitur"}
                 className={cn(
                   "inline-flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors",
-                  openMenu === "platform" &&
+                  openMenu === "fitur" &&
                     "border-b border-brand-ink text-brand-ink",
                   darkHeader
                     ? "text-slate-200 hover:text-white"
                     : "text-brand-ink/80 hover:text-brand-ink"
                 )}
               >
-                Platform
+                Fitur
                 <ChevronDown
                   className={cn(
                     "h-3.5 w-3.5 transition-transform duration-150",
-                    openMenu === "platform" && "rotate-180"
+                    openMenu === "fitur" && "rotate-180"
                   )}
                 />
               </button>
@@ -245,29 +242,31 @@ export function LandingHeader(): React.JSX.Element {
               <button
                 type="button"
                 onClick={() =>
-                  setOpenMenu((prev) => (prev === "solusi" ? null : "solusi"))
+                  setOpenMenu((prev) =>
+                    prev === "kegunaan" ? null : "kegunaan"
+                  )
                 }
-                aria-expanded={openMenu === "solusi"}
+                aria-expanded={openMenu === "kegunaan"}
                 className={cn(
                   "inline-flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors",
-                  openMenu === "solusi" &&
+                  openMenu === "kegunaan" &&
                     "border-b border-brand-ink text-brand-ink",
                   darkHeader
                     ? "text-slate-200 hover:text-white"
                     : "text-brand-ink/80 hover:text-brand-ink"
                 )}
               >
-                Solusi
+                Kegunaan
                 <ChevronDown
                   className={cn(
                     "h-3.5 w-3.5 transition-transform duration-150",
-                    openMenu === "solusi" && "rotate-180"
+                    openMenu === "kegunaan" && "rotate-180"
                   )}
                 />
               </button>
 
               <a
-                href="#alur-kerja"
+                href="#contoh-alur"
                 onClick={() => setOpenMenu(null)}
                 className={cn(
                   "px-3 py-2 text-sm font-medium transition-colors",
@@ -276,7 +275,7 @@ export function LandingHeader(): React.JSX.Element {
                     : "text-brand-ink/80 hover:text-brand-ink"
                 )}
               >
-                Alur Kerja
+                Contoh
               </a>
               <a
                 href="#keamanan"
@@ -300,12 +299,11 @@ export function LandingHeader(): React.JSX.Element {
                     : "text-brand-blue hover:text-brand-blueDark"
                 )}
               >
-                Demo Publik
+                Coba Demo
               </Link>
             </nav>
           </div>
 
-          {/* Right: Crisp Rectangular Outlined Login + High-Contrast CTA */}
           <div className="hidden items-center gap-2.5 lg:flex">
             <Link
               href="/login"
@@ -327,11 +325,10 @@ export function LandingHeader(): React.JSX.Element {
                   : "bg-brand-navy text-white hover:bg-brand-navyDeep"
               )}
             >
-              Coba Demo Publik
+              Coba Demo
             </Link>
           </div>
 
-          {/* Mobile/Tablet Ultra-Minimal 2-Line Hamburger */}
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
@@ -356,7 +353,6 @@ export function LandingHeader(): React.JSX.Element {
         </div>
       </header>
 
-      {/* Desktop Full-Width Mega-Menu Panel + Frosted Backdrop Scrim */}
       {openMenu && (
         <>
           <div
@@ -365,7 +361,7 @@ export function LandingHeader(): React.JSX.Element {
           />
           <div className="absolute inset-x-0 top-[72px] z-50 hidden border-b border-brand-border bg-white shadow-editorial lg:block">
             <div className="mx-auto max-w-[1440px] px-8 py-8">
-              {openMenu === "platform" ? (
+              {openMenu === "fitur" ? (
                 <div className="grid grid-cols-3 divide-x divide-brand-border">
                   {PLATFORM_COLUMNS.map((col, idx) => (
                     <div
@@ -436,25 +432,24 @@ export function LandingHeader(): React.JSX.Element {
                     </div>
                   ))}
 
-                  {/* Featured Editorial Card */}
                   <div className="pl-7">
                     <div className="rounded-lg border border-brand-border bg-brand-surface p-5">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-blue">
-                        Sorotan Platform
+                        Lihat Cara Kerjanya
                       </p>
                       <p className="mt-2 font-serif text-xl font-normal text-brand-ink">
-                        Uji Sitasi Langsung &amp; Abstensi Jujur di Demo Publik
+                        Cek Jawaban Asli &amp; Uji Pertanyaan di Luar Dokumen
                       </p>
                       <p className="mt-2 text-xs leading-relaxed text-brand-muted">
-                        Lihat bagaimana PasalAI menolak menjawab pertanyaan di
-                        luar dokumen tanpa mengarang pasal.
+                        Coba langsung tanpa mendaftar menggunakan contoh dokumen
+                        yang sudah tersedia.
                       </p>
                       <Link
                         href="/demo"
                         onClick={() => setOpenMenu(null)}
                         className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-navy hover:text-brand-blue"
                       >
-                        Buka Demo Publik
+                        Coba Demo
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
@@ -466,7 +461,6 @@ export function LandingHeader(): React.JSX.Element {
         </>
       )}
 
-      {/* Full-Screen Editorial Mobile/Tablet Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-between bg-white px-6 py-5 lg:hidden">
           <div className="flex items-center justify-between">
@@ -489,11 +483,11 @@ export function LandingHeader(): React.JSX.Element {
 
           <nav className="my-auto space-y-2 py-6" aria-label="Navigasi mobile">
             {[
-              { label: "Platform", href: "#platform" },
-              { label: "Solusi", href: "#solusi" },
-              { label: "Alur Kerja", href: "#alur-kerja" },
+              { label: "Fitur", href: "#fitur" },
+              { label: "Kegunaan", href: "#kegunaan" },
+              { label: "Contoh", href: "#contoh-alur" },
               { label: "Keamanan", href: "#keamanan" },
-              { label: "Demo Publik", href: "/demo" },
+              { label: "Coba Demo", href: "/demo" },
             ].map((item) => (
               <Link
                 key={item.label}

@@ -53,7 +53,7 @@ export async function parseSafeErrorResponse(
     // Abaikan error parsing JSON; kembalikan pesan aman Bahasa Indonesia
   }
   return new ApiRequestError(
-    "Server tidak dapat memproses permintaan saat ini.",
+    "Maaf, server sedang tidak bisa memproses permintaan kamu. Silakan coba lagi.",
     "HTTP_ERROR",
     response.status
   );

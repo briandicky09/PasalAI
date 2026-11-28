@@ -37,14 +37,13 @@ import {
   listDocuments,
   type DocumentPublic,
 } from "@/lib/api/documents";
+import {
+  formatAnswerStatus,
+  formatChatStage,
+  GLOSSARY,
+  UI_COMMON,
+} from "@/lib/i18n/id";
 import { streamWorkspaceChatMessage } from "@/lib/sse/chat-stream";
-
-const STAGE_LABELS: Record<string, string> = {
-  searching: "Mencari di indeks hibrida (Vektor + FTS Indonesia)...",
-  evaluating: "Mengevaluasi kecukupan bukti (Evidence Gate)...",
-  generating: "Menyusun jawaban terverifikasi...",
-  verifying: "Memverifikasi klaim terhadap kutipan sumber...",
-};
 
 function ChatWorkspaceInner(): React.JSX.Element {
   const searchParams = useSearchParams();
@@ -64,11 +63,9 @@ function ChatWorkspaceInner(): React.JSX.Element {
   const [error, setError] = React.useState<string | null>(null);
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
 
-  // Rename session state
   const [renamingId, setRenamingId] = React.useState<string | null>(null);
   const [renameText, setRenameText] = React.useState("");
 
-  // Active Citation PDF Inspection
   const [selectedCitation, setSelectedCitation] =
     React.useState<CitationPublic | null>(null);
   const [citationPdfUrl, setCitationPdfUrl] = React.useState<string | null>(null);
@@ -110,7 +107,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
       setError(
         err instanceof Error
           ? err.message
-          : "Gagal memuat riwayat percakapan asisten."
+          : "Gagal memuat riwayat percakapan. Silakan coba lagi."
       );
     } finally {
       setLoadingInit(false);
@@ -133,7 +130,9 @@ function ChatWorkspaceInner(): React.JSX.Element {
       setSelectedScopeIds(detail.session.scoped_document_ids ?? []);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Gagal memuat detail sesi."
+        err instanceof Error
+          ? err.message
+          : "Gagal membuka percakapan ini."
       );
     }
   }
@@ -144,7 +143,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
     try {
       const created = await createChatSession(
         activeWorkspaceId,
-        "Sesi Tanya Dokumen Baru",
+        "Percakapan Baru",
         selectedScopeIds
       );
       setSessions((prev) => [created, ...prev]);
@@ -154,7 +153,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
       setCitationPdfUrl(null);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Gagal membuat sesi percakapan."
+        err instanceof Error ? err.message : "Gagal memulai percakapan baru."
       );
     }
   }
@@ -173,7 +172,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
       setRenamingId(null);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Gagal mengubah judul sesi."
+        err instanceof Error ? err.message : "Gagal mengganti judul percakapan."
       );
     }
   }
@@ -195,7 +194,9 @@ function ChatWorkspaceInner(): React.JSX.Element {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menghapus sesi.");
+      setError(
+        err instanceof Error ? err.message : "Gagal menghapus percakapan."
+      );
     }
   }
 
@@ -217,7 +218,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
         setError(
           err instanceof Error
             ? err.message
-            : "Gagal memuat dokumen PDF untuk sitasi ini."
+            : "Gagal membuka dokumen PDF untuk kutipan ini."
         );
       } finally {
         setLoadingPdfUrl(false);
@@ -233,7 +234,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
 
     setError(null);
     setStreaming(true);
-    setStageLabel(STAGE_LABELS.searching);
+    setStageLabel(formatChatStage("searching"));
 
     let targetSessionId = activeSessionId;
     try {
@@ -251,7 +252,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
       setStreaming(false);
       setStageLabel(null);
       setError(
-        err instanceof Error ? err.message : "Gagal menyiapkan sesi chat."
+        err instanceof Error ? err.message : "Gagal memulai percakapan baru."
       );
       return;
     }
@@ -290,9 +291,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
         text,
         (ev) => {
           if (ev.event === "stage") {
-            setStageLabel(
-              STAGE_LABELS[ev.data.stage] ?? `Tahap: ${ev.data.stage}...`
-            );
+            setStageLabel(formatChatStage(ev.data.stage));
           } else if (ev.event === "token") {
             setMessages((prev) =>
               prev.map((m) =>
@@ -348,7 +347,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
       setError(
         err instanceof Error
           ? err.message
-          : "Streaming jawaban terhenti. Silakan coba lagi."
+          : "Jawaban terhenti di tengah jalan. Silakan kirim ulang pertanyaan kamu."
       );
     } finally {
       setStreaming(false);
@@ -359,18 +358,17 @@ function ChatWorkspaceInner(): React.JSX.Element {
 
   return (
     <div className="space-y-4">
-      {/* Header */}
       <div className="flex flex-col justify-between gap-2 border-b border-brand-border pb-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-serif text-2xl font-medium tracking-tight text-brand-ink sm:text-3xl">
-            Asisten AI Regulasi &amp; SOP
+          <h1 className="font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-3xl">
+            {GLOSSARY.aiAssistant}
           </h1>
           <p className="text-xs text-brand-muted">
-            Workspace aktif:{" "}
+            Ruang kerja:{" "}
             <strong className="text-brand-ink">
               {activeWorkspace?.name ?? "-"}
             </strong>{" "}
-            · Klik label sitasi [c1] untuk langsung membuka halaman PDF sumber.
+            · Klik penanda [c1] pada jawaban untuk membuka halaman PDF aslinya.
           </p>
         </div>
 
@@ -380,7 +378,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
           onClick={() => void handleCreateSession()}
         >
           <MessageSquarePlus className="h-3.5 w-3.5" />
-          Sesi Baru
+          Percakapan Baru
         </Button>
       </div>
 
@@ -394,17 +392,16 @@ function ChatWorkspaceInner(): React.JSX.Element {
       )}
 
       <div className="grid gap-4 lg:grid-cols-12">
-        {/* Sessions Sidebar */}
         <aside className="rounded-2xl border border-brand-border bg-white p-4 lg:col-span-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
-            Riwayat Sesi ({sessions.length})
+            {GLOSSARY.chatHistory} ({sessions.length})
           </p>
           <div className="mt-3 max-h-[260px] space-y-1.5 overflow-y-auto lg:max-h-[420px]">
             {loadingInit ? (
-              <p className="text-xs text-brand-muted">Memuat sesi...</p>
+              <p className="text-xs text-brand-muted">Memuat percakapan...</p>
             ) : sessions.length === 0 ? (
               <p className="text-xs text-brand-muted">
-                Belum ada sesi. Mulai dengan mengirim pertanyaan pertama Anda.
+                Belum ada percakapan. Kirim pertanyaan pertama kamu di sebelah kanan.
               </p>
             ) : (
               sessions.map((s) => (
@@ -429,7 +426,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
                         variant="dark"
                         onClick={() => void handleRenameSession(s.id)}
                       >
-                        OK
+                        Simpan
                       </Button>
                     </div>
                   ) : (
@@ -448,7 +445,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
                             setRenamingId(s.id);
                             setRenameText(s.title);
                           }}
-                          aria-label="Ubah judul sesi"
+                          aria-label="Ubah judul percakapan"
                           className="rounded p-1 text-brand-muted hover:text-brand-ink"
                         >
                           <Pencil className="h-3 w-3" />
@@ -456,7 +453,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
                         <button
                           type="button"
                           onClick={() => void handleDeleteSession(s.id)}
-                          aria-label="Hapus sesi"
+                          aria-label="Hapus percakapan"
                           className="rounded p-1 text-brand-muted hover:text-rose-700"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -469,16 +466,15 @@ function ChatWorkspaceInner(): React.JSX.Element {
             )}
           </div>
 
-          {/* Document Scope Selector for New Sessions */}
           <div className="mt-5 border-t border-brand-border pt-4">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-              Lingkup Dokumen Sesi Baru
+              Pilih Dokumen untuk Ditanyakan
             </p>
             {indexedDocs.length === 0 ? (
               <p className="mt-2 text-xs text-brand-muted">
-                Belum ada dokumen INDEXED.{" "}
+                Belum ada dokumen yang siap digunakan.{" "}
                 <Link href="/app/documents" className="text-brand-blue underline">
-                  Unggah PDF
+                  Unggah Dokumen
                 </Link>
               </p>
             ) : (
@@ -511,21 +507,20 @@ function ChatWorkspaceInner(): React.JSX.Element {
           </div>
         </aside>
 
-        {/* Main Chat Pane */}
         <section
           className={`flex flex-col rounded-2xl border border-brand-border bg-white ${
             selectedCitation ? "lg:col-span-9 xl:col-span-5" : "lg:col-span-9"
           }`}
         >
-          <div className="flex-1 space-y-4 overflow-y-auto p-5 min-h-[420px] max-h-[600px]">
+          <div className="min-h-[420px] max-h-[600px] flex-1 space-y-4 overflow-y-auto p-5">
             {messages.length === 0 ? (
               <EmptyState
                 icon={<Sparkles className="h-5 w-5" />}
-                title="Ajukan Pertanyaan Tentang Dokumen Workspace Anda"
+                title={UI_COMMON.messages.askDocumentsPrompt}
                 description={
                   indexedDocs.length > 0
-                    ? `Terdapat ${indexedDocs.length} dokumen terindeks siap dianalisis dengan rujukan pasal dan verifikasi bukti.`
-                    : "Unggah terlebih dahulu minimal satu dokumen PDF hingga berstatus INDEXED."
+                    ? `Ada ${indexedDocs.length} dokumen yang sudah siap. Tulis pertanyaan kamu di bawah, lalu klik sumber kutipan untuk mengecek halaman PDF aslinya.`
+                    : "Unggah minimal satu file PDF di menu Dokumen Saya hingga berstatus Siap Digunakan."
                 }
               />
             ) : (
@@ -545,19 +540,21 @@ function ChatWorkspaceInner(): React.JSX.Element {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-semibold text-brand-navy">
-                            PasalAI Assistant
+                            {GLOSSARY.aiAssistant}
                           </span>
                           {msg.answer_status === "ABSTAINED" ? (
                             <Badge tone="warning">
                               <ShieldAlert className="h-3 w-3" />
-                              Abstensi Jujur
+                              {formatAnswerStatus(msg.answer_status)}
                             </Badge>
                           ) : msg.answer_status === "PARTIAL" ? (
-                            <Badge tone="warning">Terverifikasi Sebagian</Badge>
+                            <Badge tone="warning">
+                              {formatAnswerStatus(msg.answer_status)}
+                            </Badge>
                           ) : msg.answer_status ? (
                             <Badge tone="success">
                               <CheckCircle2 className="h-3 w-3" />
-                              Terverifikasi
+                              {formatAnswerStatus(msg.answer_status)}
                             </Badge>
                           ) : null}
                         </div>
@@ -596,14 +593,14 @@ function ChatWorkspaceInner(): React.JSX.Element {
                         />
                       ) : (
                         <p className="text-xs italic text-brand-muted">
-                          Sedang memproses jawaban...
+                          Sedang menyiapkan jawaban...
                         </p>
                       )}
 
                       {msg.citations.length > 0 && (
                         <div className="border-t border-brand-border pt-3">
                           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-                            Sumber Sitasi ({msg.citations.length})
+                            {GLOSSARY.citation} ({msg.citations.length})
                           </p>
                           <div className="grid gap-2">
                             {msg.citations.map((cit, idx) => (
@@ -646,7 +643,6 @@ function ChatWorkspaceInner(): React.JSX.Element {
             )}
           </div>
 
-          {/* Pipeline Progress Indicator + Prompt Input */}
           <div className="border-t border-brand-border p-4">
             {stageLabel && (
               <p className="mb-2 text-xs font-medium text-brand-blue">
@@ -659,7 +655,8 @@ function ChatWorkspaceInner(): React.JSX.Element {
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 disabled={streaming}
-                placeholder="Tanyakan isi pasal, kewajiban SOP, atau definisi dari dokumen PDF..."
+                aria-label="Tulis pertanyaan tentang dokumen kamu"
+                placeholder="Tanya apa saja tentang isi dokumen yang sudah diunggah..."
                 className="flex-1 rounded-xl border border-brand-border bg-white px-4 py-2.5 text-sm text-brand-ink focus:border-brand-blue focus:outline-none disabled:bg-brand-surface"
               />
               <Button
@@ -669,19 +666,18 @@ function ChatWorkspaceInner(): React.JSX.Element {
                 loading={streaming}
               >
                 <Send className="h-4 w-4" />
-                Kirim
+                {UI_COMMON.buttons.submit}
               </Button>
             </form>
           </div>
         </section>
 
-        {/* Desktop Split PDF Evidence Viewer */}
         {selectedCitation && (
           <aside className="hidden rounded-2xl border border-brand-border bg-white p-4 xl:col-span-4 xl:block">
             <div className="mb-3 flex items-center justify-between border-b border-brand-border pb-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-brand-ink">
                 <FileText className="h-4 w-4 text-brand-blue" />
-                Verifikasi Sumber PDF
+                Halaman PDF Sumber
               </div>
               <button
                 type="button"
@@ -708,14 +704,13 @@ function ChatWorkspaceInner(): React.JSX.Element {
         )}
       </div>
 
-      {/* Tablet/Mobile Citation PDF Drawer Modal */}
       <Modal
         open={mobilePdfModalOpen && Boolean(selectedCitation)}
         onClose={() => setMobilePdfModalOpen(false)}
-        title={selectedCitation?.document_title ?? "Bukti Sitasi PDF"}
+        title={selectedCitation?.document_title ?? "Sumber PDF"}
         description={
           selectedCitation
-            ? `Sitasi ${selectedCitation.marker} · Halaman ${selectedCitation.page_number}`
+            ? `Kutipan ${selectedCitation.marker} · Halaman ${selectedCitation.page_number}`
             : undefined
         }
         size="full"
@@ -744,7 +739,7 @@ export default function ChatPage(): React.JSX.Element {
     <React.Suspense
       fallback={
         <div className="rounded-2xl border border-brand-border bg-white p-8 text-center text-sm text-brand-muted">
-          Memuat Asisten AI PasalAI...
+          Sedang menyiapkan Asisten AI...
         </div>
       }
     >

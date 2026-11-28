@@ -38,7 +38,7 @@ function RegisterFormInner(): React.JSX.Element {
       setError(
         err instanceof Error
           ? err.message
-          : "Registrasi gagal. Periksa kembali isian Anda."
+          : "Pendaftaran gagal. Periksa kembali nama, email, dan kata sandi kamu."
       );
     } finally {
       setLoading(false);
@@ -48,7 +48,7 @@ function RegisterFormInner(): React.JSX.Element {
   return (
     <AuthLayoutShell
       title="Buat Akun PasalAI"
-      subtitle="Workspace personal akan dibuat otomatis saat Anda mendaftar."
+      subtitle="Ruang kerja pribadi langsung siap otomatis begitu kamu mendaftar."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
@@ -60,7 +60,7 @@ function RegisterFormInner(): React.JSX.Element {
           autoComplete="name"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          placeholder="Nama lengkap Anda"
+          placeholder="Nama lengkap kamu"
         />
 
         <Input
@@ -71,7 +71,7 @@ function RegisterFormInner(): React.JSX.Element {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="nama@instansi.co.id"
+          placeholder="nama@contoh.com"
         />
 
         <Input
@@ -84,7 +84,7 @@ function RegisterFormInner(): React.JSX.Element {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Minimal 8 karakter"
-          hint="Gunakan kombinasi huruf dan angka minimal 8 karakter."
+          hint="Gunakan minimal 8 karakter gabungan huruf dan angka."
         />
 
         {error && (
@@ -102,22 +102,22 @@ function RegisterFormInner(): React.JSX.Element {
           loading={loading}
           className="w-full py-2.5"
         >
-          {loading ? "Membuat akun & workspace..." : "Daftar & Masuk"}
+          {loading ? "Menyiapkan akun & ruang kerja..." : "Daftar Sekarang"}
         </Button>
       </form>
 
       <div className="mt-6 flex items-center justify-between border-t border-brand-border pt-4 text-xs text-brand-muted">
         <span>
-          Sudah memiliki akun?{" "}
+          Sudah punya akun?{" "}
           <Link
             href="/login"
             className="font-semibold text-brand-blue hover:underline"
           >
-            Masuk di sini
+            Masuk
           </Link>
         </span>
         <Link href="/demo" className="font-medium text-brand-ink hover:underline">
-          Lihat Demo
+          Coba Demo
         </Link>
       </div>
     </AuthLayoutShell>
@@ -129,7 +129,7 @@ export default function RegisterPage(): React.JSX.Element {
     <React.Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-brand-surface text-sm text-brand-muted">
-          Memuat formulir pendaftaran...
+          Sedang menyiapkan formulir pendaftaran...
         </div>
       }
     >

@@ -21,11 +21,11 @@ describe("SystemStatusCard", () => {
             pgvector: { healthy: true, detail: "ok" },
             fts_indonesian: {
               healthy: true,
-              detail: "pg_catalog.indonesian tersedia",
+              detail: "Pencarian kata kunci tersedia",
             },
             redis: { healthy: true, detail: "ok" },
             storage: { healthy: true, detail: "ok" },
-            worker: { healthy: true, detail: "Heartbeat aktif" },
+            worker: { healthy: true, detail: "Pemroses aktif" },
           },
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }
@@ -35,22 +35,26 @@ describe("SystemStatusCard", () => {
     render(<SystemStatusCard />);
 
     await waitFor(() => {
-      expect(screen.getByText("Semua layanan inti siap")).toBeInTheDocument();
+      expect(screen.getByText("Semua layanan siap")).toBeInTheDocument();
     });
-    expect(screen.getByText("Full-Text Search Indonesia")).toBeInTheDocument();
+    expect(
+      screen.getByText("Pencarian Kata Kunci Indonesia")
+    ).toBeInTheDocument();
   });
 
-  it("menampilkan pesan error aman saat backend tidak dapat dijangkau", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("ECONNREFUSED"));
+  it("menampilkan pesan error aman saat server tidak dapat dijangkau", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
+      new Error("ECONNREFUSED")
+    );
 
     render(<SystemStatusCard />);
 
     await waitFor(() => {
-      expect(screen.getByText("Backend tidak terjangkau")).toBeInTheDocument();
+      expect(screen.getByText("Server tidak terjangkau")).toBeInTheDocument();
     });
     expect(
       screen.getByText(
-        "Server API backend belum dapat dijangkau. Pastikan layanan FastAPI berjalan."
+        "Server utama PasalAI belum terhubung saat ini. Pastikan layanan server sudah aktif."
       )
     ).toBeInTheDocument();
   });

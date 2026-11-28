@@ -32,12 +32,12 @@ function ResetPasswordInner(): React.JSX.Element {
     setLoading(true);
     try {
       const res = await resetPassword({ token, new_password: newPassword });
-      setSuccessMsg(res.message || "Kata sandi berhasil diperbarui.");
+      setSuccessMsg(res.message || "Kata sandi baru berhasil disimpan.");
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Token tidak valid atau telah kedaluwarsa."
+          : "Kode pemulihan tidak cocok atau sudah kedaluwarsa."
       );
     } finally {
       setLoading(false);
@@ -46,8 +46,8 @@ function ResetPasswordInner(): React.JSX.Element {
 
   return (
     <AuthLayoutShell
-      title="Atur Ulang Kata Sandi"
-      subtitle="Masukkan token pemulihan dan kata sandi baru untuk akun Anda."
+      title="Buat Kata Sandi Baru"
+      subtitle="Masukkan kode pemulihan dari email beserta kata sandi baru kamu."
     >
       {successMsg ? (
         <div className="space-y-4">
@@ -66,12 +66,12 @@ function ResetPasswordInner(): React.JSX.Element {
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             id="reset-token"
-            label="Token Pemulihan"
+            label="Kode Pemulihan"
             type="text"
             required
             value={token}
             onChange={(e) => setToken(e.target.value)}
-            placeholder="Tempel token reset kata sandi"
+            placeholder="Tempel kode pemulihan di sini"
           />
           <Input
             id="reset-new-password"
@@ -112,7 +112,7 @@ export default function ResetPasswordPage(): React.JSX.Element {
     <React.Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-brand-surface text-sm text-brand-muted">
-          Memuat halaman pengaturan ulang kata sandi...
+          Sedang menyiapkan halaman ganti kata sandi...
         </div>
       }
     >

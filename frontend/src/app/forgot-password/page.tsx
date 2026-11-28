@@ -23,13 +23,13 @@ export default function ForgotPasswordPage(): React.JSX.Element {
       const res = await forgotPassword(email);
       setSentMessage(
         res.message ||
-          "Apabila email terdaftar, instruksi pemulihan kata sandi telah dikirim."
+          "Jika email terdaftar, petunjuk untuk membuat kata sandi baru sudah dikirim ke email kamu."
       );
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Gagal memproses permintaan pemulihan kata sandi."
+          : "Gagal mengirim permintaan pemulihan kata sandi. Silakan coba lagi."
       );
     } finally {
       setLoading(false);
@@ -39,7 +39,7 @@ export default function ForgotPasswordPage(): React.JSX.Element {
   return (
     <AuthLayoutShell
       title="Lupa Kata Sandi"
-      subtitle="Masukkan email akun Anda untuk menerima tautan pengaturan ulang kata sandi."
+      subtitle="Masukkan email akun kamu untuk menerima tautan pembuatan kata sandi baru."
     >
       {sentMessage ? (
         <div className="space-y-4">
@@ -58,12 +58,12 @@ export default function ForgotPasswordPage(): React.JSX.Element {
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             id="forgot-email"
-            label="Email Terdaftar"
+            label="Email Akun"
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@perusahaan.co.id"
+            placeholder="nama@contoh.com"
           />
 
           {error && (
@@ -81,15 +81,15 @@ export default function ForgotPasswordPage(): React.JSX.Element {
             loading={loading}
             className="w-full py-2.5"
           >
-            Kirim Tautan Pemulihan
+            Kirim Tautan
           </Button>
         </form>
       )}
 
       <div className="mt-6 border-t border-brand-border pt-4 text-center text-xs text-brand-muted">
-        Ingat kata sandi Anda?{" "}
+        Sudah ingat kata sandinya?{" "}
         <Link href="/login" className="font-semibold text-brand-blue hover:underline">
-          Masuk sekarang
+          Masuk
         </Link>
       </div>
     </AuthLayoutShell>

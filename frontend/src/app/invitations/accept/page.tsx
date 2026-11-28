@@ -8,9 +8,10 @@ import { CheckCircle2, MailCheck, XCircle } from "lucide-react";
 import { AuthLayoutShell } from "@/components/auth/auth-layout-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ApiRequestError } from "@/lib/api/client";
 import { fetchMe } from "@/lib/api/auth";
+import { ApiRequestError } from "@/lib/api/client";
 import { acceptInvitation, rejectInvitation } from "@/lib/api/workspaces";
+import { formatWorkspaceRole } from "@/lib/i18n/id";
 
 function AcceptInvitationInner(): React.JSX.Element {
   const router = useRouter();
@@ -31,7 +32,6 @@ function AcceptInvitationInner(): React.JSX.Element {
   }, [tokenParam]);
 
   React.useEffect(() => {
-    // Pastikan CSRF token tersedia jika user sudah login di cookie
     void fetchMe().catch((err) => {
       if (err instanceof ApiRequestError && err.status === 401) {
         setNeedsLogin(true);
@@ -41,7 +41,7 @@ function AcceptInvitationInner(): React.JSX.Element {
 
   async function handleAccept(): Promise<void> {
     if (!token.trim()) {
-      setError("Token undangan wajib diisi.");
+      setError("Kode undangan wajib diisi.");
       return;
     }
     setError(null);
@@ -49,19 +49,19 @@ function AcceptInvitationInner(): React.JSX.Element {
     try {
       const res = await acceptInvitation(token.trim());
       setResultMessage(
-        `Anda resmi bergabung ke workspace "${res.workspace.name}" sebagai ${res.role}.`
+        `Kamu resmi bergabung ke ruang kerja "${res.workspace.name}" sebagai ${formatWorkspaceRole(res.role)}.`
       );
     } catch (err) {
       if (err instanceof ApiRequestError && err.status === 401) {
         setNeedsLogin(true);
         setError(
-          "Silakan masuk terlebih dahulu dengan email yang diundang sebelum menerima undangan."
+          "Silakan masuk terlebih dahulu memakai email yang diundang sebelum menerima undangan."
         );
       } else {
         setError(
           err instanceof Error
             ? err.message
-            : "Undangan gagal diterima. Pastikan akun Anda sesuai email undangan."
+            : "Undangan gagal diterima. Pastikan akun kamu memakai email yang diundang."
         );
       }
     } finally {
@@ -71,7 +71,7 @@ function AcceptInvitationInner(): React.JSX.Element {
 
   async function handleReject(): Promise<void> {
     if (!token.trim()) {
-      setError("Token undangan wajib diisi.");
+      setError("Kode undangan wajib diisi.");
       return;
     }
     setError(null);
@@ -82,7 +82,7 @@ function AcceptInvitationInner(): React.JSX.Element {
     } catch (err) {
       if (err instanceof ApiRequestError && err.status === 401) {
         setNeedsLogin(true);
-        setError("Masuk terlebih dahulu untuk menolak undangan ini.");
+        setError("Silakan masuk terlebih dahulu untuk menolak undangan ini.");
       } else {
         setError(
           err instanceof Error ? err.message : "Gagal menolak undangan."
@@ -99,8 +99,8 @@ function AcceptInvitationInner(): React.JSX.Element {
 
   return (
     <AuthLayoutShell
-      title="Undangan Workspace Organisasi"
-      subtitle="Konfirmasi keanggotaan workspace untuk mulai mengakses dokumen tim."
+      title="Undangan Ruang Kerja"
+      subtitle="Konfirmasi undangan agar kamu bisa mengakses dokumen bersama tim."
     >
       {resultMessage ? (
         <div className="space-y-4">
@@ -113,37 +113,37 @@ function AcceptInvitationInner(): React.JSX.Element {
             onClick={() => router.push("/app")}
             className="w-full"
           >
-            Buka Dashboard Workspace
+            Buka Beranda
           </Button>
         </div>
       ) : rejected ? (
         <div className="space-y-4">
           <div className="flex items-start gap-3 rounded-xl border border-brand-border bg-brand-surface p-4 text-xs text-brand-ink">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-muted" />
-            <span>Undangan workspace telah Anda tolak.</span>
+            <span>Undangan ruang kerja sudah kamu tolak.</span>
           </div>
           <Link
             href="/"
             className="inline-flex w-full items-center justify-center rounded-lg border border-brand-border py-2.5 text-sm font-medium text-brand-ink hover:bg-brand-surface"
           >
-            Kembali ke Beranda
+            Kembali ke Halaman Utama
           </Link>
         </div>
       ) : (
         <div className="space-y-4">
           <div className="flex items-center gap-2.5 rounded-xl border border-brand-border bg-brand-surface px-4 py-3 text-xs text-brand-muted">
-            <MailCheck className="h-4 w-4 text-brand-blue" />
+            <MailCheck className="h-4 w-4 shrink-0 text-brand-blue" />
             <span>
-              Undangan hanya dapat diterima oleh akun dengan alamat email tujuan.
+              Undangan hanya bisa diterima oleh akun dengan alamat email tujuan.
             </span>
           </div>
 
           <Input
             id="invite-token"
-            label="Token Undangan"
+            label="Kode Undangan"
             value={token}
             onChange={(e) => setToken(e.target.value)}
-            placeholder="Tempel token undangan workspace"
+            placeholder="Tempel kode undangan di sini"
           />
 
           {error && (
@@ -200,7 +200,7 @@ export default function AcceptInvitationPage(): React.JSX.Element {
     <React.Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-brand-surface text-sm text-brand-muted">
-          Memuat konfirmasi undangan...
+          Sedang memuat undangan...
         </div>
       }
     >

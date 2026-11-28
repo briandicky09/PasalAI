@@ -37,7 +37,7 @@ function LoginFormInner(): React.JSX.Element {
       setError(
         err instanceof Error
           ? err.message
-          : "Gagal masuk. Periksa email dan kata sandi Anda."
+          : "Gagal masuk. Pastikan email dan kata sandi kamu sudah benar."
       );
     } finally {
       setLoading(false);
@@ -47,7 +47,7 @@ function LoginFormInner(): React.JSX.Element {
   return (
     <AuthLayoutShell
       title="Masuk ke PasalAI"
-      subtitle="Akses workspace personal dan organisasi Anda secara aman."
+      subtitle="Buka ruang kerja pribadi maupun ruang kerja tim kamu."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <Input
@@ -58,7 +58,7 @@ function LoginFormInner(): React.JSX.Element {
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="nama@perusahaan.co.id"
+          placeholder="nama@contoh.com"
         />
 
         <div className="space-y-1">
@@ -83,7 +83,7 @@ function LoginFormInner(): React.JSX.Element {
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
+            placeholder="Masukkan kata sandi"
           />
         </div>
 
@@ -102,7 +102,7 @@ function LoginFormInner(): React.JSX.Element {
           loading={loading}
           className="w-full py-2.5"
         >
-          {loading ? "Memverifikasi sesi..." : "Masuk"}
+          {loading ? "Sedang masuk..." : "Masuk"}
         </Button>
       </form>
 
@@ -113,7 +113,7 @@ function LoginFormInner(): React.JSX.Element {
             href="/register"
             className="font-semibold text-brand-blue hover:underline"
           >
-            Daftar gratis
+            Daftar Sekarang
           </Link>
         </span>
         <Link href="/demo" className="font-medium text-brand-ink hover:underline">
@@ -129,7 +129,7 @@ export default function LoginPage(): React.JSX.Element {
     <React.Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-brand-surface text-sm text-brand-muted">
-          Memuat halaman masuk...
+          Sedang menyiapkan halaman masuk...
         </div>
       }
     >

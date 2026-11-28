@@ -18,6 +18,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listChatSessions, type ChatSessionPublic } from "@/lib/api/chat";
 import { listDocuments, type DocumentPublic } from "@/lib/api/documents";
+import {
+  formatDocumentStatus,
+  formatWorkspaceRole,
+  formatWorkspaceType,
+  UI_COMMON,
+} from "@/lib/i18n/id";
 
 function statusTone(
   status: string
@@ -60,7 +66,7 @@ export default function AppDashboardPage(): React.JSX.Element {
         setError(
           err instanceof Error
             ? err.message
-            : "Gagal memuat ringkasan workspace."
+            : "Gagal memuat ringkasan ruang kerja kamu."
         );
       })
       .finally(() => {
@@ -77,25 +83,26 @@ export default function AppDashboardPage(): React.JSX.Element {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-brand-border pb-6 sm:flex-row sm:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={activeWorkspace?.type === "ORGANIZATION" ? "info" : "neutral"}>
-              {activeWorkspace?.type === "ORGANIZATION"
-                ? "Workspace Organisasi"
-                : "Workspace Personal"}
+              {activeWorkspace
+                ? `Ruang Kerja ${formatWorkspaceType(activeWorkspace.type)}`
+                : "Ruang Kerja"}
             </Badge>
             {activeWorkspace && (
-              <Badge tone="neutral">{activeWorkspace.role}</Badge>
+              <Badge tone="neutral">
+                Peran: {formatWorkspaceRole(activeWorkspace.role)}
+              </Badge>
             )}
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight text-brand-ink">
-            {activeWorkspace?.name ?? "Workspace Anda"}
+          <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-brand-ink">
+            {activeWorkspace?.name ?? "Beranda"}
           </h1>
           <p className="mt-1 text-sm text-brand-muted">
-            Selamat datang kembali, {user?.full_name ?? "Pengguna"}. Kelola
-            dokumen PDF terisolasi dan tanya jawab terverifikasi di sini.
+            Halo, {user?.full_name ?? "Pengguna"}. Unggah file PDF dokumen kamu
+            atau tanyakan apa saja ke Asisten AI.
           </p>
         </div>
 
@@ -105,14 +112,14 @@ export default function AppDashboardPage(): React.JSX.Element {
             className="inline-flex items-center gap-2 rounded-lg border border-brand-border bg-white px-4 py-2 text-sm font-medium text-brand-ink hover:bg-brand-surface"
           >
             <UploadCloud className="h-4 w-4 text-brand-blue" />
-            Kelola &amp; Unggah PDF
+            Unggah Dokumen
           </Link>
           <Link
             href="/app/chat"
             className="inline-flex items-center gap-2 rounded-lg bg-brand-navy px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-navyDeep"
           >
             <MessageSquareText className="h-4 w-4" />
-            Buka Asisten AI
+            Tanya Asisten AI
           </Link>
         </div>
       </div>
@@ -123,7 +130,6 @@ export default function AppDashboardPage(): React.JSX.Element {
         </div>
       )}
 
-      {/* KPI Metrics */}
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Skeleton className="h-24" />
@@ -142,57 +148,56 @@ export default function AppDashboardPage(): React.JSX.Element {
               {documents.length}
             </p>
             <p className="mt-1 text-xs text-brand-muted">
-              Terisolasi pada workspace aktif
+              Tersimpan khusus di ruang kerja ini
             </p>
           </Card>
 
           <Card className="p-5">
             <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
-              <span>Terindeks Siap Tanya</span>
+              <span>Siap Digunakan</span>
               <CheckCircle2 className="h-4 w-4 text-emerald-600" />
             </div>
             <p className="mt-2 text-2xl font-semibold text-brand-ink">
               {indexedCount}
             </p>
             <p className="mt-1 text-xs text-brand-muted">
-              Siap dipakai untuk pencarian hibrida
+              Sudah bisa ditanyakan ke AI
             </p>
           </Card>
 
           <Card className="p-5">
             <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
-              <span>Antrean / Perlu Perhatian</span>
+              <span>Sedang Diproses / Gagal</span>
               <Clock3 className="h-4 w-4 text-amber-600" />
             </div>
             <p className="mt-2 text-2xl font-semibold text-brand-ink">
               {processingOrFailed}
             </p>
             <p className="mt-1 text-xs text-brand-muted">
-              Status QUEUED, proses, atau FAILED
+              Menunggu selesai atau perlu dicek ulang
             </p>
           </Card>
 
           <Card className="p-5">
             <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
-              <span>Sesi Percakapan AI</span>
+              <span>Riwayat Percakapan</span>
               <MessageSquareText className="h-4 w-4 text-brand-navy" />
             </div>
             <p className="mt-2 text-2xl font-semibold text-brand-ink">
               {sessions.length}
             </p>
             <p className="mt-1 text-xs text-brand-muted">
-              Riwayat tanya jawab bersitasi
+              Tanya jawab bersama Asisten AI
             </p>
           </Card>
         </div>
       )}
 
-      {/* Two Columns: Recent Documents & Recent Chat Sessions */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="p-5 sm:p-6 lg:col-span-7">
           <div className="flex items-center justify-between border-b border-brand-border pb-3">
             <h2 className="text-sm font-semibold text-brand-ink">
-              Dokumen Terbaru di Workspace
+              Dokumen Terbaru
             </h2>
             <Link
               href="/app/documents"
@@ -212,14 +217,14 @@ export default function AppDashboardPage(): React.JSX.Element {
             <div className="mt-4">
               <EmptyState
                 icon={<FileText className="h-5 w-5" />}
-                title="Belum Ada Dokumen di Workspace Ini"
-                description="Unggah regulasi, SOP, atau kontrak PDF untuk mulai membangun indeks pengetahuan terverifikasi."
+                title="Belum Ada Dokumen"
+                description="Unggah file PDF peraturan, aturan kerja, atau dokumen lainnya supaya kamu bisa mencari informasi dan bertanya kepada AI."
                 action={
                   <Link
                     href="/app/documents"
                     className="inline-flex items-center rounded-lg bg-brand-navy px-4 py-2 text-xs font-medium text-white hover:bg-brand-navyDeep"
                   >
-                    Unggah Dokumen Pertama
+                    Tambah Dokumen
                   </Link>
                 }
               />
@@ -236,11 +241,12 @@ export default function AppDashboardPage(): React.JSX.Element {
                       {doc.title}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-brand-muted">
-                      {doc.original_filename} · {doc.page_count} halaman ·{" "}
-                      {doc.chunk_count} chunk
+                      {doc.original_filename} · {doc.page_count} halaman
                     </p>
                   </div>
-                  <Badge tone={statusTone(doc.status)}>{doc.status}</Badge>
+                  <Badge tone={statusTone(doc.status)}>
+                    {formatDocumentStatus(doc.status)}
+                  </Badge>
                 </div>
               ))}
             </div>
@@ -250,13 +256,13 @@ export default function AppDashboardPage(): React.JSX.Element {
         <Card className="p-5 sm:p-6 lg:col-span-5">
           <div className="flex items-center justify-between border-b border-brand-border pb-3">
             <h2 className="text-sm font-semibold text-brand-ink">
-              Sesi Asisten AI Terakhir
+              Riwayat Percakapan Terakhir
             </h2>
             <Link
               href="/app/chat"
               className="inline-flex items-center gap-1 text-xs font-medium text-brand-blue hover:underline"
             >
-              Buka asisten
+              Buka Asisten AI
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -270,14 +276,14 @@ export default function AppDashboardPage(): React.JSX.Element {
             <div className="mt-4">
               <EmptyState
                 icon={<MessageSquareText className="h-5 w-5" />}
-                title="Belum Ada Sesi Percakapan"
-                description="Setelah dokumen berstatus INDEXED, ajukan pertanyaan di Asisten AI untuk mendapatkan jawaban lengkap dengan sitasi halaman."
+                title="Belum Ada Percakapan"
+                description={UI_COMMON.messages.askDocumentsPrompt}
                 action={
                   <Link
                     href="/app/chat"
                     className="inline-flex items-center rounded-lg border border-brand-border bg-white px-4 py-2 text-xs font-medium text-brand-ink hover:bg-brand-surface"
                   >
-                    Mulai Tanya Jawab
+                    Tanya Asisten AI
                   </Link>
                 }
               />

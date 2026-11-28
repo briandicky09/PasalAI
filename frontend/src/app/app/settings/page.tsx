@@ -16,6 +16,7 @@ import {
   updateProfile,
   type SessionItemPublic,
 } from "@/lib/api/auth";
+import { formatPlatformRole } from "@/lib/i18n/id";
 
 export default function AccountSettingsPage(): React.JSX.Element {
   const { user, refreshSession, logoutAll } = useAuth();
@@ -46,7 +47,9 @@ export default function AccountSettingsPage(): React.JSX.Element {
       setSessions(list);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Gagal memuat daftar sesi aktif."
+        err instanceof Error
+          ? err.message
+          : "Gagal memuat daftar perangkat yang sedang masuk."
       );
     } finally {
       setLoadingSessions(false);
@@ -66,10 +69,10 @@ export default function AccountSettingsPage(): React.JSX.Element {
     try {
       await updateProfile({ full_name: fullName.trim() });
       await refreshSession();
-      setNotice("Profil akun berhasil diperbarui.");
+      setNotice("Profil kamu berhasil disimpan.");
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Gagal memperbarui profil."
+        err instanceof Error ? err.message : "Gagal menyimpan profil kamu."
       );
     } finally {
       setSavingProfile(false);
@@ -88,12 +91,12 @@ export default function AccountSettingsPage(): React.JSX.Element {
       });
       setCurrentPassword("");
       setNewPassword("");
-      setNotice(res.message || "Kata sandi berhasil diperbarui.");
+      setNotice(res.message || "Kata sandi berhasil diganti.");
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Gagal mengganti kata sandi. Periksa kata sandi saat ini."
+          : "Gagal mengganti kata sandi. Pastikan kata sandi saat ini sudah benar."
       );
     } finally {
       setSavingPassword(false);
@@ -104,22 +107,24 @@ export default function AccountSettingsPage(): React.JSX.Element {
     setError(null);
     try {
       await revokeSession(sessionId);
-      setNotice("Sesi perangkat berhasil dicabut.");
+      setNotice("Perangkat berhasil dikeluarkan dari akun kamu.");
       await loadSessions();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal mencabut sesi.");
+      setError(
+        err instanceof Error ? err.message : "Gagal mengeluarkan perangkat."
+      );
     }
   }
 
   return (
     <div className="space-y-6">
       <div className="border-b border-brand-border pb-5">
-        <h1 className="font-serif text-3xl font-medium tracking-tight text-brand-ink">
-          Pengaturan Akun &amp; Sesi Keamanan
+        <h1 className="font-serif text-3xl font-normal tracking-tight text-brand-ink">
+          Pengaturan Akun
         </h1>
         <p className="mt-1 text-sm text-brand-muted">
-          Perbarui identitas profil, kelola kata sandi, dan pantau sesi masuk
-          aktif di perangkat Anda.
+          Ubah nama profil, ganti kata sandi, dan lihat perangkat mana saja yang
+          sedang masuk ke akun kamu.
         </p>
       </div>
 
@@ -138,11 +143,10 @@ export default function AccountSettingsPage(): React.JSX.Element {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Profile Form */}
         <Card className="p-6">
           <div className="flex items-center gap-2 border-b border-brand-border pb-3">
             <User className="h-4 w-4 text-brand-blue" />
-            <h2 className="text-sm font-semibold text-brand-ink">Profil Pengguna</h2>
+            <h2 className="text-sm font-semibold text-brand-ink">Profil Kamu</h2>
           </div>
 
           <form onSubmit={handleUpdateProfile} className="mt-4 space-y-4">
@@ -162,7 +166,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
             />
             <div className="flex items-center justify-between pt-1">
               <span className="text-xs text-brand-muted">
-                Peran Platform: {user?.platform_role ?? "USER"}
+                Jenis Akun: {formatPlatformRole(user?.platform_role ?? "USER")}
               </span>
               <Button type="submit" variant="dark" loading={savingProfile}>
                 Simpan Profil
@@ -171,7 +175,6 @@ export default function AccountSettingsPage(): React.JSX.Element {
           </form>
         </Card>
 
-        {/* Change Password Form */}
         <Card className="p-6">
           <div className="flex items-center gap-2 border-b border-brand-border pb-3">
             <KeyRound className="h-4 w-4 text-brand-blue" />
@@ -201,20 +204,19 @@ export default function AccountSettingsPage(): React.JSX.Element {
             />
             <div className="flex justify-end pt-1">
               <Button type="submit" variant="dark" loading={savingPassword}>
-                Perbarui Kata Sandi
+                Simpan Kata Sandi Baru
               </Button>
             </div>
           </form>
         </Card>
       </div>
 
-      {/* Active Sessions */}
       <Card className="p-6">
         <div className="flex flex-col justify-between gap-3 border-b border-brand-border pb-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <Laptop className="h-4 w-4 text-brand-blue" />
             <h2 className="text-sm font-semibold text-brand-ink">
-              Sesi Login Aktif ({sessions.length})
+              Perangkat yang Sedang Masuk ({sessions.length})
             </h2>
           </div>
           <Button
@@ -235,7 +237,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
           </div>
         ) : sessions.length === 0 ? (
           <p className="mt-4 text-xs text-brand-muted">
-            Tidak ada data sesi aktif.
+            Tidak ada perangkat lain yang sedang masuk.
           </p>
         ) : (
           <div className="mt-4 divide-y divide-brand-border">
@@ -247,13 +249,16 @@ export default function AccountSettingsPage(): React.JSX.Element {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-xs font-medium text-brand-ink">
-                      {sess.user_agent ?? "Browser / Klien Web"}
+                      {sess.user_agent ?? "Browser Web"}
                     </p>
-                    {sess.is_current && <Badge tone="success">Sesi Saat Ini</Badge>}
+                    {sess.is_current && (
+                      <Badge tone="success">Perangkat Ini</Badge>
+                    )}
                   </div>
                   <p className="mt-1 text-[11px] text-brand-muted">
-                    IP: {sess.ip_address ?? "-"} · Terakhir aktif:{" "}
-                    {new Date(sess.last_seen_at).toLocaleString("id-ID")} · Kedaluwarsa:{" "}
+                    Alamat: {sess.ip_address ?? "-"} · Terakhir aktif:{" "}
+                    {new Date(sess.last_seen_at).toLocaleString("id-ID")} ·
+                    Berlaku hingga:{" "}
                     {new Date(sess.expires_at).toLocaleDateString("id-ID")}
                   </p>
                 </div>
@@ -265,7 +270,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
                     onClick={() => void handleRevokeSession(sess.id)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Cabut Sesi
+                    Keluarkan
                   </Button>
                 )}
               </div>

@@ -20,11 +20,11 @@ const newsreader = Newsreader({
 
 export const metadata: Metadata = {
   title: {
-    default: "PasalAI — Understand Every Document. Verify Every Answer.",
+    default: "PasalAI — Pahami Setiap Dokumen. Cek Setiap Jawaban.",
     template: "%s | PasalAI",
   },
   description:
-    "Platform intelijen regulasi, SOP, kebijakan internal, dan dokumen PDF berbasis AI terverifikasi dengan sitasi halaman dan abstensi jujur.",
+    "Platform untuk membaca, mencari isi peraturan, aturan kerja, SOP, dan dokumen PDF dengan jawaban yang disertai sumber halaman asli.",
   icons: {
     icon: "/icon.svg",
   },

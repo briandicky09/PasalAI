@@ -65,7 +65,6 @@ function normalizeBox(box: DocumentBBox): {
   let right = x1;
   let bottom = y1;
 
-  // Jika koordinat masih berupa titik PDF dengan ukuran halaman, normalisasi ke 0..1
   if (right > 1 || bottom > 1) {
     const pageW = width && width > 0 ? width : 595;
     const pageH = height && height > 0 ? height : 842;
@@ -123,7 +122,6 @@ export function PdfCitationViewer({
     }
   }, [initialPage, pdfUrl, citationMarker]);
 
-  // Muat PDF dengan pdfjs-dist saat pdfUrl berubah
   React.useEffect(() => {
     if (!pdfUrl) {
       pdfDocRef.current = null;
@@ -155,12 +153,10 @@ export function PdfCitationViewer({
         setPageNumber((prev) =>
           Math.max(1, Math.min(doc.numPages, initialPage || prev || 1))
         );
-      } catch (err) {
+      } catch {
         if (cancelled) return;
         setRenderError(
-          err instanceof Error
-            ? `Gagal memuat berkas PDF (${err.message}). Tautan sementara mungkin kedaluwarsa.`
-            : "Gagal memuat berkas PDF."
+          "Dokumen PDF gagal dimuat. Tautan baca aman mungkin sudah habis masa berlakunya."
         );
       } finally {
         if (!cancelled) {
@@ -177,7 +173,6 @@ export function PdfCitationViewer({
     };
   }, [pdfUrl, initialPage]);
 
-  // Render halaman aktif ke <canvas>
   React.useEffect(() => {
     const doc = pdfDocRef.current;
     const canvas = canvasRef.current;
@@ -220,7 +215,7 @@ export function PdfCitationViewer({
         if (cancelled) return;
         const msg = err instanceof Error ? err.message : "";
         if (!msg.toLowerCase().includes("cancel")) {
-          setRenderError("Gagal merender halaman PDF ini.");
+          setRenderError("Halaman PDF ini tidak dapat ditampilkan.");
         }
       }
     })();
@@ -273,7 +268,6 @@ export function PdfCitationViewer({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border bg-brand-surface px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <FileText className="h-4 w-4 shrink-0 text-brand-blue" />
@@ -284,7 +278,6 @@ export function PdfCitationViewer({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* Pagination */}
           <Button
             size="sm"
             variant="secondary"
@@ -307,13 +300,12 @@ export function PdfCitationViewer({
             <ChevronRight className="h-3.5 w-3.5" />
           </Button>
 
-          {/* Zoom Controls */}
           <div className="mx-1 h-4 w-px bg-brand-border" />
           <Button
             size="sm"
             variant="secondary"
             onClick={() => setScale((s) => Math.max(0.75, Number((s - 0.15).toFixed(2))))}
-            aria-label="Perkecil PDF"
+            aria-label="Perkecil tampilan PDF"
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </Button>
@@ -324,7 +316,7 @@ export function PdfCitationViewer({
             size="sm"
             variant="secondary"
             onClick={() => setScale((s) => Math.min(2.0, Number((s + 0.15).toFixed(2))))}
-            aria-label="Perbesar PDF"
+            aria-label="Perbesar tampilan PDF"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </Button>
@@ -337,24 +329,24 @@ export function PdfCitationViewer({
               className="inline-flex items-center gap-1 rounded-md border border-brand-border bg-white px-2.5 py-1.5 text-xs font-medium text-brand-ink hover:bg-brand-surface"
             >
               <ExternalLink className="h-3 w-3" />
-              Tab Baru
+              Buka di Tab Baru
             </a>
           )}
         </div>
       </div>
 
-      {/* In-Document Text Search */}
       <form
         onSubmit={handleTextSearch}
         className="flex flex-wrap items-center gap-2"
       >
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-brand-muted" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari kata atau nomor pasal di PDF ini..."
+            placeholder="Cari kata atau nomor pasal di dokumen ini..."
+            aria-label="Cari kata di dalam PDF"
             className="w-full rounded-lg border border-brand-border bg-white py-1.5 pl-8 pr-3 text-xs text-brand-ink focus:border-brand-blue focus:outline-none"
           />
         </div>
@@ -365,11 +357,11 @@ export function PdfCitationViewer({
           loading={searchingText}
           disabled={!pdfUrl}
         >
-          Cari Teks
+          Cari
         </Button>
         {matchingPages.length > 0 && (
           <div className="flex flex-wrap items-center gap-1 text-xs">
-            <span className="text-brand-muted">Ditemukan di hal.:</span>
+            <span className="text-brand-muted">Ada di halaman:</span>
             {matchingPages.slice(0, 8).map((pg) => (
               <button
                 key={pg}
@@ -388,12 +380,11 @@ export function PdfCitationViewer({
         )}
       </form>
 
-      {/* Citation Authoritative Excerpt Verification Strip */}
       {sourceExcerpt && (
         <div className="rounded-xl border border-blue-200 bg-brand-blueSoft/70 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-brand-navy">
-              Kutipan Terverifikasi dari Database{" "}
+              Kutipan Sumber dari Dokumen{" "}
               {citationMarker ? `(${citationMarker})` : ""}
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -407,12 +398,11 @@ export function PdfCitationViewer({
         </div>
       )}
 
-      {/* PDF Canvas Surface */}
       <div className="relative min-h-[420px] overflow-auto rounded-xl border border-brand-border bg-slate-100 p-4">
         {loadingUrl || loadingDoc ? (
           <div className="flex h-80 flex-col items-center justify-center gap-2 text-xs text-brand-muted">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand-border border-t-brand-blue" />
-            <span>Memuat halaman PDF berkeamanan tinggi...</span>
+            <span>Sedang membuka dokumen PDF...</span>
           </div>
         ) : renderError ? (
           <div className="flex h-80 flex-col items-center justify-center gap-3 px-4 text-center">
@@ -426,13 +416,13 @@ export function PdfCitationViewer({
                 onClick={() => void onRefreshUrl()}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Muat Ulang Tautan PDF
+                Muat Ulang PDF
               </Button>
             )}
           </div>
         ) : !pdfUrl ? (
           <div className="flex h-80 items-center justify-center text-xs text-brand-muted">
-            Pilih dokumen atau klik sitasi untuk membuka pratinjau PDF.
+            Pilih dokumen atau klik nomor kutipan untuk melihat halaman PDF.
           </div>
         ) : (
           <div className="flex justify-center">
@@ -445,11 +435,10 @@ export function PdfCitationViewer({
               }
             >
               <canvas ref={canvasRef} className="block" />
-              {/* Highlight Bounding Box Overlays */}
               {activePageBoxes.map((box, idx) => (
                 <div
                   key={idx}
-                  aria-label="Sorotan lokasi sitasi"
+                  aria-label="Penanda bagian yang dikutip"
                   className="pointer-events-none absolute rounded-sm border border-amber-500 bg-amber-300/30"
                   style={{
                     left: `${box.leftPct}%`,

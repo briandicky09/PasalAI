@@ -88,13 +88,14 @@ class CitationVerifier:
         raw_citations = meta.get("citations") or []
 
         if declared_status == "ABSTAINED":
+            default_abstain = (
+                "Maaf, informasi dalam dokumen yang tersedia belum cukup "
+                "untuk menjawab pertanyaan ini."
+            )
             return VerificationOutput(
-                answer_text=answer_text
-                or abstention_reason
-                or "Maaf, dokumen yang tersedia tidak memuat bukti yang cukup.",
+                answer_text=answer_text or abstention_reason or default_abstain,
                 answer_status="ABSTAINED",
-                abstention_reason=abstention_reason
-                or "Model menyatakan bukti tidak mencukupi untuk menjawab pertanyaan.",
+                abstention_reason=abstention_reason or default_abstain,
                 citations=[],
                 supported_claims=0,
                 unsupported_claims=0,
@@ -142,12 +143,13 @@ class CitationVerifier:
         if not candidate_citations:
             return VerificationOutput(
                 answer_text=(
-                    "Maaf, jawaban tidak dapat diverifikasi terhadap sumber dokumen yang sah "
-                    "di workspace ini sehingga sistem memilih untuk tidak berspekulasi."
+                    "Maaf, informasi dalam dokumen yang tersedia belum cukup "
+                    "untuk menjawab pertanyaan ini."
                 ),
                 answer_status="ABSTAINED",
                 abstention_reason=(
-                    "Tidak ada sitasi valid yang merujuk pada potongan dokumen terotorisasi."
+                    "Tidak ditemukan kutipan sumber yang mendukung jawaban "
+                    "dari dokumen yang tersedia."
                 ),
                 citations=[],
                 supported_claims=0,
@@ -221,11 +223,13 @@ class CitationVerifier:
         if not verified_citations:
             return VerificationOutput(
                 answer_text=(
-                    "Maaf, klaim yang dihasilkan belum terdukung secara memadai oleh teks asli "
-                    "dokumen di workspace ini sehingga sistem menolak berspekulasi."
+                    "Maaf, informasi dalam dokumen yang tersedia belum cukup "
+                    "untuk menjawab pertanyaan ini."
                 ),
                 answer_status="ABSTAINED",
-                abstention_reason="Seluruh klaim sitasi gagal lolos verifikasi entailment.",
+                abstention_reason=(
+                    "Isi dokumen yang tersedia belum mendukung jawaban secara lengkap."
+                ),
                 citations=[],
                 supported_claims=0,
                 unsupported_claims=unsupported_count,

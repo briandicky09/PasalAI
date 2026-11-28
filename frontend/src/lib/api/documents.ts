@@ -203,7 +203,7 @@ export function uploadPdfDocumentWithProgress(
       }
       reject(
         new ApiRequestError(
-          "Gagal mengunggah dokumen PDF. Periksa ukuran maksimal 25 MB.",
+          "Gagal mengunggah file PDF. Pastikan ukuran file maksimal 25 MB.",
           "UPLOAD_ERROR",
           xhr.status || 500
         )
@@ -213,7 +213,7 @@ export function uploadPdfDocumentWithProgress(
     xhr.onerror = () => {
       reject(
         new ApiRequestError(
-          "Koneksi terputus saat mengunggah PDF.",
+          "Koneksi terputus saat mengunggah file PDF. Silakan coba lagi.",
           "NETWORK_ERROR",
           0
         )

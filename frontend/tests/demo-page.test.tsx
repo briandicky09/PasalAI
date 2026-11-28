@@ -9,7 +9,7 @@ describe("PublicDemoPage", () => {
     vi.restoreAllMocks();
   });
 
-  it("memuat dokumen dan contoh prompt demo dari endpoint /api/v1/demo/*", async () => {
+  it("memuat dokumen dan contoh pertanyaan demo dari endpoint /api/v1/demo/*", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation(async (input) => {
@@ -55,7 +55,7 @@ describe("PublicDemoPage", () => {
 
     render(<PublicDemoPage />);
 
-    expect(screen.getByText(/Demo Publik Terisolasi/i)).toBeInTheDocument();
+    expect(screen.getByText("Demo Gratis")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(
@@ -65,9 +65,7 @@ describe("PublicDemoPage", () => {
     expect(
       screen.getByText("Apa kewajiban pengendali data?")
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Uji Abstensi \(Di Luar Dokumen\)/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText("Contoh Di Luar Dokumen")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

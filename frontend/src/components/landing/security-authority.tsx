@@ -19,44 +19,44 @@ const SECURITY_CONTROLS = [
   {
     id: "workspace-isolation",
     icon: Database,
-    label: "Isolasi Data per Workspace",
+    label: "Pemisahan Data per Ruang Kerja",
     detail:
-      "Setiap dokumen, chunk embedding, dan riwayat percakapan diikat ke workspace_id sejak lapisan query database.",
+      "Setiap dokumen, hasil pencarian, dan riwayat percakapan hanya muncul di ruang kerja miliknya sendiri dan tidak pernah tercampur.",
   },
   {
     id: "rbac",
     icon: ShieldCheck,
-    label: "Kontrol Akses Berbasis Peran (RBAC)",
+    label: "Aturan Hak Akses Anggota Tim",
     detail:
-      "Member dapat mengunggah dan menganalisis dokumen, sementara penghapusan dokumen dan pengelolaan tim dibatasi hanya untuk Owner dan Admin.",
+      "Anggota tim bisa mengunggah dokumen dan bertanya ke AI, sementara menghapus dokumen dan mengatur anggota hanya boleh dilakukan Pemilik atau Admin.",
   },
   {
     id: "session-csrf",
     icon: KeyRound,
-    label: "Sesi Cookie HttpOnly + Proteksi CSRF",
+    label: "Keamanan Akun & Sesi Masuk",
     detail:
-      "Autentikasi berjalan melalui cookie HttpOnly SameSite=Lax dengan token CSRF in-memory tanpa menyimpan kredensial di localStorage.",
+      "Sesi masuk kamu dijaga otomatis di browser sehingga aman dipakai dan kamu bisa melihat atau mengeluarkan perangkat lain kapan saja.",
   },
   {
     id: "signed-url",
     icon: FileKey2,
-    label: "Tautan PDF Bertanda Tangan Sesaat (120 Detik)",
+    label: "Tautan Baca PDF Aman (120 Detik)",
     detail:
-      "Berkas PDF disimpan privat di object storage dan diakses browser melalui presigned URL berumur singkat.",
+      "File PDF disimpan tertutup dan hanya dibuka dengan tautan khusus berbatas waktu agar dokumen rahasia tidak tersebar sembarangan.",
   },
   {
     id: "audit-trail",
     icon: ScrollText,
-    label: "Jejak Audit Operasional",
+    label: "Catatan Aktivitas Ruang Kerja",
     detail:
-      "Unggahan, penghapusan, undangan anggota, serta perubahan peran terekam dalam log audit untuk tinjauan Owner dan Admin.",
+      "Aktivitas seperti mengunggah dokumen, menghapus file, atau mengundang anggota tercatat rapi agar mudah diperiksa oleh Pemilik dan Admin.",
   },
   {
     id: "demo-isolation",
     icon: Lock,
-    label: "Demo Publik Terisolasi Penuh",
+    label: "Halaman Demo Terpisah dari Data Pribadi",
     detail:
-      "Endpoint /api/v1/demo/* hanya mengakses korpus dokumen demo publik serta dibatasi rate limit tanpa akses ke data privat.",
+      "Halaman Coba Demo hanya memakai contoh dokumen umum dan sama sekali tidak terhubung ke dokumen pribadi atau dokumen tim kamu.",
   },
 ];
 
@@ -78,27 +78,25 @@ export function SecurityAuthority(): React.JSX.Element {
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
         <SectionReveal className="grid gap-12 lg:grid-cols-12">
-          {/* Left Column: Editorial Heading + Description + Ghost Button */}
           <div className="lg:col-span-5">
             <h2 className="font-sans text-2xl font-medium tracking-tight text-white sm:text-3xl">
-              Keamanan &amp; Kontrol Tata Kelola Tingkat Organisasi
+              Keamanan &amp; Privasi untuk Dokumen Penting Kamu
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
-              Dirancang agar regulasi internal, kontrak, dan SOP sensitif tetap
-              berada dalam batas workspace masing-masing—baik pada penggunaan
-              individu maupun organisasi multi-divisi.
+              Dirancang supaya file aturan internal, kontrak, dan dokumen
+              pribadi tetap aman di dalam ruang kerjanya masing-masing—baik
+              dipakai sendiri maupun bersama tim.
             </p>
             <div className="mt-7">
               <Link
                 href="/register"
                 className="inline-flex h-10 items-center justify-center rounded-[5px] border border-white/25 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
               >
-                Buat Workspace Aman
+                Buat Ruang Kerja
               </Link>
             </div>
           </div>
 
-          {/* Right Column: Stacked Full-Width Hairline Control Rows */}
           <div className="lg:col-span-7">
             <div className="divide-y divide-white/15 border-y border-white/15">
               {SECURITY_CONTROLS.map((item) => {
@@ -126,7 +124,7 @@ export function SecurityAuthority(): React.JSX.Element {
                         </span>
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-300 hover:text-white">
-                        Detail
+                        Penjelasan
                         <ChevronDown
                           className={cn(
                             "h-3.5 w-3.5 transition-transform duration-150",

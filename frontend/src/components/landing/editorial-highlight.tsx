@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils/cn";
 
 interface HighlightSlide {
   id: string;
+  tabShort: string;
   tag: string;
   quote: string;
   authorTitle: string;
@@ -22,41 +23,44 @@ interface HighlightSlide {
 const SLIDES: HighlightSlide[] = [
   {
     id: "grounding",
-    tag: "PRINSIP KETERLACAKAN",
+    tabShort: "Sumber Jelas",
+    tag: "SUMBER TERLIHAT JELAS",
     quote:
-      "“Setiap klaim jawaban yang dihasilkan untuk keputusan regulasi harus dapat ditelusuri langsung ke pasal, halaman, dan teks asli di PDF sumber.”",
-    authorTitle: "Prinsip Arsitektur PasalAI",
-    subsystem: "Citation Verifier & BBox Anchor",
-    cardTitle: "Contoh Penautan Klaim ke Kutipan",
-    cardMeta: "Peraturan Perlindungan Data · Hal. 14 · Pasal 12",
+      "“Setiap jawaban penting harus bisa dicek langsung ke halaman dan kalimat asli di dokumen, supaya kamu tidak perlu menebak apakah jawabannya benar.”",
+    authorTitle: "Cara Kerja PasalAI",
+    subsystem: "Penanda Kutipan Sumber [c1], [c2]",
+    cardTitle: "Contoh Penautan ke Halaman PDF",
+    cardMeta: "Aturan Kerja & Kepatuhan · Halaman 14 · Pasal 12",
     cardSnippet:
-      "Penanda [c1] diverifikasi cocok dengan kutipan chunk terindeks sebelum jawaban dikirim melalui SSE.",
+      "Setiap nomor [c1] pada jawaban mengarah langsung ke kutipan dan halaman PDF asli yang mendukungnya.",
     statusTone: "verified",
   },
   {
     id: "mixed-pdf",
-    tag: "TRANSPARANSI INGESTION",
+    tabShort: "Hasil Pindai",
+    tag: "INFO DOKUMEN HASIL PINDAI",
     quote:
-      "“Dokumen campuran antara halaman teks dan halaman scan tidak boleh membuang konten yang masih bisa dibaca—sistem wajib melaporkan porsinya secara jujur.”",
-    authorTitle: "Mesin Pemroses PDF PasalAI",
-    subsystem: "Mixed-Scan Detector & Page Counter",
-    cardTitle: "Laporan Halaman Campuran PDF",
-    cardMeta: "24 halaman teks terindeks · 3 halaman scan kosong",
+      "“Jika satu file PDF berisi gabungan halaman teks dan halaman gambar hasil pindai (scan), bagian teksnya tetap bisa kamu cari dan tanyakan.”",
+    authorTitle: "Pemrosesan Dokumen PasalAI",
+    subsystem: "Pemeriksa Halaman Teks & Gambar Pindai",
+    cardTitle: "Laporan Kondisi File PDF",
+    cardMeta: "24 halaman berisi teks · 3 halaman berupa gambar pindai",
     cardSnippet:
-      "Peringatan halaman scan ditampilkan jelas pada kartu dokumen tanpa menggagalkan halaman teks yang valid.",
+      "PasalAI memberi tahu secara jelas halaman mana yang berupa gambar pindai tanpa membuang isi teks yang masih terbaca.",
     statusTone: "partial",
   },
   {
     id: "abstention",
-    tag: "KEJUJURAN SISTEM",
+    tabShort: "Tanpa Menebak",
+    tag: "JUJUR SAAT INFORMASI KURANG",
     quote:
-      "“Dalam kepatuhan dan hukum, mengakui bahwa bukti tidak tersedia jauh lebih bernilai daripada jawaban meyakinkan yang dibuat-buat.”",
-    authorTitle: "Gerbang Bukti (Evidence Gate)",
-    subsystem: "Pre-Generation & Post-Verification Abstention",
-    cardTitle: "Evaluasi Ambang Kecukupan Bukti",
-    cardMeta: "Pertanyaan di luar cakupan korpus",
+      "“Untuk aturan kerja dan dokumen penting, lebih baik AI berkata jujur belum menemukan jawabannya daripada mengarang informasi yang salah.”",
+    authorTitle: "Perlindungan Jawaban PasalAI",
+    subsystem: "Pemeriksaan Kecukupan Bukti",
+    cardTitle: "Saat Pertanyaan di Luar Isi Dokumen",
+    cardMeta: "Topik tidak ditemukan di dokumen yang diunggah",
     cardSnippet:
-      "Saat skor retrieval dan verifikasi tidak memadai, PasalAI memicu event abstention dan menghentikan spekulasi.",
+      "Jika isi dokumen belum cukup untuk menjawab, PasalAI langsung menyampaikannya dengan jujur tanpa menebak.",
     statusTone: "abstain",
   },
 ];
@@ -69,27 +73,26 @@ export function EditorialHighlight(): React.JSX.Element {
     <section id="sorotan" className="bg-brand-surface py-20 sm:py-24">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
         <SectionReveal className="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
-          {/* Left: Architectural Proof Visual */}
           <div className="lg:col-span-6">
             <div className="overflow-hidden rounded-[8px] border border-brand-border bg-white p-6 sm:p-10">
-              <div className="flex items-center justify-between border-b border-brand-border pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
                 <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-blue">
                   {activeSlide.tag}
                 </span>
                 {activeSlide.statusTone === "verified" ? (
                   <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Terverifikasi
+                    Didukung Dokumen
                   </span>
                 ) : activeSlide.statusTone === "partial" ? (
                   <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
                     <FileWarning className="h-3.5 w-3.5" />
-                    Scan Sebagian
+                    Sebagian Hasil Pindai
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
                     <ShieldAlert className="h-3.5 w-3.5" />
-                    Abstensi Jujur
+                    Informasi Belum Cukup
                   </span>
                 )}
               </div>
@@ -113,20 +116,19 @@ export function EditorialHighlight(): React.JSX.Element {
                     type="button"
                     onClick={() => setActiveIndex(idx)}
                     className={cn(
-                      "rounded-[5px] border py-2 text-xs font-medium transition-colors",
+                      "rounded-[5px] border px-2 py-2 text-xs font-medium transition-colors",
                       idx === activeIndex
                         ? "border-brand-navy bg-brand-navy text-white"
                         : "border-brand-border bg-white text-brand-muted hover:text-brand-ink"
                     )}
                   >
-                    0{idx + 1} · {s.id === "grounding" ? "Sitasi" : s.id === "mixed-pdf" ? "Scan" : "Abstensi"}
+                    0{idx + 1} · {s.tabShort}
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Right: Editorial Serif Pull-Quote + Attribution */}
           <div className="lg:col-span-6">
             <blockquote className="font-serif text-2xl font-normal leading-snug tracking-tight text-brand-ink sm:text-3xl lg:text-[34px] lg:leading-[1.22]">
               {activeSlide.quote}
@@ -145,17 +147,16 @@ export function EditorialHighlight(): React.JSX.Element {
               href="/demo"
               className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand-ink transition-colors hover:text-brand-blue"
             >
-              Uji Langsung di Demo Publik
+              Coba Demo
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </SectionReveal>
 
-        {/* Harvey 3-Segment Horizontal Progress Indicator */}
         <div
           className="mt-12 grid grid-cols-3 gap-3"
           role="tablist"
-          aria-label="Pilih sorotan arsitektur PasalAI"
+          aria-label="Pilih sorotan keunggulan PasalAI"
         >
           {SLIDES.map((slide, idx) => {
             const selected = idx === activeIndex;

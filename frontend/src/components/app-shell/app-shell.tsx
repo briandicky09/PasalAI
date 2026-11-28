@@ -24,21 +24,20 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { createOrganizationWorkspace } from "@/lib/api/workspaces";
+import {
+  formatWorkspaceRole,
+  formatWorkspaceType,
+  GLOSSARY,
+} from "@/lib/i18n/id";
 import { cn } from "@/lib/utils/cn";
 
 const NAV_ITEMS = [
-  { href: "/app", label: "Ringkasan", icon: LayoutDashboard, exact: true },
-  { href: "/app/documents", label: "Dokumen PDF", icon: FileText, exact: false },
-  { href: "/app/chat", label: "Asisten AI", icon: MessageSquareText, exact: false },
-  { href: "/app/workspace", label: "Workspace & Tim", icon: Users, exact: false },
-  { href: "/app/settings", label: "Pengaturan Akun", icon: Settings, exact: false },
+  { href: "/app", label: GLOSSARY.dashboard, icon: LayoutDashboard, exact: true },
+  { href: "/app/documents", label: GLOSSARY.documentLibrary, icon: FileText, exact: false },
+  { href: "/app/chat", label: GLOSSARY.aiAssistant, icon: MessageSquareText, exact: false },
+  { href: "/app/workspace", label: "Ruang Kerja & Anggota", icon: Users, exact: false },
+  { href: "/app/settings", label: GLOSSARY.settings, icon: Settings, exact: false },
 ];
-
-const ROLE_LABELS: Record<string, string> = {
-  WORKSPACE_OWNER: "Owner",
-  WORKSPACE_ADMIN: "Admin",
-  WORKSPACE_MEMBER: "Member",
-};
 
 export function AppShell({
   children,
@@ -86,7 +85,7 @@ export function AppShell({
       setCreateError(
         err instanceof Error
           ? err.message
-          : "Gagal membuat workspace organisasi."
+          : "Gagal membuat ruang kerja tim. Silakan coba lagi."
       );
     } finally {
       setCreating(false);
@@ -99,7 +98,7 @@ export function AppShell({
         <div className="rounded-2xl border border-brand-border bg-white px-8 py-6 text-center shadow-sm">
           <PasalAiLogo size="md" className="mx-auto" />
           <p className="mt-3 text-sm text-brand-muted">
-            Memuat workspace dan sesi aman PasalAI...
+            Sedang menyiapkan ruang kerja kamu...
           </p>
         </div>
       </div>
@@ -111,7 +110,7 @@ export function AppShell({
       <div className="flex min-h-screen items-center justify-center bg-brand-surface px-4">
         <div className="max-w-md rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-sm">
           <h1 className="text-base font-semibold text-brand-ink">
-            Tidak Dapat Menghubungi Server
+            Tidak Bisa Terhubung ke Server
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-brand-muted">
             {error}
@@ -136,41 +135,40 @@ export function AppShell({
     <div className="flex h-full flex-col justify-between bg-white px-4 py-5">
       <div className="space-y-6">
         <div className="flex items-center justify-between px-1">
-          <Link href="/" aria-label="PasalAI Beranda">
+          <Link href="/" aria-label="PasalAI Halaman Utama">
             <PasalAiLogo size="md" />
           </Link>
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
             className="rounded-lg p-1.5 text-brand-muted hover:bg-brand-surface lg:hidden"
-            aria-label="Tutup sidebar"
+            aria-label="Tutup menu samping"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Workspace Switcher */}
         <div className="rounded-xl border border-brand-border bg-brand-surface/75 p-3">
-          <div className="mb-1.5 flex items-center justify-between">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-              Workspace Aktif
+              Ruang Kerja Aktif
             </span>
             {activeWorkspace && (
               <Badge tone={activeWorkspace.type === "ORGANIZATION" ? "info" : "neutral"}>
-                {ROLE_LABELS[activeWorkspace.role] ?? activeWorkspace.role}
+                {formatWorkspaceRole(activeWorkspace.role)}
               </Badge>
             )}
           </div>
 
           <select
-            aria-label="Pilih Workspace Aktif"
+            aria-label="Pilih Ruang Kerja Aktif"
             value={activeWorkspaceId}
             onChange={(e) => setActiveWorkspaceId(e.target.value)}
             className="w-full rounded-lg border border-brand-border bg-white px-2.5 py-2 text-xs font-medium text-brand-ink focus:border-brand-blue focus:outline-none"
           >
             {workspaces.map((ws) => (
               <option key={ws.id} value={ws.id}>
-                {ws.name} ({ws.type === "PERSONAL" ? "Personal" : "Organisasi"})
+                {ws.name} ({formatWorkspaceType(ws.type)})
               </option>
             ))}
           </select>
@@ -181,11 +179,10 @@ export function AppShell({
             className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs font-medium text-brand-navy transition-colors hover:bg-brand-surface"
           >
             <Plus className="h-3.5 w-3.5 text-brand-blue" />
-            Buat Workspace Organisasi
+            Buat Ruang Kerja
           </button>
         </div>
 
-        {/* Navigation */}
         <nav className="space-y-1" aria-label="Navigasi aplikasi">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -212,7 +209,6 @@ export function AppShell({
         </nav>
       </div>
 
-      {/* Bottom User Card */}
       <div className="space-y-3 border-t border-brand-border pt-4">
         <div className="rounded-xl border border-brand-border bg-brand-surface/60 p-3">
           <div className="flex items-center gap-2.5">
@@ -235,11 +231,7 @@ export function AppShell({
               ) : (
                 <UserCheck className="h-3.5 w-3.5 text-brand-blue" />
               )}
-              <span>
-                {activeWorkspace.type === "ORGANIZATION"
-                  ? "Mode Organisasi"
-                  : "Mode Personal"}
-              </span>
+              <span>Ruang Kerja {formatWorkspaceType(activeWorkspace.type)}</span>
             </div>
           )}
         </div>
@@ -251,7 +243,7 @@ export function AppShell({
           className="w-full justify-start text-brand-muted hover:text-rose-700"
         >
           <LogOut className="h-3.5 w-3.5" />
-          Keluar dari Sesi
+          Keluar
         </Button>
       </div>
     </div>
@@ -259,14 +251,12 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-brand-surface text-brand-ink lg:flex">
-      {/* Desktop Sidebar */}
       <aside className="hidden border-r border-brand-border bg-white lg:fixed lg:inset-y-0 lg:block lg:w-64">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Header */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-brand-border bg-white px-4 lg:hidden">
-        <Link href="/app" aria-label="Dashboard PasalAI">
+        <Link href="/app" aria-label="Beranda PasalAI">
           <PasalAiLogo size="sm" />
         </Link>
         <div className="flex items-center gap-2">
@@ -279,14 +269,13 @@ export function AppShell({
             type="button"
             onClick={() => setMobileNavOpen(true)}
             className="rounded-lg border border-brand-border p-1.5 text-brand-ink"
-            aria-label="Buka navigasi"
+            aria-label="Buka menu navigasi"
           >
             <Menu className="h-5 w-5" />
           </button>
         </div>
       </header>
 
-      {/* Mobile Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
@@ -299,36 +288,34 @@ export function AppShell({
         </div>
       )}
 
-      {/* Main Content */}
       <main className="min-w-0 flex-1 lg:pl-64">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </div>
       </main>
 
-      {/* Create Organization Workspace Modal */}
       <Modal
         open={createModalOpen}
         onClose={() => setCreateModalOpen(false)}
-        title="Buat Workspace Organisasi"
-        description="Workspace organisasi memisahkan dokumen dan mengizinkan kolaborasi tim dengan peran Owner, Admin, dan Member."
+        title="Buat Ruang Kerja Organisasi"
+        description="Gunakan ruang kerja organisasi untuk berbagi dokumen bersama anggota tim dengan hak akses yang bisa kamu atur."
       >
         <form onSubmit={handleCreateOrgWorkspace} className="space-y-4">
           <Input
             id="org-ws-name"
-            label="Nama Organisasi atau Divisi"
+            label="Nama Tim atau Organisasi"
             required
             minLength={2}
             value={newWsName}
             onChange={(e) => setNewWsName(e.target.value)}
-            placeholder="Misal: Divisi Legal & Kepatuhan"
+            placeholder="Misal: Tim Legal & Kepatuhan"
           />
           <Textarea
             id="org-ws-desc"
-            label="Deskripsi (Opsional)"
+            label="Keterangan (Opsional)"
             value={newWsDesc}
             onChange={(e) => setNewWsDesc(e.target.value)}
-            placeholder="Ruang kerja khusus peraturan dan SOP operasional perusahaan."
+            placeholder="Kumpulan peraturan dan SOP operasional tim."
           />
 
           {createError && (
@@ -345,7 +332,7 @@ export function AppShell({
               Batal
             </Button>
             <Button type="submit" variant="dark" loading={creating}>
-              Buat Workspace
+              Buat Ruang Kerja
             </Button>
           </div>
         </form>

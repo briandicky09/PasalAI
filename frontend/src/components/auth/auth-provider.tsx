@@ -79,7 +79,7 @@ export function AuthProvider({
         setError(
           err instanceof Error
             ? err.message
-            : "Gagal memuat sesi pengguna dari server."
+            : "Gagal memuat akun kamu dari server. Silakan coba lagi."
         );
       }
     } finally {
