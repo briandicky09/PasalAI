@@ -82,7 +82,7 @@ export function SolutionsSection(): React.JSX.Element {
               </Link>
             </div>
 
-            <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] border border-b-0 border-white/25 bg-white text-brand-ink shadow-xl">
+            <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] bg-white text-brand-ink shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)]">
               <MinimalDarkRail activeIdx={2} />
 
               <div className="min-w-0 flex-1 p-5 sm:p-6">
@@ -167,7 +167,7 @@ export function SolutionsSection(): React.JSX.Element {
               </Link>
             </div>
 
-            <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] border border-b-0 border-white/25 bg-white text-brand-ink shadow-xl">
+            <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] bg-white text-brand-ink shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)]">
               <MinimalDarkRail activeIdx={0} />
 
               <div className="min-w-0 flex-1 p-5 sm:p-6">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Activity,
   Building2,
   FileText,
   LayoutDashboard,
@@ -212,6 +213,28 @@ export function AppShell({
               </Link>
             );
           })}
+
+          {(user?.platform_role === "PLATFORM_OPERATOR" ||
+            user?.platform_role === "SUPER_ADMIN") && (
+            <div className="pt-3">
+              <div className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-wider text-brand-muted">
+                Platform
+              </div>
+              <Link
+                href="/ops"
+                onClick={() => setMobileNavOpen(false)}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-[background-color,color] duration-150 ease-out",
+                  pathname.startsWith("/ops")
+                    ? "bg-brand-navy text-white shadow-sm"
+                    : "text-brand-muted hover:bg-brand-surface hover:text-brand-ink"
+                )}
+              >
+                <Activity className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Operasional Platform
+              </Link>
+            </div>
+          )}
         </nav>
       </div>
 

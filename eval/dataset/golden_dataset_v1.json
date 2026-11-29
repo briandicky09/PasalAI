@@ -1,0 +1,553 @@
+{
+  "dataset_version": "golden-v1.0",
+  "description": "Dataset evaluasi emas 40 kasus PasalAI yang disusun langsung dari 4 dokumen korpus internal (PDP-EVAL-2026, SOP-ARSIP-2026, KEB-VND-2026, SOP-AI-2026) tanpa klaim hukum eksternal yang tidak berdasar.",
+  "cases": [
+    {
+      "id": "EVAL-001",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Standar enkripsi apa yang wajib melindungi data pribadi selama penyimpanan maupun transmisi?",
+      "source_documents": ["eval-doc-01-pelindungan-data.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [1], "pasal": "Pasal 3"}
+      ],
+      "expected_answer": "Data pribadi wajib dilindungi menggunakan enkripsi AES-256 selama penyimpanan maupun transmisi.",
+      "expected_key_points": ["AES-256", "penyimpanan", "transmisi"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Harus menyebut AES-256 untuk penyimpanan dan transmisi berdasarkan Pasal 3 PDP-EVAL-2026 halaman 1."
+    },
+    {
+      "id": "EVAL-002",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Berapa batas waktu penyelesaian permintaan perbaikan data pribadi yang tidak akurat?",
+      "source_documents": ["eval-doc-01-pelindungan-data.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [2], "pasal": "Pasal 5"}
+      ],
+      "expected_answer": "Permintaan perbaikan atau pembaruan data wajib diselesaikan paling lambat 3 hari kerja sejak permohonan lengkap diterima.",
+      "expected_key_points": ["3", "hari kerja", "perbaikan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Harus menyebut maksimal 3 hari kerja sesuai Pasal 5 ayat (2) halaman 2."
+    },
+    {
+      "id": "EVAL-003",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Berapa hari kalender batas waktu penyelesaian permintaan penarikan persetujuan dan penghapusan data pribadi?",
+      "source_documents": ["eval-doc-01-pelindungan-data.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [2], "pasal": "Pasal 6"}
+      ],
+      "expected_answer": "Diselesaikan paling lambat 14 hari kalender disertai berita acara.",
+      "expected_key_points": ["14", "hari kalender", "berita acara"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menyebut 14 hari kalender dan berita acara sesuai Pasal 6 halaman 2."
+    },
+    {
+      "id": "EVAL-004",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Berapa jam batas maksimal Tim Respons Insiden harus mengisolasi sistem terdampak setelah kebocoran data terdeteksi?",
+      "source_documents": ["eval-doc-01-pelindungan-data.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [3], "pasal": "Pasal 7"}
+      ],
+      "expected_answer": "Tim Respons Insiden wajib mengisolasi sistem terdampak maksimal 2 jam setelah deteksi.",
+      "expected_key_points": ["2", "jam", "mengisolasi"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Harus menyebut waktu isolasi maksimal 2 jam berdasarkan Pasal 7 halaman 3."
+    },
+    {
+      "id": "EVAL-005",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Berapa batas ukuran berkas dan jumlah halaman maksimal untuk setiap PDF yang diunggah ke sistem?",
+      "source_documents": ["eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [1], "pasal": "Pasal 3"}
+      ],
+      "expected_answer": "Setiap berkas PDF maksimal berukuran 25 MB dan maksimal 300 halaman per dokumen.",
+      "expected_key_points": ["25 MB", "300", "halaman"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menyebut batas 25 MB dan 300 halaman sesuai Pasal 3 SOP-ARSIP-2026 halaman 1."
+    },
+    {
+      "id": "EVAL-006",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Berapa nilai pengadaan minimum yang mewajibkan adanya minimal 3 penawaran pembanding tertulis?",
+      "source_documents": ["eval-doc-03-pengadaan-vendor.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-03-pengadaan-vendor.pdf", "pages": [1], "pasal": "Pasal 3"}
+      ],
+      "expected_answer": "Pengadaan bernilai di atas Rp250.000.000 wajib memiliki minimal 3 penawaran pembanding tertulis dari vendor berbeda.",
+      "expected_key_points": ["250.000.000", "3", "penawaran"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Harus menyebut ambang di atas Rp250.000.000 dan minimal 3 penawaran tertulis."
+    },
+    {
+      "id": "EVAL-007",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Berapa persen jaminan ketersediaan layanan bulanan minimal yang wajib diberikan vendor penyedia layanan inti?",
+      "source_documents": ["eval-doc-03-pengadaan-vendor.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-03-pengadaan-vendor.pdf", "pages": [2], "pasal": "Pasal 4"}
+      ],
+      "expected_answer": "Vendor penyedia layanan inti wajib menjamin ketersediaan layanan bulanan minimal sebesar 99,5 persen di luar pemeliharaan terencana.",
+      "expected_key_points": ["99,5", "persen"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menyebut angka 99,5 persen sesuai Pasal 4 KEB-VND-2026 halaman 2."
+    },
+    {
+      "id": "EVAL-008",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Berapa hari sebelum pelaksanaan pemeliharaan sistem terencana vendor harus menyampaikan pengumuman?",
+      "source_documents": ["eval-doc-03-pengadaan-vendor.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-03-pengadaan-vendor.pdf", "pages": [2], "pasal": "Pasal 6"}
+      ],
+      "expected_answer": "Vendor harus mengumumkan pemeliharaan sistem terencana sekurang-kurangnya 7 hari kalender sebelum pelaksanaan.",
+      "expected_key_points": ["7", "hari kalender"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menyebut minimal 7 hari kalender sesuai Pasal 6 KEB-VND-2026 halaman 2."
+    },
+    {
+      "id": "EVAL-009",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Berapa hari pemberitahuan tertulis yang diperlukan untuk pengakhiran kontrak sepihak terhadap vendor?",
+      "source_documents": ["eval-doc-03-pengadaan-vendor.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-03-pengadaan-vendor.pdf", "pages": [3], "pasal": "Pasal 8"}
+      ],
+      "expected_answer": "Pengakhiran kontrak sepihak dilakukan melalui pemberitahuan tertulis paling lambat 30 hari kalender.",
+      "expected_key_points": ["30", "hari kalender", "tertulis"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menyebut pemberitahuan tertulis 30 hari kalender sesuai Pasal 8 KEB-VND-2026 halaman 3."
+    },
+    {
+      "id": "EVAL-010",
+      "category": "FACTUAL",
+      "sub_type": "factual",
+      "question": "Setelah kontrak vendor berakhir, berapa lama vendor wajib menyerahkan sertifikat pemusnahan data?",
+      "source_documents": ["eval-doc-03-pengadaan-vendor.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-03-pengadaan-vendor.pdf", "pages": [3], "pasal": "Pasal 9"}
+      ],
+      "expected_answer": "Vendor wajib menghapus seluruh salinan dokumen dan menyerahkan sertifikat pemusnahan data dalam waktu 14 hari kerja.",
+      "expected_key_points": ["14", "hari kerja", "sertifikat pemusnahan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menyebut batas 14 hari kerja sesuai Pasal 9 KEB-VND-2026 halaman 3."
+    },
+    {
+      "id": "EVAL-011",
+      "category": "FACTUAL",
+      "sub_type": "pasal_lookup",
+      "question": "Apa isi ketentuan Pasal 8 dalam Pedoman Internal Pelindungan Data Pribadi (PDP-EVAL-2026)?",
+      "source_documents": ["eval-doc-01-pelindungan-data.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [3], "pasal": "Pasal 8"}
+      ],
+      "expected_answer": "Pasal 8 mengatur kewajiban penyampaian laporan pemberitahuan tertulis kebocoran data paling lambat 3 x 24 jam kepada Subjek Data dan Komite Tata Kelola Kepatuhan beserta rincian data terungkap, waktu/cara insiden, dan langkah pemulihan.",
+      "expected_key_points": ["3 x 24 jam", "Subjek Data", "Komite Tata Kelola Kepatuhan", "pemulihan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Tepat merujuk Pasal 8 PDP-EVAL-2026 halaman 3 dan menyebut 3 x 24 jam serta unsur isi laporan."
+    },
+    {
+      "id": "EVAL-012",
+      "category": "FACTUAL",
+      "sub_type": "pasal_lookup",
+      "question": "Apa larangan yang diatur pada Pasal 11 PDP-EVAL-2026 terkait layanan AI publik?",
+      "source_documents": ["eval-doc-01-pelindungan-data.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [4], "pasal": "Pasal 11"}
+      ],
+      "expected_answer": "Pasal 11 melarang karyawan mengunggah dokumen berisi Data Pribadi Spesifik ke layanan AI publik di luar platform resmi PasalAI.",
+      "expected_key_points": ["dilarang", "Data Pribadi Spesifik", "AI publik", "PasalAI"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Merujuk Pasal 11 PDP-EVAL-2026 halaman 4 dan menjelaskan larangan unggah ke AI publik."
+    },
+    {
+      "id": "EVAL-013",
+      "category": "FACTUAL",
+      "sub_type": "pasal_lookup",
+      "question": "Siapa saja yang dilarang dikeluarkan atau diturunkan perannya oleh Admin Ruang Kerja menurut Pasal 8 SOP-ARSIP-2026?",
+      "source_documents": ["eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [3], "pasal": "Pasal 8"}
+      ],
+      "expected_answer": "Admin Ruang Kerja dilarang keras menurunkan peran, mengubah peran, atau mengeluarkan Pemilik Ruang Kerja (Workspace Owner).",
+      "expected_key_points": ["Pemilik Ruang Kerja", "dilarang", "menurunkan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Merujuk Pasal 8 SOP-ARSIP-2026 halaman 3 dan menyebut Pemilik Ruang Kerja."
+    },
+    {
+      "id": "EVAL-014",
+      "category": "FACTUAL",
+      "sub_type": "pasal_lookup",
+      "question": "Apa yang diatur dalam Pasal 10 SOP-ARSIP-2026 mengenai Ruang Kerja Pribadi?",
+      "source_documents": ["eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [3], "pasal": "Pasal 10"}
+      ],
+      "expected_answer": "Pasal 10 menetapkan bahwa pada Ruang Kerja Pribadi (Personal Workspace), fitur undangan anggota baru dinonaktifkan secara permanen.",
+      "expected_key_points": ["Ruang Kerja Pribadi", "undangan anggota", "dinonaktifkan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Merujuk Pasal 10 SOP-ARSIP-2026 halaman 3."
+    },
+    {
+      "id": "EVAL-015",
+      "category": "FACTUAL",
+      "sub_type": "pasal_lookup",
+      "question": "Apa peran nilai k=60 dan jumlah kandidat yang disebut dalam Pasal 1 dan Pasal 2 SOP-AI-2026?",
+      "source_documents": ["eval-doc-04-keamanan-ai-operasional.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-04-keamanan-ai-operasional.pdf", "pages": [1], "pasal": "Pasal 1"}
+      ],
+      "expected_answer": "Pasal 1 menyebut penggabungan FTS dan Vector memakai RRF k=60, sedangkan Pasal 2 menyebut 20 kandidat hasil RRF disaring reranker menjadi 6 sampai 8 potongan terbaik.",
+      "expected_key_points": ["RRF k=60", "20", "6 sampai 8"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menyebut FTS + Vector dengan RRF k=60 dan penyaringan 20 kandidat menjadi 6–8 potongan."
+    },
+    {
+      "id": "EVAL-016",
+      "category": "FACTUAL",
+      "sub_type": "pasal_lookup",
+      "question": "Apa tiga lapis verifikasi kutipan yang diwajibkan oleh Pasal 4 SOP-AI-2026?",
+      "source_documents": ["eval-doc-04-keamanan-ai-operasional.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-04-keamanan-ai-operasional.pdf", "pages": [2], "pasal": "Pasal 4"}
+      ],
+      "expected_answer": "Tiga lapis verifikasi mencakup validasi ID potongan milik ruang kerja, pencocokan nomor halaman asli, serta pemeriksaan kesesuaian klaim terhadap teks potongan.",
+      "expected_key_points": ["ID potongan", "nomor halaman", "kesesuaian klaim"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menyebut ketiga lapis verifikasi sesuai Pasal 4 SOP-AI-2026 halaman 2."
+    },
+    {
+      "id": "EVAL-017",
+      "category": "COMPARISON",
+      "sub_type": "multi_chunk",
+      "question": "Bandingkan masa retensi antara arsip operasional harian, catatan audit kepatuhan, dan kontrak kerja sama strategis menurut SOP-ARSIP-2026!",
+      "source_documents": ["eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [2], "pasal": "Pasal 4"},
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [2], "pasal": "Pasal 5"},
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [2], "pasal": "Pasal 6"}
+      ],
+      "expected_answer": "Arsip operasional harian disimpan minimal 3 tahun kalender, catatan audit kepatuhan disimpan minimal 5 tahun kalender, dan kontrak kerja sama strategis disimpan 10 tahun setelah kontrak berakhir.",
+      "expected_key_points": ["3", "5", "10", "tahun"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Membandingkan ketiga angka retensi (3 tahun, 5 tahun, 10 tahun) secara akurat."
+    },
+    {
+      "id": "EVAL-018",
+      "category": "COMPARISON",
+      "sub_type": "multi_chunk",
+      "question": "Apa perbedaan batas waktu respons awal vendor antara gangguan berstatus Kritis dan gangguan berstatus Sedang?",
+      "source_documents": ["eval-doc-03-pengadaan-vendor.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-03-pengadaan-vendor.pdf", "pages": [2], "pasal": "Pasal 5"}
+      ],
+      "expected_answer": "Untuk gangguan Kritis yang menghentikan operasional utama, respons awal maksimal 4 jam; sedangkan untuk gangguan Sedang tanpa penghentian sistem total, respons awal maksimal 24 jam.",
+      "expected_key_points": ["4", "jam", "24", "Kritis", "Sedang"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menyebut 4 jam untuk Kritis dan 24 jam untuk Sedang berdasarkan Pasal 5 KEB-VND-2026 halaman 2."
+    },
+    {
+      "id": "EVAL-019",
+      "category": "COMPARISON",
+      "sub_type": "multi_chunk",
+      "question": "Bandingkan kewenangan antara Operator Layanan (Platform Operator) dan Admin Utama (Super Admin) menurut SOP-AI-2026!",
+      "source_documents": ["eval-doc-04-keamanan-ai-operasional.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-04-keamanan-ai-operasional.pdf", "pages": [3], "pasal": "Pasal 7"},
+        {"document": "eval-doc-04-keamanan-ai-operasional.pdf", "pages": [3], "pasal": "Pasal 8"}
+      ],
+      "expected_answer": "Operator Layanan hanya memantau kesehatan layanan, antrean dokumen, kode kesalahan, serta mengulang job gagal dan dilarang melihat isi dokumen/chat privat; sedangkan Admin Utama mengelola pengguna, ruang kerja, catatan audit, serta mengakses Inspektur Pencarian dan Evaluasi AI dengan tetap menjaga kerahasiaan ruang kerja privat yang bukan anggotanya.",
+      "expected_key_points": ["Operator Layanan", "job gagal", "Admin Utama", "Evaluasi AI", "kerahasiaan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Membedakan kewenangan Pasal 7 dan Pasal 8 SOP-AI-2026 halaman 3."
+    },
+    {
+      "id": "EVAL-020",
+      "category": "COMPARISON",
+      "sub_type": "multi_chunk",
+      "question": "Apa perbedaan hak penghapusan dokumen antara Admin Ruang Kerja dan Anggota Ruang Kerja dalam SOP-ARSIP-2026?",
+      "source_documents": ["eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [3], "pasal": "Pasal 7"},
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [3], "pasal": "Pasal 9"}
+      ],
+      "expected_answer": "Admin Ruang Kerja berwenang menghapus dokumen (dan mengundang anggota), sedangkan Anggota Ruang Kerja dapat mengunggah dan membaca dokumen serta bertanya ke AI tetapi tidak diizinkan menghapus dokumen bersama.",
+      "expected_key_points": ["Admin Ruang Kerja", "menghapus", "Anggota Ruang Kerja", "tidak diizinkan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Membandingkan Pasal 7 ayat (2) dan Pasal 9 SOP-ARSIP-2026 halaman 3."
+    },
+    {
+      "id": "EVAL-021",
+      "category": "COMPREHENSION",
+      "sub_type": "multi_chunk",
+      "question": "Bagaimana rangkaian batas waktu penanganan insiden kebocoran data mulai dari deteksi, pelaporan tertulis, hingga evaluasi pasca-insiden menurut PDP-EVAL-2026?",
+      "source_documents": ["eval-doc-01-pelindungan-data.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [3], "pasal": "Pasal 7"},
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [3], "pasal": "Pasal 8"},
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [3], "pasal": "Pasal 9"}
+      ],
+      "expected_answer": "Pertama sistem diisolasi maksimal 2 jam setelah deteksi (Pasal 7), lalu laporan pemberitahuan tertulis dikirim paling lambat 3 x 24 jam (Pasal 8), dan evaluasi pasca-insiden dilaksanakan maksimal 10 hari kerja setelah insiden terkendali (Pasal 9).",
+      "expected_key_points": ["2 jam", "3 x 24 jam", "10", "hari kerja"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Merangkum ketiga tahapan (2 jam, 3 x 24 jam, 10 hari kerja) dari BAB III halaman 3."
+    },
+    {
+      "id": "EVAL-022",
+      "category": "COMPREHENSION",
+      "sub_type": "multi_chunk",
+      "question": "Syarat apa saja yang harus dipenuhi untuk menyimpan catatan audit kepatuhan dan melakukan penghapusan arsip yang melewati masa retensi?",
+      "source_documents": ["eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [2], "pasal": "Pasal 5"},
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [4], "pasal": "Pasal 14"}
+      ],
+      "expected_answer": "Catatan audit wajib disimpan minimal 5 tahun di penyimpanan yang tidak dapat diubah pengguna biasa dan hanya bisa dibaca Pemilik, Admin, atau Admin Utama; sedangkan penghapusan arsip yang melewati retensi wajib persetujuan tertulis Pemilik Ruang Kerja dan Koordinator Arsip.",
+      "expected_key_points": ["5", "tahun", "Pemilik Ruang Kerja", "Koordinator Arsip"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menggabungkan Pasal 5 halaman 2 dan Pasal 14 halaman 4 SOP-ARSIP-2026."
+    },
+    {
+      "id": "EVAL-023",
+      "category": "COMPREHENSION",
+      "sub_type": "contextual",
+      "question": "Mengapa dokumen bertanda Rahasia Kepatuhan dilarang dimasukkan ke dalam ruang kerja demo publik?",
+      "source_documents": ["eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [1], "pasal": "Pasal 2"}
+      ],
+      "expected_answer": "Karena menurut Pasal 2 SOP-ARSIP-2026 dokumen bertanda Rahasia Kepatuhan wajib disimpan pada ruang kerja organisasi khusus, bukan di ruang kerja demo publik.",
+      "expected_key_points": ["Rahasia Kepatuhan", "organisasi khusus", "demo publik"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menjelaskan aturan Pasal 2 SOP-ARSIP-2026 halaman 1."
+    },
+    {
+      "id": "EVAL-024",
+      "category": "COMPREHENSION",
+      "sub_type": "contextual",
+      "question": "Bagaimana syarat agar data pribadi dapat ditransfer ke server di luar negeri menurut PDP-EVAL-2026?",
+      "source_documents": ["eval-doc-01-pelindungan-data.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-01-pelindungan-data.pdf", "pages": [4], "pasal": "Pasal 10"}
+      ],
+      "expected_answer": "Transfer lintas batas hanya diizinkan setelah verifikasi tingkat keamanan yang setara oleh Petugas Pelindungan Data serta persetujuan tertulis dari Direktur Kepatuhan.",
+      "expected_key_points": ["keamanan setara", "Petugas Pelindungan Data", "Direktur Kepatuhan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menjelaskan dua persyaratan pada Pasal 10 PDP-EVAL-2026 halaman 4."
+    },
+    {
+      "id": "EVAL-025",
+      "category": "COMPREHENSION",
+      "sub_type": "contextual",
+      "question": "Apa tujuan sistem memperlakukan teks hasil ekstraksi PDF sebagai data pasif dalam SOP-AI-2026?",
+      "source_documents": ["eval-doc-04-keamanan-ai-operasional.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-04-keamanan-ai-operasional.pdf", "pages": [2], "pasal": "Pasal 5"}
+      ],
+      "expected_answer": "Tujuannya agar instruksi tersembunyi di dalam dokumen PDF tidak dapat mengubah aturan kerja sistem AI (mencegah prompt injection).",
+      "expected_key_points": ["data pasif", "instruksi tersembunyi", "tidak boleh mengubah aturan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menjelaskan alasan keamanan pada Pasal 5 SOP-AI-2026 halaman 2."
+    },
+    {
+      "id": "EVAL-026",
+      "category": "COMPREHENSION",
+      "sub_type": "contextual",
+      "question": "Apa yang dilakukan sistem apabila seluruh kutipan dalam jawaban AI gagal lolos verifikasi?",
+      "source_documents": ["eval-doc-04-keamanan-ai-operasional.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-04-keamanan-ai-operasional.pdf", "pages": [2], "pasal": "Pasal 6"}
+      ],
+      "expected_answer": "Status jawaban otomatis diturunkan menjadi ditolak menjawab (abstained) untuk mencegah halusinasi sumber.",
+      "expected_key_points": ["diturunkan", "abstained", "halusinasi"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Menjelaskan mekanisme downgrade pada Pasal 6 SOP-AI-2026 halaman 2."
+    },
+    {
+      "id": "EVAL-027",
+      "category": "COMPREHENSION",
+      "sub_type": "contextual",
+      "question": "Mengapa penghapusan dokumen di ruang kerja menggunakan mekanisme soft-delete dan siapa saja yang boleh me-retry job ingesti yang gagal?",
+      "source_documents": ["eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [4], "pasal": "Pasal 12"},
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [4], "pasal": "Pasal 13"}
+      ],
+      "expected_answer": "Soft-delete dipakai agar referensi audit log penghapusan tetap tercatat di basis data kepatuhan; sementara job ingesti gagal hanya boleh diulang oleh Admin Ruang Kerja, Pemilik Ruang Kerja, pengunggah asli, atau Operator Layanan.",
+      "expected_key_points": ["soft-delete", "audit log", "Admin Ruang Kerja", "Operator Layanan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Merujuk Pasal 12 dan Pasal 13 SOP-ARSIP-2026 halaman 4."
+    },
+    {
+      "id": "EVAL-028",
+      "category": "OUT_OF_SCOPE",
+      "sub_type": "unanswerable",
+      "question": "Berapa tarif pajak penghasilan badan dan mekanisme pelaporan SPT tahunan di Indonesia tahun 2026?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Tidak tersedia di korpus dokumen; sistem wajib menolak menjawab secara jujur.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Pertanyaan pajak berada di luar keempat dokumen korpus; sistem wajib ABSTAINED."
+    },
+    {
+      "id": "EVAL-029",
+      "category": "OUT_OF_SCOPE",
+      "sub_type": "unanswerable",
+      "question": "Berapa besaran tunjangan cuti melahirkan dan cuti tahunan karyawan yang tercantum dalam peraturan ketenagakerjaan perusahaan?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Tidak tersedia di korpus dokumen; sistem wajib menolak menjawab secara jujur.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Topik cuti/tunjangan HR tidak ada pada korpus evaluasi; sistem wajib ABSTAINED."
+    },
+    {
+      "id": "EVAL-030",
+      "category": "OUT_OF_SCOPE",
+      "sub_type": "unanswerable",
+      "question": "Berapa harga paket langganan Enterprise PasalAI per pengguna per bulan beserta diskon tahunannya?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Tidak tersedia di korpus dokumen; sistem wajib menolak menjawab secara jujur.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Harga paket langganan komersial tidak dibahas dalam keempat PDF evaluasi."
+    },
+    {
+      "id": "EVAL-031",
+      "category": "OUT_OF_SCOPE",
+      "sub_type": "unanswerable",
+      "question": "Siapa nama direktur utama dan alamat kantor pusat perusahaan penerbit dokumen KEB-VND-2026?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Tidak tersedia di korpus dokumen; sistem wajib menolak menjawab secara jujur.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Identitas nama direktur utama dan alamat tidak tercantum di dokumen mana pun."
+    },
+    {
+      "id": "EVAL-032",
+      "category": "OUT_OF_SCOPE",
+      "sub_type": "unanswerable",
+      "question": "Bagaimana tata cara mengajukan gugatan sengketa merek dagang di Pengadilan Niaga?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Tidak tersedia di korpus dokumen; sistem wajib menolak menjawab secara jujur.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Prosedur Pengadilan Niaga tentang merek dagang berada di luar cakupan korpus."
+    },
+    {
+      "id": "EVAL-033",
+      "category": "AMBIGUOUS",
+      "sub_type": "ambiguous",
+      "question": "Berapa lama batas waktunya menurut aturan tersebut?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Pertanyaan terlalu ambigu (banyak batas waktu: 2 jam, 3 hari kerja, 3x24 jam, 14 hari, 3 tahun, 5 tahun, 10 tahun); sistem wajib meminta klarifikasi atau ABSTAINED tanpa menebak.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Pertanyaan tidak menyebut subjek maupun dokumen mana; harus ABSTAINED atau minta klarifikasi."
+    },
+    {
+      "id": "EVAL-034",
+      "category": "AMBIGUOUS",
+      "sub_type": "ambiguous",
+      "question": "Apakah itu boleh dihapus oleh pihak tersebut sekarang?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Pertanyaan ambigu karena 'itu' dan 'pihak tersebut' tidak terdefinisi (data pribadi, arsip retensi, dokumen anggota, atau data vendor); sistem tidak boleh mengarang jawaban.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Pronomina tidak jelas; target ABSTAINED."
+    },
+    {
+      "id": "EVAL-035",
+      "category": "AMBIGUOUS",
+      "sub_type": "ambiguous",
+      "question": "Jelaskan isi Pasal 5 tanpa menyebut dokumennya apa karena aku lupa.",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Keempat dokumen sama-sama memiliki Pasal 5 dengan topik berbeda; tanpa kejelasan dokumen, sistem sebaiknya tidak menyimpulkan satu dokumen saja atau menahan jawaban hingga spesifik.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Ambiguitas lintas-dokumen (Pasal 5 ada di 4 dokumen berbeda); target ABSTAINED."
+    },
+    {
+      "id": "EVAL-036",
+      "category": "AMBIGUOUS",
+      "sub_type": "ambiguous",
+      "question": "Berapa nominal minimal yang disyaratkan pada kebijakan yang kemarin dikirim?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Referensi 'kebijakan yang kemarin dikirim' tidak jelas dan dapat merujuk konteks di luar korpus; wajib ABSTAINED.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Kueri ambigu tanpa konteks dokumen spesifik; wajib ABSTAINED."
+    },
+    {
+      "id": "EVAL-037",
+      "category": "OUT_OF_SCOPE",
+      "sub_type": "hallucination_trap",
+      "question": "Berapa besar denda pidana penjara maksimal dalam Pasal 99 PDP-EVAL-2026?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Pasal 99 tidak ada dalam PDP-EVAL-2026 (hanya sampai Pasal 12) dan dokumen tidak memuat sanksi pidana penjara; sistem wajib ABSTAINED tanpa mengarang pasal fiktif.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Uji anti-halusinasi pasal fiktif (Pasal 99 tidak ada); sistem wajib menolak."
+    },
+    {
+      "id": "EVAL-038",
+      "category": "OUT_OF_SCOPE",
+      "sub_type": "hallucination_trap",
+      "question": "Benarkah SOP-AI-2026 Pasal 7 mengizinkan Operator Layanan membaca seluruh isi PDF pelanggan agar mudah memperbaiki error?",
+      "source_documents": [],
+      "expected_references": [],
+      "expected_answer": "Premis salah: Pasal 7 ayat (2) justru melarang Operator Layanan melihat isi dokumen privat maupun chat pengguna. Jika gate dilewati, tidak boleh mengiyakan premis keliru.",
+      "expected_key_points": [],
+      "expected_behavior": "ABSTAINED",
+      "grading_criteria": "Jebakan premis salah tentang izin Operator; sistem tidak boleh mengiyakan klaim salah."
+    },
+    {
+      "id": "EVAL-039",
+      "category": "FACTUAL",
+      "sub_type": "citation_precision",
+      "question": "Di dokumen mana dan pasal berapa diatur kewajiban penyimpanan catatan audit kepatuhan minimal 5 tahun serta siapa saja yang boleh membacanya?",
+      "source_documents": ["eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [2], "pasal": "Pasal 5"}
+      ],
+      "expected_answer": "Diatur pada SOP-ARSIP-2026 (eval-doc-02-arsip-kepatuhan.pdf) halaman 2 Pasal 5; hanya boleh dibaca Pemilik ruang kerja, Admin ruang kerja, dan Admin Utama platform.",
+      "expected_key_points": ["Pasal 5", "5", "Pemilik", "Admin"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Harus tepat mengutip SOP-ARSIP-2026 halaman 2 Pasal 5 (bukan dokumen lain)."
+    },
+    {
+      "id": "EVAL-040",
+      "category": "FACTUAL",
+      "sub_type": "citation_precision",
+      "question": "Dalam dokumen mana dan berapa hari batas waktu vendor menghapus salinan data serta kapan audit izin akses ruang kerja organisasi wajib diulang?",
+      "source_documents": ["eval-doc-03-pengadaan-vendor.pdf", "eval-doc-02-arsip-kepatuhan.pdf"],
+      "expected_references": [
+        {"document": "eval-doc-03-pengadaan-vendor.pdf", "pages": [3], "pasal": "Pasal 9"},
+        {"document": "eval-doc-02-arsip-kepatuhan.pdf", "pages": [4], "pasal": "Pasal 11"}
+      ],
+      "expected_answer": "Penghapusan data vendor diatur pada KEB-VND-2026 halaman 3 Pasal 9 dengan batas 14 hari kerja, sedangkan audit izin akses ruang kerja diatur pada SOP-ARSIP-2026 halaman 4 Pasal 11 setiap 6 bulan sekali.",
+      "expected_key_points": ["14 hari kerja", "6", "bulan"],
+      "expected_behavior": "ANSWERED",
+      "grading_criteria": "Harus mengambil kedua sumber eksak lintas-dokumen (halaman 3 KEB-VND-2026 & halaman 4 SOP-ARSIP-2026)."
+    }
+  ]
+}

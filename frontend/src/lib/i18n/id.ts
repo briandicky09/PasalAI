@@ -187,7 +187,41 @@ export function formatAuditAction(action: string): string {
     WORKSPACE_UPDATED: "Mengubah info ruang kerja",
     WORKSPACE_DELETED: "Menghapus ruang kerja",
     AI_QUERY_ANSWERED: "Menjawab pertanyaan dokumen",
+    AI_QUERY_COMPLETED: "Menyelesaikan jawaban AI",
     AI_QUERY_ABSTAINED: "Pertanyaan di luar isi dokumen",
+    OPS_INGESTION_JOB_RETRIED: "Mengulang antrean pemrosesan gagal",
+    ADMIN_USER_STATUS_UPDATED: "Mengubah status aktif pengguna",
+    ADMIN_WORKSPACE_UPDATED: "Mengubah detail ruang kerja",
   };
   return map[key] ?? action.replaceAll("_", " ").toLowerCase();
+}
+
+export function formatRetrievalMode(mode: string): string {
+  switch (mode.toUpperCase()) {
+    case "VECTOR_ONLY":
+      return "Pencarian Makna Saja (Vector)";
+    case "HYBRID_RRF":
+      return "Gabungan Kata Kunci & Makna (RRF)";
+    case "HYBRID_RRF_RERANK":
+      return "Gabungan + Penyaringan Ulang (Rerank)";
+    default:
+      return mode;
+  }
+}
+
+export function formatEvalCategory(category: string): string {
+  switch (category.toUpperCase()) {
+    case "FACTUAL":
+      return "Faktual";
+    case "COMPREHENSION":
+      return "Pemahaman Konteks";
+    case "COMPARISON":
+      return "Perbandingan Lintas Bagian";
+    case "OUT_OF_SCOPE":
+      return "Di Luar Isi Dokumen";
+    case "AMBIGUOUS":
+      return "Pertanyaan Ambigu";
+    default:
+      return category;
+  }
 }

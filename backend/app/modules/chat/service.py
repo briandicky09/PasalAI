@@ -13,6 +13,7 @@ from app.ai.llm import BaseLLMProvider, LLMMessage
 from app.ai.prompts import build_grounded_qa_messages
 from app.ai.reranker import BaseRerankerProvider
 from app.ai.retrieval import HybridRetriever, RetrievalPipelineResult
+from app.ai.telemetry import normalize_token_usage
 from app.ai.verifier import CitationVerifier, VerificationOutput
 from app.core.config import Settings
 from app.core.exceptions import AppError, NotFoundError
@@ -259,21 +260,25 @@ class ChatService:
         message_id: UUID,
         query: str,
         retrieval: RetrievalPipelineResult,
+        extra_timings_ms: dict[str, float] | None = None,
     ) -> None:
+        merged_timings = dict(retrieval.timings_ms)
+        if extra_timings_ms:
+            merged_timings.update(extra_timings_ms)
         self.db.add(
             RetrievalTrace(
                 workspace_id=self.workspace_id,
                 message_id=message_id,
                 original_query=query,
                 rewritten_query=None,
-                retrieval_mode="HYBRID_RRF_RERANK",
+                retrieval_mode=retrieval.retrieval_mode,
                 vector_candidates=retrieval.vector_trace,
                 fts_candidates=retrieval.fts_trace,
                 rrf_candidates=retrieval.rrf_trace,
                 reranked_candidates=retrieval.rerank_trace,
                 evidence_gate_passed=retrieval.evidence_gate_passed,
                 top_rerank_score=retrieval.top_rerank_score,
-                timings_ms=retrieval.timings_ms,
+                timings_ms=merged_timings,
             )
         )
 
@@ -327,6 +332,12 @@ class ChatService:
                 latency_ms = int((time.perf_counter() - t_start) * 1000)
                 assistant_msg_id = ""
                 if persist_session is not None:
+                    normalized_usage = normalize_token_usage(
+                        None,
+                        provider=self.settings.llm_provider,
+                        model=self.llm_provider.model_name,
+                        settings=self.settings,
+                    )
                     assistant_msg = ChatMessage(
                         workspace_id=self.workspace_id,
                         session_id=persist_session.id,
@@ -335,6 +346,7 @@ class ChatService:
                         answer_status="ABSTAINED",
                         abstention_reason=abstention_msg,
                         model_name=self.llm_provider.model_name,
+                        token_usage=normalized_usage,
                         latency_ms=latency_ms,
                     )
                     self.db.add(assistant_msg)
@@ -343,6 +355,11 @@ class ChatService:
                         message_id=assistant_msg.id,
                         query=question,
                         retrieval=retrieval,
+                        extra_timings_ms={
+                            "generation_ms": 0.0,
+                            "verification_ms": 0.0,
+                            "total_ms": float(latency_ms),
+                        },
                     )
                     persist_session.updated_at = utc_now()
                     record_audit_log(
@@ -391,6 +408,7 @@ class ChatService:
             token_usage: dict[str, int] = {}
             guard_tail_len = len(_CITATIONS_TAG)
 
+            t_gen = time.perf_counter()
             async for ev in self.llm_provider.stream_chat(qa_messages, temperature=0.0):
                 if await request.is_disconnected():
                     if persist_session is not None:
@@ -420,6 +438,8 @@ class ChatService:
                     if emit_now:
                         yield format_sse_event("token", {"delta": emit_now})
 
+            generation_ms = round((time.perf_counter() - t_gen) * 1000, 2)
+
             if not in_citations_block and pending_buf:
                 yield format_sse_event("token", {"delta": pending_buf})
 
@@ -427,16 +447,24 @@ class ChatService:
 
             # 3-Layer Citation Verification
             yield format_sse_event("stage", {"stage": "verifying"})
+            t_ver = time.perf_counter()
             verification: VerificationOutput = await self.verifier.verify(
                 raw_llm_output=raw_full_output,
                 retrieved_chunks=retrieval.chunks,
             )
+            verification_ms = round((time.perf_counter() - t_ver) * 1000, 2)
 
             latency_ms = int((time.perf_counter() - t_start) * 1000)
             assistant_msg_id = ""
             persisted_citations: list[dict[str, Any]] = []
 
             if persist_session is not None:
+                normalized_usage = normalize_token_usage(
+                    token_usage,
+                    provider=self.settings.llm_provider,
+                    model=self.llm_provider.model_name,
+                    settings=self.settings,
+                )
                 assistant_msg = ChatMessage(
                     workspace_id=self.workspace_id,
                     session_id=persist_session.id,
@@ -445,7 +473,7 @@ class ChatService:
                     answer_status=verification.answer_status,
                     abstention_reason=verification.abstention_reason,
                     model_name=self.llm_provider.model_name,
-                    token_usage=token_usage,
+                    token_usage=normalized_usage,
                     latency_ms=latency_ms,
                 )
                 self.db.add(assistant_msg)
@@ -486,6 +514,11 @@ class ChatService:
                     message_id=assistant_msg.id,
                     query=question,
                     retrieval=retrieval,
+                    extra_timings_ms={
+                        "generation_ms": generation_ms,
+                        "verification_ms": verification_ms,
+                        "total_ms": float(latency_ms),
+                    },
                 )
                 persist_session.updated_at = utc_now()
                 record_audit_log(

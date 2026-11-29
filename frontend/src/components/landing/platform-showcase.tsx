@@ -373,7 +373,7 @@ export function PlatformShowcase(): React.JSX.Element {
                   backgroundPosition: "center",
                 }}
               >
-                <div className="flex min-h-[380px] overflow-hidden rounded-[10px] border border-white/25 bg-white text-brand-ink shadow-panel">
+                <div className="flex min-h-[380px] overflow-hidden rounded-[10px] bg-white text-brand-ink shadow-[0_24px_60px_-15px_rgba(7,15,30,0.5)]">
                   <div
                     aria-hidden="true"
                     className="hidden w-12 shrink-0 flex-col items-center justify-between bg-[#0B1426] py-5 sm:flex"
@@ -491,7 +491,7 @@ export function PlatformShowcase(): React.JSX.Element {
                     backgroundPosition: "center",
                   }}
                 >
-                  <div className="rounded-[8px] border border-white/20 bg-white p-4">
+                  <div className="rounded-[8px] bg-white p-4 shadow-[0_16px_40px_-12px_rgba(7,15,30,0.45)]">
                     <div className="flex items-center justify-between gap-2 border-b border-brand-border pb-2.5 text-xs font-semibold">
                       <span className="truncate text-brand-navy">
                         {feat.panelHeader}

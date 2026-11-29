@@ -74,6 +74,16 @@ class Settings(BaseSettings):
     llm_model: str = "gpt-4o-mini"
     llm_base_url: str = "https://api.openai.com/v1"
     llm_api_key: str | None = None
+    llm_input_cost_per_1m_usd: float | None = Field(
+        default=None,
+        ge=0.0,
+        alias="LLM_INPUT_COST_PER_1M_USD",
+    )
+    llm_output_cost_per_1m_usd: float | None = Field(
+        default=None,
+        ge=0.0,
+        alias="LLM_OUTPUT_COST_PER_1M_USD",
+    )
 
     ai_request_timeout_seconds: float = Field(default=30.0, ge=5.0, le=180.0)
     ai_max_retries: int = Field(default=2, ge=0, le=5)

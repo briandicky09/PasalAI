@@ -87,7 +87,7 @@ export function EditorialHighlight(): React.JSX.Element {
                 backgroundPosition: "center",
               }}
             >
-              <div className="overflow-hidden rounded-[8px] border border-white/25 bg-white p-6 shadow-panel sm:p-8">
+              <div className="overflow-hidden rounded-[8px] bg-white p-6 shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)] sm:p-8">
                 <motion.div
                   key={`${activeSlide.id}-card`}
                   variants={fadeIn}

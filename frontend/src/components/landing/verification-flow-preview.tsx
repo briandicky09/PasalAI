@@ -38,7 +38,7 @@ export function VerificationFlowPreview(): React.JSX.Element {
         backgroundPosition: "center",
       }}
     >
-      <div className="flex min-w-0 overflow-hidden rounded-[10px] border border-white/25 bg-[#F8FAFC] shadow-[0_24px_60px_-15px_rgba(7,15,30,0.45)]">
+      <div className="flex min-w-0 overflow-hidden rounded-[10px] bg-[#F8FAFC] shadow-[0_24px_60px_-15px_rgba(7,15,30,0.5)]">
         {/* Calm, Minimal Dark Left Sidebar */}
         <aside
           aria-label="Sidebar ringkasan ruang kerja PasalAI"

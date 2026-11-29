@@ -43,6 +43,7 @@ class RetrievalPipelineResult:
     abstention_reason: str | None
     top_rerank_score: float | None
     reranker_fallback_used: bool
+    retrieval_mode: str = "HYBRID_RRF_RERANK"
     vector_trace: list[dict[str, Any]] = field(default_factory=list)
     fts_trace: list[dict[str, Any]] = field(default_factory=list)
     rrf_trace: list[dict[str, Any]] = field(default_factory=list)
@@ -296,7 +297,11 @@ class HybridRetriever:
         query_text: str,
         scoped_document_ids: list[UUID] | None = None,
         top_k_override: int | None = None,
+        retrieval_mode: str = "HYBRID_RRF_RERANK",
     ) -> RetrievalPipelineResult:
+        if retrieval_mode not in {"VECTOR_ONLY", "HYBRID_RRF", "HYBRID_RRF_RERANK"}:
+            raise ValueError(f"Mode retrieval tidak valid: {retrieval_mode}")
+
         timings: dict[str, float] = {}
 
         t0 = time.perf_counter()
@@ -308,20 +313,29 @@ class HybridRetriever:
         dialect_name = bind.dialect.name if bind is not None else "postgresql"
 
         if dialect_name == "postgresql":
-            vector_hits, fts_hits = await asyncio.gather(
-                self._vector_search_postgres(
+            if retrieval_mode == "VECTOR_ONLY":
+                vector_hits = await self._vector_search_postgres(
                     workspace_id=workspace_id,
                     query_vector=query_vector,
                     scoped_document_ids=scoped_document_ids,
                     limit=self.settings.rag_vector_top_k,
-                ),
-                self._fts_search_postgres(
-                    workspace_id=workspace_id,
-                    query_text=query_text,
-                    scoped_document_ids=scoped_document_ids,
-                    limit=self.settings.rag_fts_top_k,
-                ),
-            )
+                )
+                fts_hits: list[RetrievedChunk] = []
+            else:
+                vector_hits, fts_hits = await asyncio.gather(
+                    self._vector_search_postgres(
+                        workspace_id=workspace_id,
+                        query_vector=query_vector,
+                        scoped_document_ids=scoped_document_ids,
+                        limit=self.settings.rag_vector_top_k,
+                    ),
+                    self._fts_search_postgres(
+                        workspace_id=workspace_id,
+                        query_text=query_text,
+                        scoped_document_ids=scoped_document_ids,
+                        limit=self.settings.rag_fts_top_k,
+                    ),
+                )
         else:
             vector_hits, fts_hits = await self._search_sqlite_fallback(
                 workspace_id=workspace_id,
@@ -331,15 +345,11 @@ class HybridRetriever:
                 vector_limit=self.settings.rag_vector_top_k,
                 fts_limit=self.settings.rag_fts_top_k,
             )
+            if retrieval_mode == "VECTOR_ONLY":
+                fts_hits = []
 
         timings["hybrid_search_ms"] = round((time.perf_counter() - t1) * 1000, 2)
-
-        rrf_candidates = reciprocal_rank_fusion(
-            vector_hits,
-            fts_hits,
-            k=self.settings.rag_rrf_k,
-            top_k=self.settings.rag_rrf_top_k,
-        )
+        timings["retrieval_ms"] = round(timings["embed_query_ms"] + timings["hybrid_search_ms"], 2)
 
         vector_trace = [
             {"chunk_id": str(c.chunk_id), "rank": idx + 1, "score": c.vector_score}
@@ -349,12 +359,51 @@ class HybridRetriever:
             {"chunk_id": str(c.chunk_id), "rank": idx + 1, "score": c.fts_score}
             for idx, c in enumerate(fts_hits[:10])
         ]
+
+        top_n = top_k_override or self.settings.rag_rerank_top_k
+
+        if retrieval_mode == "VECTOR_ONLY":
+            timings["rerank_ms"] = 0.0
+            for idx, c in enumerate(vector_hits, start=1):
+                c.vector_rank = idx
+            selected_vec = vector_hits[:top_n]
+            top_vec = max((c.vector_score or 0.0) for c in selected_vec) if selected_vec else 0.0
+            gate_passed = bool(selected_vec and top_vec >= 0.25)
+            abstention_reason = (
+                None
+                if gate_passed
+                else (
+                    "Dokumen di workspace ini belum memiliki kecocokan makna yang memadai "
+                    "untuk menjawab pertanyaan Anda."
+                )
+            )
+            return RetrievalPipelineResult(
+                chunks=selected_vec,
+                evidence_gate_passed=gate_passed,
+                abstention_reason=abstention_reason,
+                top_rerank_score=None,
+                reranker_fallback_used=False,
+                retrieval_mode=retrieval_mode,
+                vector_trace=vector_trace,
+                fts_trace=[],
+                rrf_trace=[],
+                rerank_trace=[],
+                timings_ms=timings,
+            )
+
+        rrf_candidates = reciprocal_rank_fusion(
+            vector_hits,
+            fts_hits,
+            k=self.settings.rag_rrf_k,
+            top_k=self.settings.rag_rrf_top_k,
+        )
         rrf_trace = [
             {"chunk_id": str(c.chunk_id), "rank": idx + 1, "rrf_score": round(c.rrf_score, 6)}
             for idx, c in enumerate(rrf_candidates[:10])
         ]
 
         if not rrf_candidates:
+            timings["rerank_ms"] = 0.0
             return RetrievalPipelineResult(
                 chunks=[],
                 evidence_gate_passed=False,
@@ -364,6 +413,35 @@ class HybridRetriever:
                 ),
                 top_rerank_score=None,
                 reranker_fallback_used=False,
+                retrieval_mode=retrieval_mode,
+                vector_trace=vector_trace,
+                fts_trace=fts_trace,
+                rrf_trace=rrf_trace,
+                rerank_trace=[],
+                timings_ms=timings,
+            )
+
+        if retrieval_mode == "HYBRID_RRF":
+            timings["rerank_ms"] = 0.0
+            selected_rrf = rrf_candidates[:top_n]
+            has_fts = any((c.fts_score or 0.0) > 0.0 for c in selected_rrf)
+            top_vec = max((c.vector_score or 0.0) for c in selected_rrf)
+            gate_passed = bool(has_fts or top_vec >= 0.25)
+            abstention_reason = (
+                None
+                if gate_passed
+                else (
+                    "Dokumen di workspace ini tidak memiliki kecocokan kata kunci maupun makna "
+                    "yang memadai untuk pertanyaan Anda."
+                )
+            )
+            return RetrievalPipelineResult(
+                chunks=selected_rrf,
+                evidence_gate_passed=gate_passed,
+                abstention_reason=abstention_reason,
+                top_rerank_score=None,
+                reranker_fallback_used=False,
+                retrieval_mode=retrieval_mode,
                 vector_trace=vector_trace,
                 fts_trace=fts_trace,
                 rrf_trace=rrf_trace,
@@ -372,7 +450,6 @@ class HybridRetriever:
             )
 
         t2 = time.perf_counter()
-        top_n = top_k_override or self.settings.rag_rerank_top_k
         rerank_res = await self.reranker_provider.rerank(
             query_text,
             [RerankCandidate(chunk_id=str(c.chunk_id), content=c.content) for c in rrf_candidates],
@@ -399,7 +476,7 @@ class HybridRetriever:
 
         # Evidence Sufficiency Gate
         gate_passed = False
-        abstention_reason: str | None = None
+        abstention_reason = None
         if not reranked_chunks:
             abstention_reason = "Tidak ada konteks dokumen yang lolos tahap penyaringan."
         elif not rerank_res.fallback_used and top_rerank_score is not None:
@@ -439,6 +516,7 @@ class HybridRetriever:
             abstention_reason=abstention_reason,
             top_rerank_score=top_rerank_score,
             reranker_fallback_used=rerank_res.fallback_used,
+            retrieval_mode=retrieval_mode,
             vector_trace=vector_trace,
             fts_trace=fts_trace,
             rrf_trace=rrf_trace,
