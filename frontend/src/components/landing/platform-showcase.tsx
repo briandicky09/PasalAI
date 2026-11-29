@@ -400,27 +400,7 @@ export function PlatformShowcase(): React.JSX.Element {
                     </div>
                   </div>
 
-                  <div className="relative px-5 py-5">
-                    {/* Floating collaborative cursor top-right */}
-                    <div
-                      aria-hidden="true"
-                      className="animate-float-slow pointer-events-none absolute right-7 top-1 z-10 flex items-center gap-1"
-                    >
-                      <svg
-                        viewBox="0 0 14 14"
-                        className="h-3.5 w-3.5 -rotate-12 text-brand-navy drop-shadow-sm"
-                        fill="currentColor"
-                      >
-                        <path d="M2 1.5L12 6.5L7.5 8L6 12.5L2 1.5Z" />
-                      </svg>
-                      <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-white/20 bg-brand-navy px-2 py-1 text-[10px] font-semibold text-white shadow-md">
-                        <span className="rounded-[3px] bg-white/15 px-1 py-0.5 text-[8px]">
-                          TK
-                        </span>
-                        Tim Kepatuhan
-                      </span>
-                    </div>
-
+                  <div className="px-5 py-5">
                     <div className="space-y-3 rounded-xl border border-brand-border bg-white p-4 shadow-sm">
                       <div className="inline-flex items-center gap-2 rounded-[6px] border border-brand-border bg-[#F8F9FB] px-2.5 py-1.5 text-[11px]">
                         <Paperclip
@@ -459,28 +439,6 @@ export function PlatformShowcase(): React.JSX.Element {
                       <p className="border-t border-brand-border pt-2.5 text-[11px] text-brand-muted">
                         {activeFeature.panelFootnote}
                       </p>
-                    </div>
-
-                    {/* Floating collaborative cursor bottom-right */}
-                    <div
-                      aria-hidden="true"
-                      className="animate-float-slow-delayed pointer-events-none absolute bottom-1 right-12 z-10 flex items-center gap-1"
-                    >
-                      <svg
-                        viewBox="0 0 14 14"
-                        className="h-3.5 w-3.5 -rotate-45 text-brand-ink drop-shadow-sm"
-                        fill="#E9EEF4"
-                        stroke="#172033"
-                        strokeWidth="1.25"
-                      >
-                        <path d="M2 1.5L12 6.5L7.5 8L6 12.5L2 1.5Z" />
-                      </svg>
-                      <span className="inline-flex items-center gap-1.5 rounded-[5px] border border-brand-border bg-[#E9EEF4] px-2 py-1 text-[10px] font-semibold text-brand-ink shadow-md">
-                        <span className="rounded-[3px] bg-brand-navy px-1 py-0.5 text-[8px] text-white">
-                          AD
-                        </span>
-                        Admin Divisi
-                      </span>
                     </div>
                   </div>
 
