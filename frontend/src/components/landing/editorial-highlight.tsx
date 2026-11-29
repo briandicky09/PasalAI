@@ -99,8 +99,8 @@ export function EditorialHighlight(): React.JSX.Element {
                   )}
                 </div>
 
-                <div className="mt-6 rounded-[6px] border border-brand-border bg-brand-surface/75 p-6">
-                  <p className="text-xs font-semibold text-brand-navy">
+                <div className="mt-6 rounded-[8px] border border-brand-border bg-[#F8FAFC] p-6">
+                  <p className="text-sm font-semibold text-brand-navy">
                     {activeSlide.cardTitle}
                   </p>
                   <p className="mt-1 text-xs text-brand-muted">

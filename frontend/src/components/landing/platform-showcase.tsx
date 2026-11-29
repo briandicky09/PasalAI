@@ -8,11 +8,12 @@ import {
   FileText,
   FolderOpen,
   Layers,
-  Paperclip,
+  MessageSquareText,
   ShieldAlert,
 } from "lucide-react";
 
-import { CommandCenterPreview } from "@/components/landing/command-center-preview";
+import { PasalAiMark } from "@/components/brand/pasalai-logo";
+import { VerificationFlowPreview } from "@/components/landing/verification-flow-preview";
 import { SectionReveal } from "@/components/ui/section-reveal";
 import { cn } from "@/lib/utils/cn";
 
@@ -201,7 +202,8 @@ export function PlatformShowcase(): React.JSX.Element {
   }, [paused]);
 
   const activeFeature =
-    INNOVATION_FEATURES.find((f) => f.id === activeId) ?? INNOVATION_FEATURES[0];
+    INNOVATION_FEATURES.find((f) => f.id === activeId) ??
+    INNOVATION_FEATURES[0];
 
   return (
     <>
@@ -233,7 +235,7 @@ export function PlatformShowcase(): React.JSX.Element {
           </SectionReveal>
 
           <SectionReveal delay={0.06} className="mt-12">
-            <CommandCenterPreview />
+            <VerificationFlowPreview />
 
             <div className="mt-8 grid divide-y divide-brand-border border-y border-brand-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
               {[
@@ -354,7 +356,7 @@ export function PlatformShowcase(): React.JSX.Element {
 
             <div className="lg:col-span-7">
               <div
-                className="overflow-hidden rounded-[12px] pl-7 pt-7 sm:pl-10 sm:pt-10"
+                className="overflow-hidden rounded-[12px] p-5 sm:p-8"
                 style={{
                   backgroundColor: "#161B22",
                   backgroundImage:
@@ -363,114 +365,82 @@ export function PlatformShowcase(): React.JSX.Element {
                   backgroundPosition: "center",
                 }}
               >
-                <div className="flex min-h-[470px] flex-col justify-between overflow-hidden rounded-tl-[10px] border-l border-t border-white/25 bg-white text-brand-ink shadow-2xl">
-                  <div className="border-b border-brand-border bg-gradient-to-b from-[#EDF2F7] to-[#F7F9FC] px-5 pb-3.5 pt-5">
-                    <p className="text-[10px] font-medium text-brand-muted">
-                      Ruang Kerja · Tim Kepatuhan
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] bg-brand-navy font-serif text-sm font-semibold text-white">
-                          P
-                        </span>
-                        <span className="truncate font-serif text-xl tracking-tight text-brand-ink sm:text-2xl">
-                          {activeFeature.panelHeader}
-                        </span>
-                      </div>
-                      <span className="shrink-0 rounded-[4px] border border-brand-border bg-white px-2.5 py-0.5 text-[11px] font-medium text-brand-ink">
-                        {activeFeature.panelBadge}
-                      </span>
-                    </div>
-
-                    <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[11px] font-medium">
-                      {["Beranda", "Dokumen", "Asisten AI", "Kutipan", "Riwayat"].map(
-                        (tab, idx) => (
+                <div className="flex min-h-[380px] overflow-hidden rounded-[10px] border border-white/25 bg-white text-brand-ink shadow-panel">
+                  <div
+                    aria-hidden="true"
+                    className="hidden w-12 shrink-0 flex-col items-center justify-between bg-[#0B1426] py-5 sm:flex"
+                  >
+                    <div className="flex flex-col items-center gap-4">
+                      <PasalAiMark variant="dark" size={22} />
+                      <div className="flex flex-col items-center gap-2">
+                        {[
+                          { Icon: MessageSquareText, match: activeFeature.id === "assistant" || activeFeature.id === "hybrid" },
+                          { Icon: FolderOpen, match: activeFeature.id === "vault" || activeFeature.id === "viewer" },
+                          { Icon: Layers, match: activeFeature.id === "abstention" || activeFeature.id === "isolation" },
+                        ].map(({ Icon, match }, idx) => (
                           <span
-                            key={tab}
-                            className={
-                              idx === 0
-                                ? "rounded-[5px] border border-brand-border bg-white px-3 py-1 font-semibold text-brand-ink shadow-sm"
-                                : "px-2 py-1 text-brand-muted"
-                            }
+                            key={idx}
+                            className={`flex h-7 w-7 items-center justify-center rounded-[5px] ${
+                              match ? "bg-white/15 text-white" : "text-slate-400"
+                            }`}
                           >
-                            {tab}
+                            <Icon className="h-3.5 w-3.5" />
                           </span>
-                        )
-                      )}
+                        ))}
+                      </div>
                     </div>
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2F5D46]" />
                   </div>
 
-                  <div className="px-5 py-5">
-                    <div className="space-y-3 rounded-xl border border-brand-border bg-white p-4 shadow-sm">
-                      <div className="inline-flex items-center gap-2 rounded-[6px] border border-brand-border bg-[#F8F9FB] px-2.5 py-1.5 text-[11px]">
-                        <Paperclip
-                          className="h-3.5 w-3.5 text-brand-muted"
-                          aria-hidden="true"
-                        />
-                        <span className="font-semibold text-brand-ink">
-                          98 halaman
-                        </span>
-                        <span className="text-brand-muted">
-                          · 4 dokumen PDF · 13 kutipan
+                  <div className="flex min-w-0 flex-1 flex-col justify-between p-6 sm:p-7">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border pb-4">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <PasalAiMark
+                            variant="dark"
+                            container="rounded"
+                            size={28}
+                          />
+                          <span className="truncate font-serif text-xl tracking-tight text-brand-ink sm:text-2xl">
+                            {activeFeature.panelHeader}
+                          </span>
+                        </div>
+                        <span className="shrink-0 rounded-[4px] border border-brand-border bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium text-brand-ink">
+                          {activeFeature.panelBadge}
                         </span>
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="mt-6 space-y-3">
                         {activeFeature.panelRows.map((row) => (
                           <div
                             key={row.label}
                             className={cn(
-                              "flex items-center justify-between gap-4 rounded-[5px] border px-3.5 py-2.5 text-xs",
+                              "flex items-center justify-between gap-4 rounded-[8px] border px-4 py-3.5 text-sm",
                               row.highlight
-                                ? "border-brand-navy/35 bg-brand-surface"
+                                ? "border-brand-navy/30 bg-[#F8FAFC]"
                                 : "border-brand-border bg-white"
                             )}
                           >
                             <span className="font-medium text-brand-ink">
                               {row.label}
                             </span>
-                            <span className="shrink-0 font-semibold text-brand-navy">
+                            <span className="shrink-0 text-xs font-semibold text-brand-navy sm:text-sm">
                               {row.value}
                             </span>
                           </div>
                         ))}
                       </div>
-
-                      <p className="border-t border-brand-border pt-2.5 text-[11px] text-brand-muted">
-                        {activeFeature.panelFootnote}
-                      </p>
                     </div>
-                  </div>
 
-                  <div className="px-5 pb-5">
-                    <p className="text-xs font-semibold text-brand-ink">
-                      Dokumen Tersimpan
-                    </p>
-                    <p className="text-[10px] text-brand-muted">
-                      File dan kutipan bersama di ruang kerja ini
-                    </p>
-                    <div className="mt-2.5 grid grid-cols-3 gap-2.5">
-                      {[
-                        { title: "Aturan Arsip & Tata Kelola", meta: "84 hal. · 12" },
-                        { title: "Buku Panduan SOP", meta: "32 hal. · 8" },
-                        { title: "Panduan Hak Akses", meta: "18 hal. · 5" },
-                      ].map((vault) => (
-                        <div
-                          key={vault.title}
-                          className="rounded-lg border border-brand-border/80 bg-[#F5F7FA] p-3"
-                        >
-                          <FolderOpen
-                            className="h-3.5 w-3.5 text-brand-muted"
-                            aria-hidden="true"
-                          />
-                          <p className="mt-2 truncate text-[11px] font-semibold text-brand-ink">
-                            {vault.title}
-                          </p>
-                          <p className="mt-0.5 text-[10px] text-brand-muted">
-                            {vault.meta}
-                          </p>
-                        </div>
-                      ))}
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-brand-border pt-4 text-xs text-brand-muted">
+                      <span>{activeFeature.panelFootnote}</span>
+                      <Link
+                        href={activeFeature.href}
+                        className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand-navy hover:underline"
+                      >
+                        Lihat Fitur
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -498,7 +468,7 @@ export function PlatformShowcase(): React.JSX.Element {
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <div
-                  className="mt-4 overflow-hidden rounded-[10px] p-3.5"
+                  className="mt-4 overflow-hidden rounded-[10px] p-4"
                   style={{
                     backgroundColor: "#161B22",
                     backgroundImage:
@@ -507,8 +477,8 @@ export function PlatformShowcase(): React.JSX.Element {
                     backgroundPosition: "center",
                   }}
                 >
-                  <div className="rounded-[6px] border border-white/20 bg-white p-4">
-                    <div className="flex items-center justify-between gap-2 border-b border-brand-border pb-2 text-xs font-semibold">
+                  <div className="rounded-[8px] border border-white/20 bg-white p-4">
+                    <div className="flex items-center justify-between gap-2 border-b border-brand-border pb-2.5 text-xs font-semibold">
                       <span className="truncate text-brand-navy">
                         {feat.panelHeader}
                       </span>
@@ -520,7 +490,7 @@ export function PlatformShowcase(): React.JSX.Element {
                       {feat.panelRows.map((row) => (
                         <div
                           key={row.label}
-                          className="flex items-center justify-between gap-2 text-[11px]"
+                          className="flex items-center justify-between gap-2 text-xs"
                         >
                           <span className="min-w-0 text-brand-ink">
                             {row.label}

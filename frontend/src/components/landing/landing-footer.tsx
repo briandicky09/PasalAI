@@ -87,7 +87,7 @@ export function LandingFooter(): React.JSX.Element {
         <div className="grid gap-10 py-14 lg:grid-cols-12 lg:py-16">
           <div className="flex flex-col justify-between gap-8 lg:col-span-3">
             <div>
-              <PasalAiLogo variant="dark" showWordmark={false} size="lg" />
+              <PasalAiLogo variant="dark" size="lg" />
               <p className="mt-4 max-w-[220px] text-xs leading-relaxed text-slate-400">
                 Pahami Setiap Dokumen. Cek Setiap Jawaban.
               </p>

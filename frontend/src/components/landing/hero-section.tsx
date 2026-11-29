@@ -4,16 +4,15 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Bell,
   BookOpenCheck,
   FileText,
   FolderOpen,
+  LayoutDashboard,
   Layers,
   MessageSquareText,
-  Plus,
-  Search,
 } from "lucide-react";
 
+import { PasalAiLogo } from "@/components/brand/pasalai-logo";
 import { Badge } from "@/components/ui/badge";
 import { SectionReveal } from "@/components/ui/section-reveal";
 import { cn } from "@/lib/utils/cn";
@@ -21,7 +20,6 @@ import { cn } from "@/lib/utils/cn";
 interface HeroSampleScenario {
   id: string;
   label: string;
-  sidebarLabel: string;
   question: string;
   status: "DIDUKUNG" | "TIDAK_CUKUP";
   answerParagraphs: string[];
@@ -38,7 +36,6 @@ const HERO_SCENARIOS: HeroSampleScenario[] = [
   {
     id: "retensi",
     label: "Lama Simpan Arsip",
-    sidebarLabel: "Lama Simpan Arsip",
     question:
       "Berapa lama perusahaan wajib menyimpan arsip catatan akses dokumen?",
     status: "DIDUKUNG",
@@ -58,7 +55,6 @@ const HERO_SCENARIOS: HeroSampleScenario[] = [
   {
     id: "hapus",
     label: "Hak Hapus Dokumen",
-    sidebarLabel: "Hak Hapus Dokumen",
     question: "Siapa saja yang boleh menghapus dokumen di ruang kerja tim?",
     status: "DIDUKUNG",
     answerParagraphs: [
@@ -77,7 +73,6 @@ const HERO_SCENARIOS: HeroSampleScenario[] = [
   {
     id: "luar-dokumen",
     label: "Pertanyaan di Luar Dokumen",
-    sidebarLabel: "Di Luar Isi Dokumen",
     question:
       "Berapa perkiraan tarif pajak ekspor tahun depan menurut dokumen ini?",
     status: "TIDAK_CUKUP",
@@ -153,7 +148,7 @@ export function HeroSection(): React.JSX.Element {
 
         <SectionReveal delay={0.05} className="mt-10 sm:mt-12">
           <div
-            className="overflow-hidden rounded-[12px] p-4 sm:p-8 lg:p-12"
+            className="overflow-hidden rounded-[12px] p-4 sm:p-8 lg:p-10"
             style={{
               backgroundColor: "#0F1E38",
               backgroundImage:
@@ -162,77 +157,55 @@ export function HeroSection(): React.JSX.Element {
               backgroundPosition: "center",
             }}
           >
-            <div className="flex min-w-0 overflow-hidden rounded-[10px] border border-white/25 bg-white shadow-[0_24px_60px_-15px_rgba(7,15,30,0.45)]">
+            <div className="flex min-w-0 overflow-hidden rounded-[10px] border border-white/25 bg-[#F8FAFC] shadow-[0_24px_60px_-15px_rgba(7,15,30,0.45)]">
+              {/* Calm, Minimal Dark Left Sidebar */}
               <aside
-                aria-label="Navigasi pratinjau ruang kerja PasalAI"
-                className="hidden shrink-0 flex-col justify-between bg-[#0B1426] p-4 text-slate-300 md:flex md:w-[216px]"
+                aria-label="Menu pratinjau ruang kerja PasalAI"
+                className="hidden shrink-0 flex-col justify-between bg-[#0B1426] p-4 text-slate-300 lg:flex lg:w-[200px]"
               >
                 <div>
-                  <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                    <span className="font-serif text-lg tracking-tight text-white">
-                      PasalAI
-                    </span>
-                    <div className="flex items-center gap-2 text-slate-400">
-                      <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                      <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                    </div>
+                  <div className="border-b border-white/10 pb-3.5">
+                    <PasalAiLogo variant="dark" size="xs" />
                   </div>
 
-                  <nav className="mt-3.5 space-y-0.5 text-[11px]">
-                    <div className="flex items-center gap-2 rounded-[5px] px-2.5 py-1.5 text-slate-300">
-                      <Plus className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                      <span>Percakapan Baru</span>
-                    </div>
-                    <div className="flex items-center gap-2 rounded-[5px] bg-white/10 px-2.5 py-1.5 font-medium text-white">
-                      <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+                  <nav className="mt-4 space-y-1 text-xs">
+                    <div className="flex items-center gap-2.5 rounded-[5px] bg-white/10 px-2.5 py-2 font-medium text-white">
+                      <MessageSquareText
+                        className="h-3.5 w-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
                       <span>Asisten AI</span>
                     </div>
-                    <div className="flex items-center gap-2 rounded-[5px] px-2.5 py-1.5 text-slate-300">
-                      <FolderOpen className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                    <div className="flex items-center gap-2.5 rounded-[5px] px-2.5 py-2 text-slate-300">
+                      <FolderOpen
+                        className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                        aria-hidden="true"
+                      />
                       <span>Dokumen Saya</span>
                     </div>
-                    <div className="flex items-center gap-2 rounded-[5px] px-2.5 py-1.5 text-slate-300">
-                      <Layers className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                    <div className="flex items-center gap-2.5 rounded-[5px] px-2.5 py-2 text-slate-300">
+                      <LayoutDashboard
+                        className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <span>Ringkasan</span>
+                    </div>
+                    <div className="flex items-center gap-2.5 rounded-[5px] px-2.5 py-2 text-slate-300">
+                      <Layers
+                        className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                        aria-hidden="true"
+                      />
                       <span>Ruang Kerja</span>
                     </div>
                   </nav>
 
-                  <div className="mt-5">
-                    <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                      Terbaru
-                    </p>
-                    <div className="mt-1.5 space-y-0.5">
-                      {HERO_SCENARIOS.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setSelectedId(item.id)}
-                          className={cn(
-                            "flex w-full items-center gap-2 rounded-[5px] px-2.5 py-1.5 text-left text-[11px] transition-colors",
-                            selectedId === item.id
-                              ? "bg-white/[0.08] font-medium text-white"
-                              : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "h-1.5 w-1.5 shrink-0 rounded-full",
-                              selectedId === item.id ? "bg-white" : "bg-slate-500"
-                            )}
-                          />
-                          <span className="truncate">{item.sidebarLabel}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-5">
+                  <div className="mt-6">
                     <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Ruang Kerja
                     </p>
-                    <div className="mt-1.5 space-y-1 text-[11px]">
-                      <div className="flex items-center gap-2 px-2.5 py-1 text-slate-300">
-                        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] bg-[#172B4D] text-[9px] font-semibold text-white">
+                    <div className="mt-2 space-y-1.5 text-xs">
+                      <div className="flex items-center gap-2 px-2.5 py-1 text-white">
+                        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] bg-[#172B4D] text-[9px] font-semibold">
                           TK
                         </span>
                         <span className="truncate">Tim Kepatuhan</span>
@@ -241,28 +214,26 @@ export function HeroSection(): React.JSX.Element {
                         <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] bg-[#1E293B] text-[9px] font-semibold text-white">
                           OP
                         </span>
-                        <span className="truncate">Operasional &amp; SOP</span>
+                        <span className="truncate">Operasional</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-3 text-[11px] text-slate-300">
-                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-[9px] font-semibold text-white">
-                    AN
+                <div className="mt-6 border-t border-white/10 pt-3">
+                  <span className="inline-flex items-center gap-2 px-1 text-[11px] text-slate-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2F5D46]" />
+                    Tim Kepatuhan · Aktif
                   </span>
-                  <span className="truncate">Andi Nugraha</span>
                 </div>
               </aside>
 
-              <div className="min-w-0 flex-1 bg-white">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border bg-[#F8F9FB] px-4 py-3 sm:px-6">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-brand-navy" />
-                    <span className="truncate text-xs font-medium text-brand-ink">
-                      Ruang Kerja · Tim Kepatuhan
-                    </span>
-                  </div>
+              {/* Bright Main Canvas */}
+              <div className="min-w-0 flex-1 p-5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="font-serif text-xl tracking-tight text-brand-ink sm:text-2xl">
+                    Asisten AI — Tim Kepatuhan
+                  </p>
 
                   <div className="flex flex-wrap items-center gap-1.5">
                     {HERO_SCENARIOS.map((item) => (
@@ -271,7 +242,7 @@ export function HeroSection(): React.JSX.Element {
                         type="button"
                         onClick={() => setSelectedId(item.id)}
                         className={cn(
-                          "rounded-[4px] border px-2.5 py-1 text-xs font-medium transition-colors",
+                          "rounded-[5px] border px-3 py-1.5 text-xs font-medium transition-colors",
                           selectedId === item.id
                             ? "border-brand-navy bg-brand-navy text-white"
                             : "border-brand-border bg-white text-brand-muted hover:text-brand-ink"
@@ -283,11 +254,12 @@ export function HeroSection(): React.JSX.Element {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 divide-y divide-brand-border lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-                  <div className="min-w-0 bg-white p-4 sm:p-7 lg:col-span-7">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-3">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-muted">
-                        Pertanyaan Kamu
+                <div className="mt-5 grid gap-4 lg:grid-cols-12">
+                  {/* Left White Card: Question & Answer */}
+                  <div className="min-w-0 rounded-[8px] border border-brand-border bg-white p-5 sm:p-6 lg:col-span-7">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-muted">
+                        Pertanyaan
                       </span>
                       {activeScenario.status === "DIDUKUNG" ? (
                         <Badge tone="success" className="shrink-0">
@@ -300,68 +272,59 @@ export function HeroSection(): React.JSX.Element {
                       )}
                     </div>
 
-                    <p className="mt-4 font-serif text-xl font-normal text-brand-ink sm:text-2xl">
+                    <p className="mt-3 font-serif text-xl font-normal leading-snug text-brand-ink sm:text-2xl">
                       {activeScenario.question}
                     </p>
 
-                    <div className="mt-5 rounded-[6px] border border-brand-border bg-brand-surface/70 p-4 sm:p-5">
-                      <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-brand-navy">
+                    <div className="mt-5 border-t border-brand-border pt-4">
+                      <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-brand-navy">
                         <BookOpenCheck className="h-3.5 w-3.5 text-brand-muted" />
                         Jawaban dari Dokumen
                       </div>
-                      <div className="space-y-3 text-sm leading-relaxed text-brand-ink">
+                      <div className="space-y-2.5 text-sm leading-relaxed text-brand-ink">
                         {activeScenario.answerParagraphs.map((paragraph, idx) => (
                           <p key={idx}>{paragraph}</p>
                         ))}
                       </div>
                     </div>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
-                      <span>
-                        Klik rujukan sumber untuk langsung mengecek kalimat asli
-                        di halaman PDF
-                      </span>
-                      <Link
-                        href="/demo"
-                        className="font-medium text-brand-ink underline-offset-2 hover:underline"
-                      >
-                        Coba Demo Langsung →
-                      </Link>
-                    </div>
                   </div>
 
-                  <div className="min-w-0 bg-brand-surface p-4 sm:p-7 lg:col-span-5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-1 items-center gap-2 text-xs font-semibold text-brand-ink">
+                  {/* Right White Card: Original Page Source */}
+                  <div className="flex min-w-0 flex-col justify-between rounded-[8px] border border-brand-border bg-white p-5 sm:p-6 lg:col-span-5">
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-muted">
+                          Sumber Halaman Asli
+                        </span>
+                        {activeScenario.citation.page > 0 && (
+                          <Badge tone="neutral" className="shrink-0">
+                            Hal. {activeScenario.citation.page}
+                          </Badge>
+                        )}
+                      </div>
+
+                      <div className="mt-3.5 flex items-center gap-2 text-sm font-semibold text-brand-ink">
                         <FileText className="h-4 w-4 shrink-0 text-brand-muted" />
                         <span className="truncate">
                           {activeScenario.citation.docTitle}
                         </span>
                       </div>
-                      {activeScenario.citation.page > 0 && (
-                        <Badge tone="neutral" className="shrink-0 bg-white">
-                          Hal. {activeScenario.citation.page}
-                        </Badge>
-                      )}
-                    </div>
+                      <p className="mt-0.5 text-xs text-brand-muted">
+                        {activeScenario.citation.section}
+                      </p>
 
-                    <p className="mt-1.5 text-xs text-brand-muted">
-                      {activeScenario.citation.section}
-                    </p>
-
-                    <div className="mt-4 rounded-[6px] border border-brand-border bg-white p-4">
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-brand-border/80 pb-2 text-[11px] font-medium text-brand-muted">
-                        <span>Kutipan Sumber di PDF</span>
-                        <span className="shrink-0 rounded-[4px] border border-brand-border bg-brand-surface px-1.5 py-0.5 font-semibold text-brand-ink">
-                          {activeScenario.citation.sourceLabel}
-                        </span>
-                      </div>
-                      <div className="space-y-2.5">
-                        <div className="h-2 w-11/12 rounded bg-slate-100" />
-                        <div className="h-2 w-4/5 rounded bg-slate-100" />
+                      <div className="mt-4 rounded-[6px] border border-brand-border bg-[#F8FAFC] p-4">
+                        <div className="mb-2.5 flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium text-brand-muted">
+                            Kutipan di Dokumen
+                          </span>
+                          <span className="rounded-[4px] border border-brand-border bg-white px-2 py-0.5 text-[11px] font-semibold text-brand-ink">
+                            {activeScenario.citation.sourceLabel}
+                          </span>
+                        </div>
                         <blockquote
                           className={cn(
-                            "rounded-[4px] border-l-2 bg-brand-surface p-3 text-xs leading-relaxed text-brand-ink",
+                            "border-l-2 pl-3 text-xs leading-relaxed text-brand-ink sm:text-sm",
                             activeScenario.status === "DIDUKUNG"
                               ? "border-brand-navy"
                               : "border-stone-400"
@@ -369,8 +332,17 @@ export function HeroSection(): React.JSX.Element {
                         >
                           {activeScenario.citation.excerpt}
                         </blockquote>
-                        <div className="h-2 w-10/12 rounded bg-slate-100" />
                       </div>
+                    </div>
+
+                    <div className="mt-5 flex justify-end border-t border-brand-border pt-3">
+                      <Link
+                        href="/demo"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-navy underline-offset-4 hover:underline sm:text-sm"
+                      >
+                        Coba sendiri di halaman Demo
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
                     </div>
                   </div>
                 </div>

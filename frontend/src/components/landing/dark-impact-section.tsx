@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, FileText, ShieldAlert } from "lucide-react";
+import { ArrowRight, CheckCircle2, ShieldAlert } from "lucide-react";
 
 import { SectionReveal } from "@/components/ui/section-reveal";
 import { cn } from "@/lib/utils/cn";
@@ -100,6 +100,7 @@ const ARCHITECTURAL_LEDGER = [
 
 export function DarkImpactSection(): React.JSX.Element {
   const [activeIdx, setActiveIdx] = React.useState(0);
+  const activeItem = WORKFLOW_CASES[activeIdx] ?? WORKFLOW_CASES[0];
 
   return (
     <div id="dark-zone-start" className="bg-[#0F1E38] text-white">
@@ -122,135 +123,73 @@ export function DarkImpactSection(): React.JSX.Element {
               Coba Demo
             </Link>
           </div>
-        </div>
 
-        <div className="mt-10 hidden overflow-hidden lg:block">
-          <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-            <div className="grid grid-cols-12 gap-5">
-              {[-1, 0, 1].map((offset) => {
-                const idx =
-                  (activeIdx + offset + WORKFLOW_CASES.length) %
-                  WORKFLOW_CASES.length;
-                const item = WORKFLOW_CASES[idx];
-                const isCenter = offset === 0;
-                return (
-                  <div
-                    key={`${item.id}-${offset}`}
-                    onClick={() => {
-                      if (!isCenter) setActiveIdx(idx);
-                    }}
-                    className={cn(
-                      "rounded-[8px] border p-7 transition-all duration-300",
-                      isCenter
-                        ? "col-span-8 border-white/20 bg-[#15284A]"
-                        : "col-span-2 cursor-pointer border-white/10 bg-[#122342]/60 opacity-45 hover:opacity-75"
-                    )}
-                  >
-                    {isCenter ? (
-                      <div className="flex h-full flex-col justify-between gap-6">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-300">
-                            {item.tabLabel}
-                          </span>
-                          <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/20 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-slate-200">
-                            {item.isAbstain ? (
-                              <ShieldAlert className="h-3.5 w-3.5 text-slate-300" />
-                            ) : (
-                              <CheckCircle2 className="h-3.5 w-3.5 text-slate-300" />
-                            )}
-                            {item.citationBadge}
-                          </span>
-                        </div>
-
-                        <h3 className="font-serif text-2xl font-normal leading-snug text-white lg:text-3xl">
-                          {item.headline}
-                        </h3>
-
-                        <div className="grid gap-4 rounded-[6px] border border-white/15 bg-[#0C182E] p-5 lg:grid-cols-12">
-                          <div className="lg:col-span-5 lg:border-r lg:border-white/10 lg:pr-4">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                              Pertanyaan
-                            </p>
-                            <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
-                              {item.query}
-                            </p>
-                          </div>
-                          <div className="lg:col-span-7">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                              Jawaban Asisten AI
-                            </p>
-                            <p className="mt-1.5 text-xs leading-relaxed text-white">
-                              {item.responseExcerpt}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex justify-end">
-                          <Link
-                            href="/demo"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-slate-200"
-                          >
-                            Coba Langsung di Demo
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex h-full flex-col justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                          {item.tabLabel}
-                        </span>
-                        <p className="mt-4 line-clamp-4 font-serif text-lg text-white">
-                          {item.headline}
-                        </p>
-                        <span className="mt-4 inline-flex items-center gap-1 text-[11px] text-slate-300">
-                          <FileText className="h-3.5 w-3.5" />
-                          Lihat Contoh
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mx-auto mt-8 flex max-w-4xl flex-wrap items-center justify-center divide-x divide-white/20 px-4">
+          <div className="mt-8 flex flex-wrap gap-2">
             {WORKFLOW_CASES.map((item, idx) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setActiveIdx(idx)}
                 className={cn(
-                  "px-5 py-1.5 text-xs font-medium tracking-wide transition-colors",
+                  "rounded-[5px] border px-3.5 py-2 text-xs font-medium transition-colors",
                   idx === activeIdx
-                    ? "font-semibold text-white"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "border-white bg-white font-semibold text-brand-navy"
+                    : "border-white/20 bg-white/[0.04] text-slate-200 hover:bg-white/10"
                 )}
               >
                 {item.tabLabel}
               </button>
             ))}
           </div>
-        </div>
 
-        <div className="mx-auto mt-8 space-y-4 px-4 sm:px-8 lg:hidden">
-          {WORKFLOW_CASES.slice(0, 3).map((item) => (
-            <div
-              key={item.id}
-              className="rounded-[8px] border border-white/15 bg-[#15284A] p-5"
-            >
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                {item.tabLabel}
+          <div className="mt-5 rounded-[10px] border border-white/15 bg-[#15284A] p-6 sm:p-8 lg:p-10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-300">
+                {activeItem.tabLabel}
               </span>
-              <h3 className="mt-2 font-serif text-xl text-white">
-                {item.headline}
-              </h3>
-              <p className="mt-3 text-xs leading-relaxed text-slate-300">
-                {item.responseExcerpt}
-              </p>
+              <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/20 bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-slate-200">
+                {activeItem.isAbstain ? (
+                  <ShieldAlert className="h-3.5 w-3.5 text-slate-300" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-slate-300" />
+                )}
+                {activeItem.citationBadge}
+              </span>
             </div>
-          ))}
+
+            <h3 className="mt-4 max-w-3xl font-serif text-2xl font-normal leading-snug text-white sm:text-3xl">
+              {activeItem.headline}
+            </h3>
+
+            <div className="mt-6 grid gap-6 rounded-[8px] border border-white/15 bg-[#0C182E] p-5 sm:p-6 md:grid-cols-2">
+              <div className="md:border-r md:border-white/10 md:pr-6">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Pertanyaan
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-200">
+                  {activeItem.query}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Jawaban Asisten AI
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-white">
+                  {activeItem.responseExcerpt}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <Link
+                href="/demo"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-slate-200 sm:text-sm"
+              >
+                Coba Langsung di Demo
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
