@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
 import { PasalAiMark } from "@/components/brand/pasalai-logo";
 import { VerificationFlowPreview } from "@/components/landing/verification-flow-preview";
 import { SectionReveal } from "@/components/ui/section-reveal";
+import { fadeIn } from "@/lib/motion/variants";
 import { cn } from "@/lib/utils/cn";
 
 interface InnovationFeature {
@@ -335,7 +337,13 @@ export function PlatformShowcase(): React.JSX.Element {
                       </button>
 
                       {isActive && (
-                        <div className="mt-3 space-y-3 pr-4">
+                        <motion.div
+                          key={`${feat.id}-desc`}
+                          variants={fadeIn}
+                          initial="hidden"
+                          animate="visible"
+                          className="mt-3 space-y-3 pr-4"
+                        >
                           <p className="text-sm leading-relaxed text-brand-muted">
                             {feat.description}
                           </p>
@@ -346,7 +354,7 @@ export function PlatformShowcase(): React.JSX.Element {
                             Pelajari Lebih Lanjut
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Link>
-                        </div>
+                        </motion.div>
                       )}
                     </div>
                   );
@@ -392,7 +400,13 @@ export function PlatformShowcase(): React.JSX.Element {
                     <span className="h-1.5 w-1.5 rounded-full bg-[#2F5D46]" />
                   </div>
 
-                  <div className="flex min-w-0 flex-1 flex-col justify-between p-6 sm:p-7">
+                  <motion.div
+                    key={activeFeature.id}
+                    variants={fadeIn}
+                    initial="hidden"
+                    animate="visible"
+                    className="flex min-w-0 flex-1 flex-col justify-between p-6 sm:p-7"
+                  >
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border pb-4">
                         <div className="flex min-w-0 items-center gap-2.5">
@@ -442,7 +456,7 @@ export function PlatformShowcase(): React.JSX.Element {
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     </div>
-                  </div>
+                  </motion.div>
                 </div>
               </div>
             </div>

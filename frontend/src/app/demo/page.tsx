@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   CheckCircle2,
   Eye,
@@ -23,7 +24,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
+import { PageTransition } from "@/components/ui/page-transition";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TypingIndicator } from "@/components/ui/typing-indicator";
+import { fadeIn, messageTransition } from "@/lib/motion/variants";
 import type { CitationPublic } from "@/lib/api/chat";
 import {
   getDemoDocumentViewUrl,
@@ -230,8 +234,9 @@ export default function PublicDemoPage(): React.JSX.Element {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 border-b border-brand-border pb-6 lg:flex-row lg:items-end">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <PageTransition className="space-y-6">
+          <div className="flex flex-col justify-between gap-4 border-b border-brand-border pb-6 lg:flex-row lg:items-end">
           <div className="max-w-3xl">
             <h1 className="font-serif text-3xl font-normal tracking-tight text-brand-ink sm:text-4xl">
               Coba Demo PasalAI
@@ -254,12 +259,15 @@ export default function PublicDemoPage(): React.JSX.Element {
         </div>
 
         {initError && (
-          <div
+          <motion.div
+            variants={fadeIn}
+            initial="hidden"
+            animate="visible"
             role="alert"
             className="rounded-xl border border-brand-border border-l-2 border-l-[#8A6D3B] bg-white px-4 py-3 text-xs leading-relaxed text-brand-ink"
           >
             <strong>Info Koneksi Demo:</strong> {initError}
-          </div>
+          </motion.div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-12">
@@ -413,7 +421,13 @@ export default function PublicDemoPage(): React.JSX.Element {
                 />
               ) : (
                 exchanges.map((item) => (
-                  <div key={item.id} className="space-y-3">
+                  <motion.div
+                    key={item.id}
+                    variants={messageTransition}
+                    initial="hidden"
+                    animate="visible"
+                    className="space-y-3"
+                  >
                     <div className="ml-auto max-w-[85%] rounded-xl bg-brand-navy px-4 py-3 text-sm text-white">
                       {item.question}
                     </div>
@@ -462,9 +476,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                           }
                         />
                       ) : (
-                        <p className="text-xs italic text-brand-muted">
-                          Sedang membaca contoh dokumen...
-                        </p>
+                        <TypingIndicator label="Sedang membaca contoh dokumen..." />
                       )}
 
                       {item.citations.length > 0 && (
@@ -485,7 +497,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                                     cit
                                   )
                                 }
-                                className="rounded-lg border border-brand-border bg-white p-2.5 text-left text-xs transition-colors hover:border-brand-navy"
+                                className="rounded-lg border border-brand-border bg-white p-2.5 text-left text-xs transition-[border-color,background-color,transform] duration-150 ease-out hover:border-brand-navy active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
                               >
                                 <div className="flex items-center justify-between gap-2 font-semibold text-brand-navy">
                                   <span>{formatCitationLabel(cit.marker)}</span>
@@ -502,16 +514,17 @@ export default function PublicDemoPage(): React.JSX.Element {
                         </div>
                       )}
                     </div>
-                  </div>
+                  </motion.div>
                 ))
               )}
             </div>
 
             <div className="border-t border-brand-border p-4">
               {stageLabel && (
-                <p className="mb-2 text-xs font-medium text-brand-muted">
-                  {stageLabel}
-                </p>
+                <TypingIndicator
+                  label={stageLabel}
+                  className="mb-2 font-medium"
+                />
               )}
               <form
                 onSubmit={(e) => {
@@ -545,6 +558,7 @@ export default function PublicDemoPage(): React.JSX.Element {
             </div>
           </section>
         </div>
+        </PageTransition>
       </main>
 
       <Modal

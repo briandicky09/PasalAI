@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -14,7 +15,7 @@ import {
 
 import { PasalAiLogo } from "@/components/brand/pasalai-logo";
 import { Badge } from "@/components/ui/badge";
-import { SectionReveal } from "@/components/ui/section-reveal";
+import { fadeIn, fadeInUp } from "@/lib/motion/variants";
 import { cn } from "@/lib/utils/cn";
 
 interface HeroSampleScenario {
@@ -113,7 +114,12 @@ export function HeroSection(): React.JSX.Element {
   return (
     <section className="bg-white pb-20 pt-10 sm:pb-24 sm:pt-14 lg:pt-16">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
+        <motion.div
+          variants={fadeIn}
+          initial="hidden"
+          animate="visible"
+          className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-12"
+        >
           <div className="lg:col-span-7">
             <h1 className="font-serif text-4xl font-normal tracking-[-0.02em] text-brand-ink sm:text-5xl lg:text-[62px] lg:leading-[1.06]">
               Pahami Setiap Dokumen.
@@ -131,22 +137,28 @@ export function HeroSection(): React.JSX.Element {
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <Link
                 href="/demo"
-                className="inline-flex h-12 items-center justify-center rounded-[5px] bg-brand-navy px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-navyDeep"
+                className="inline-flex h-12 items-center justify-center rounded-[5px] bg-brand-navy px-6 text-sm font-semibold text-white transition-[background-color,transform] duration-150 ease-out hover:bg-brand-navyDeep active:scale-[0.98]"
               >
                 Coba Demo
               </Link>
               <Link
                 href="/register"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-ink transition-colors hover:text-brand-navy"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-ink transition-colors duration-150 hover:text-brand-navy"
               >
                 Mulai Sekarang
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        <SectionReveal delay={0.05} className="mt-10 sm:mt-12">
+        <motion.div
+          variants={fadeInUp}
+          initial="hidden"
+          animate="visible"
+          transition={{ delay: 0.06 }}
+          className="mt-10 sm:mt-12"
+        >
           <div
             className="overflow-hidden rounded-[12px] p-4 sm:p-8 lg:p-10"
             style={{
@@ -242,7 +254,7 @@ export function HeroSection(): React.JSX.Element {
                         type="button"
                         onClick={() => setSelectedId(item.id)}
                         className={cn(
-                          "rounded-[5px] border px-3 py-1.5 text-xs font-medium transition-colors",
+                          "rounded-[5px] border px-3 py-1.5 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98]",
                           selectedId === item.id
                             ? "border-brand-navy bg-brand-navy text-white"
                             : "border-brand-border bg-white text-brand-muted hover:text-brand-ink"
@@ -254,7 +266,13 @@ export function HeroSection(): React.JSX.Element {
                   </div>
                 </div>
 
-                <div className="mt-5 grid gap-4 lg:grid-cols-12">
+                <motion.div
+                  key={activeScenario.id}
+                  variants={fadeIn}
+                  initial="hidden"
+                  animate="visible"
+                  className="mt-5 grid gap-4 lg:grid-cols-12"
+                >
                   {/* Left White Card: Question & Answer */}
                   <div className="min-w-0 rounded-[8px] border border-brand-border bg-white p-5 sm:p-6 lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -345,11 +363,11 @@ export function HeroSection(): React.JSX.Element {
                       </Link>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               </div>
             </div>
           </div>
-        </SectionReveal>
+        </motion.div>
 
         <div className="mt-20 sm:mt-24">
           <h2 className="mx-auto max-w-2xl text-center font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-4xl">

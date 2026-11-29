@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   CheckCircle2,
@@ -24,6 +25,7 @@ import {
   formatWorkspaceType,
   UI_COMMON,
 } from "@/lib/i18n/id";
+import { fadeIn, staggerContainer } from "@/lib/motion/variants";
 
 function statusTone(
   status: string
@@ -138,59 +140,72 @@ export default function AppDashboardPage(): React.JSX.Element {
           <Skeleton className="h-24" />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
-              <span>Total Dokumen</span>
-              <FileText className="h-4 w-4 text-brand-muted" />
-            </div>
-            <p className="mt-2 text-2xl font-semibold text-brand-ink">
-              {documents.length}
-            </p>
-            <p className="mt-1 text-xs text-brand-muted">
-              Tersimpan khusus di ruang kerja ini
-            </p>
-          </Card>
+        <motion.div
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          <motion.div variants={fadeIn}>
+            <Card className="p-5">
+              <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
+                <span>Total Dokumen</span>
+                <FileText className="h-4 w-4 text-brand-muted" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-brand-ink">
+                {documents.length}
+              </p>
+              <p className="mt-1 text-xs text-brand-muted">
+                Tersimpan khusus di ruang kerja ini
+              </p>
+            </Card>
+          </motion.div>
 
-          <Card className="p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
-              <span>Siap Digunakan</span>
-              <CheckCircle2 className="h-4 w-4 text-brand-muted" />
-            </div>
-            <p className="mt-2 text-2xl font-semibold text-brand-ink">
-              {indexedCount}
-            </p>
-            <p className="mt-1 text-xs text-brand-muted">
-              Sudah bisa ditanyakan ke AI
-            </p>
-          </Card>
+          <motion.div variants={fadeIn}>
+            <Card className="p-5">
+              <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
+                <span>Siap Digunakan</span>
+                <CheckCircle2 className="h-4 w-4 text-brand-muted" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-brand-ink">
+                {indexedCount}
+              </p>
+              <p className="mt-1 text-xs text-brand-muted">
+                Sudah bisa ditanyakan ke AI
+              </p>
+            </Card>
+          </motion.div>
 
-          <Card className="p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
-              <span>Sedang Diproses / Gagal</span>
-              <Clock3 className="h-4 w-4 text-brand-muted" />
-            </div>
-            <p className="mt-2 text-2xl font-semibold text-brand-ink">
-              {processingOrFailed}
-            </p>
-            <p className="mt-1 text-xs text-brand-muted">
-              Menunggu selesai atau perlu dicek ulang
-            </p>
-          </Card>
+          <motion.div variants={fadeIn}>
+            <Card className="p-5">
+              <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
+                <span>Sedang Diproses / Gagal</span>
+                <Clock3 className="h-4 w-4 text-brand-muted" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-brand-ink">
+                {processingOrFailed}
+              </p>
+              <p className="mt-1 text-xs text-brand-muted">
+                Menunggu selesai atau perlu dicek ulang
+              </p>
+            </Card>
+          </motion.div>
 
-          <Card className="p-5">
-            <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
-              <span>Riwayat Percakapan</span>
-              <MessageSquareText className="h-4 w-4 text-brand-navy" />
-            </div>
-            <p className="mt-2 text-2xl font-semibold text-brand-ink">
-              {sessions.length}
-            </p>
-            <p className="mt-1 text-xs text-brand-muted">
-              Tanya jawab bersama Asisten AI
-            </p>
-          </Card>
-        </div>
+          <motion.div variants={fadeIn}>
+            <Card className="p-5">
+              <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
+                <span>Riwayat Percakapan</span>
+                <MessageSquareText className="h-4 w-4 text-brand-navy" />
+              </div>
+              <p className="mt-2 text-2xl font-semibold text-brand-ink">
+                {sessions.length}
+              </p>
+              <p className="mt-1 text-xs text-brand-muted">
+                Tanya jawab bersama Asisten AI
+              </p>
+            </Card>
+          </motion.div>
+        </motion.div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -294,7 +309,7 @@ export default function AppDashboardPage(): React.JSX.Element {
                 <Link
                   key={session.id}
                   href={`/app/chat?session=${encodeURIComponent(session.id)}`}
-                  className="block rounded-xl border border-brand-border bg-brand-surface/50 px-4 py-3 transition-colors hover:border-brand-blue/40 hover:bg-white"
+                  className="block rounded-xl border border-brand-border bg-brand-surface/50 px-4 py-3 transition-[border-color,background-color] duration-150 ease-out hover:border-brand-navy/35 hover:bg-white"
                 >
                   <p className="truncate text-sm font-medium text-brand-ink">
                     {session.title}

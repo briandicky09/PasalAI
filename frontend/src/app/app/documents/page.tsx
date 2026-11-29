@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   AlertTriangle,
   Eye,
@@ -32,6 +33,7 @@ import {
   type DocumentPublic,
 } from "@/lib/api/documents";
 import { formatDocumentStatus, GLOSSARY, UI_COMMON } from "@/lib/i18n/id";
+import { fadeIn } from "@/lib/motion/variants";
 import type { DocumentStatus } from "@/types/roles";
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -318,22 +320,35 @@ export default function DocumentsPage(): React.JSX.Element {
       </div>
 
       {error && (
-        <div
+        <motion.div
+          variants={fadeIn}
+          initial="hidden"
+          animate="visible"
           role="alert"
           className="rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-3 text-xs text-brand-ink"
         >
           {error}
-        </div>
+        </motion.div>
       )}
       {notice && (
-        <div className="rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface px-4 py-3 text-xs text-brand-ink">
+        <motion.div
+          variants={fadeIn}
+          initial="hidden"
+          animate="visible"
+          className="rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface px-4 py-3 text-xs text-brand-ink"
+        >
           {notice}
-        </div>
+        </motion.div>
       )}
       {hasProcessingDocs && !notice && (
-        <div className="rounded-xl border border-brand-border border-l-2 border-l-brand-muted bg-brand-surface px-4 py-3 text-xs text-brand-ink">
+        <motion.div
+          variants={fadeIn}
+          initial="hidden"
+          animate="visible"
+          className="rounded-xl border border-brand-border border-l-2 border-l-brand-muted bg-brand-surface px-4 py-3 text-xs text-brand-ink"
+        >
           {UI_COMMON.messages.processingInfo}
-        </div>
+        </motion.div>
       )}
 
       <Card className="p-6">
@@ -350,9 +365,9 @@ export default function DocumentsPage(): React.JSX.Element {
               const file = e.dataTransfer.files?.[0] ?? null;
               handleSelectCandidateFile(file);
             }}
-            className={`rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
+            className={`rounded-xl border-2 border-dashed p-6 text-center transition-[border-color,background-color,box-shadow] duration-200 ease-out ${
               dragOver
-                ? "border-brand-navy bg-brand-surface"
+                ? "border-brand-navy bg-white shadow-sm ring-2 ring-brand-navy/10"
                 : "border-brand-border bg-brand-surface/60"
             }`}
           >
@@ -420,8 +435,8 @@ export default function DocumentsPage(): React.JSX.Element {
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-brand-surface">
                 <div
-                  className="h-full bg-brand-navy transition-all duration-150"
-                  style={{ width: `${uploadProgress}%` }}
+                  className="h-full w-full origin-left bg-brand-navy transition-transform duration-200 ease-out"
+                  style={{ transform: `scaleX(${uploadProgress / 100})` }}
                 />
               </div>
             </div>

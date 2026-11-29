@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -16,6 +17,7 @@ import { formatCitationLabel } from "@/components/chat/cited-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { DocumentBBox } from "@/lib/api/documents";
+import { EASE_STANDARD, fadeIn } from "@/lib/motion/variants";
 
 interface PdfDocumentProxyLike {
   numPages: number;
@@ -385,7 +387,13 @@ export function PdfCitationViewer({
       </form>
 
       {sourceExcerpt && (
-        <div className="rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface p-4">
+        <motion.div
+          key={`${citationMarker ?? "src"}-${pageNumber}`}
+          variants={fadeIn}
+          initial="hidden"
+          animate="visible"
+          className="rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface p-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-brand-navy">
               Kutipan Sumber dari Dokumen{" "}
@@ -399,7 +407,7 @@ export function PdfCitationViewer({
           <blockquote className="mt-2 border-l-2 border-brand-navy pl-3 text-xs leading-relaxed text-brand-ink">
             &ldquo;{sourceExcerpt}&rdquo;
           </blockquote>
-        </div>
+        </motion.div>
       )}
 
       <div className="relative min-h-[420px] overflow-auto rounded-xl border border-brand-border bg-slate-100 p-4">
@@ -440,8 +448,11 @@ export function PdfCitationViewer({
             >
               <canvas ref={canvasRef} className="block" />
               {activePageBoxes.map((box, idx) => (
-                <div
-                  key={idx}
+                <motion.div
+                  key={`${pageNumber}-${idx}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.2, ease: EASE_STANDARD }}
                   aria-label="Penanda bagian yang dikutip"
                   className="pointer-events-none absolute rounded-sm border border-stone-500/70 bg-stone-400/25"
                   style={{

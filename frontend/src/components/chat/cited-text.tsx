@@ -66,7 +66,7 @@ export function CitedAnswerText({
             onClick={() => onSelectCitation(matched)}
             aria-label={`Sumber ${num} — Halaman ${matched.page_number}`}
             title={`${matched.document_title ?? "Dokumen"} — Halaman ${matched.page_number}`}
-            className={`ml-1 mr-0.5 inline-flex items-center rounded-[4px] border px-1.5 py-0.5 align-baseline text-[10px] font-semibold transition-colors ${
+            className={`ml-1 mr-0.5 inline-flex items-center rounded-[4px] border px-1.5 py-0.5 align-baseline text-[10px] font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-1 ${
               isActive
                 ? "border-brand-navy bg-brand-navy text-white"
                 : "border-brand-border bg-brand-surface text-brand-ink hover:border-brand-navy hover:bg-brand-navy hover:text-white"

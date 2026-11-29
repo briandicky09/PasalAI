@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, ShieldAlert } from "lucide-react";
 
 import { SectionReveal } from "@/components/ui/section-reveal";
+import { fadeIn } from "@/lib/motion/variants";
 import { cn } from "@/lib/utils/cn";
 
 interface WorkflowCase {
@@ -142,7 +144,13 @@ export function DarkImpactSection(): React.JSX.Element {
             ))}
           </div>
 
-          <div className="mt-5 rounded-[10px] border border-white/15 bg-[#15284A] p-6 sm:p-8 lg:p-10">
+          <motion.div
+            key={activeItem.id}
+            variants={fadeIn}
+            initial="hidden"
+            animate="visible"
+            className="mt-5 rounded-[10px] border border-white/15 bg-[#15284A] p-6 sm:p-8 lg:p-10"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-300">
                 {activeItem.tabLabel}
@@ -189,7 +197,7 @@ export function DarkImpactSection(): React.JSX.Element {
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 

@@ -2,9 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ChevronDown, ChevronRight, X } from "lucide-react";
 
 import { PasalAiLogo } from "@/components/brand/pasalai-logo";
+import {
+  dropdownTransition,
+  fadeIn,
+  modalOverlayTransition,
+} from "@/lib/motion/variants";
 import { cn } from "@/lib/utils/cn";
 
 interface MegaItem {
@@ -308,7 +314,7 @@ export function LandingHeader(): React.JSX.Element {
             <Link
               href="/login"
               className={cn(
-                "inline-flex h-9 items-center justify-center rounded-[5px] border px-4 text-sm font-medium transition-colors",
+                "inline-flex h-9 items-center justify-center rounded-[5px] border px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98]",
                 darkHeader
                   ? "border-white/25 text-white hover:bg-white/10"
                   : "border-brand-border text-brand-ink hover:bg-brand-surface"
@@ -319,7 +325,7 @@ export function LandingHeader(): React.JSX.Element {
             <Link
               href="/demo"
               className={cn(
-                "inline-flex h-9 items-center justify-center rounded-[5px] px-4 text-sm font-semibold transition-colors",
+                "inline-flex h-9 items-center justify-center rounded-[5px] px-4 text-sm font-semibold transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.98]",
                 darkHeader
                   ? "bg-white text-brand-navy hover:bg-slate-100"
                   : "bg-brand-navy text-white hover:bg-brand-navyDeep"
@@ -353,13 +359,27 @@ export function LandingHeader(): React.JSX.Element {
         </div>
       </header>
 
-      {openMenu && (
-        <>
-          <div
-            className="fixed inset-x-0 top-[72px] bottom-0 z-40 hidden bg-brand-navy/20 backdrop-blur-[2px] lg:block"
+      <AnimatePresence>
+        {openMenu && (
+          <motion.div
+            key="mega-menu-backdrop"
+            variants={modalOverlayTransition}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="fixed inset-x-0 bottom-0 top-[72px] z-40 hidden bg-brand-navy/20 backdrop-blur-[2px] lg:block"
             onClick={() => setOpenMenu(null)}
           />
-          <div className="absolute inset-x-0 top-[72px] z-50 hidden border-b border-brand-border bg-white shadow-editorial lg:block">
+        )}
+        {openMenu && (
+          <motion.div
+            key={`mega-menu-${openMenu}`}
+            variants={dropdownTransition}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="absolute inset-x-0 top-[72px] z-50 hidden border-b border-brand-border bg-white shadow-editorial lg:block"
+          >
             <div className="mx-auto max-w-[1440px] px-8 py-8">
               {openMenu === "fitur" ? (
                 <div className="grid grid-cols-3 divide-x divide-brand-border">
@@ -377,13 +397,13 @@ export function LandingHeader(): React.JSX.Element {
                             key={item.title}
                             href={item.href}
                             onClick={() => setOpenMenu(null)}
-                            className="group block rounded-md p-2.5 transition-colors hover:bg-brand-surface"
+                            className="group block rounded-md p-2.5 transition-colors duration-150 hover:bg-brand-surface"
                           >
                             <div className="flex items-center gap-2">
                               <span className="text-sm font-semibold text-brand-ink">
                                 {item.title}
                               </span>
-                              <ArrowRight className="h-3.5 w-3.5 text-brand-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                              <ArrowRight className="h-3.5 w-3.5 text-brand-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
                               {item.badge && (
                                 <span className="rounded-[4px] bg-brand-navy px-1.5 py-0.5 text-[10px] font-semibold text-white">
                                   {item.badge}
@@ -415,13 +435,13 @@ export function LandingHeader(): React.JSX.Element {
                             key={item.title}
                             href={item.href}
                             onClick={() => setOpenMenu(null)}
-                            className="group block rounded-md p-2.5 transition-colors hover:bg-brand-surface"
+                            className="group block rounded-md p-2.5 transition-colors duration-150 hover:bg-brand-surface"
                           >
                             <div className="flex items-center gap-1.5">
                               <span className="text-sm font-semibold text-brand-ink">
                                 {item.title}
                               </span>
-                              <ArrowRight className="h-3.5 w-3.5 text-brand-muted opacity-0 transition-opacity group-hover:opacity-100" />
+                              <ArrowRight className="h-3.5 w-3.5 text-brand-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
                             </div>
                             <p className="mt-1 text-xs leading-relaxed text-brand-muted">
                               {item.description}
@@ -441,8 +461,8 @@ export function LandingHeader(): React.JSX.Element {
                         Cek Jawaban Asli &amp; Uji Pertanyaan di Luar Dokumen
                       </p>
                       <p className="mt-2 text-xs leading-relaxed text-brand-muted">
-                        Coba langsung tanpa mendaftar menggunakan contoh dokumen
-                        yang sudah tersedia.
+                        Coba langsung tanpa mendaftar menggunakan contoh
+                        dokumen yang sudah tersedia.
                       </p>
                       <Link
                         href="/demo"
@@ -457,68 +477,77 @@ export function LandingHeader(): React.JSX.Element {
                 </div>
               )}
             </div>
-          </div>
-        </>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-between bg-white px-6 py-5 lg:hidden">
-          <div className="flex items-center justify-between">
-            <Link
-              href="/"
-              onClick={() => setMobileOpen(false)}
-              aria-label="PasalAI Beranda"
-            >
-              <PasalAiLogo size="md" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Tutup menu"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[5px] text-brand-ink hover:bg-brand-surface"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <nav className="my-auto space-y-2 py-6" aria-label="Navigasi mobile">
-            {[
-              { label: "Fitur", href: "#fitur" },
-              { label: "Kegunaan", href: "#kegunaan" },
-              { label: "Contoh", href: "#contoh-alur" },
-              { label: "Keamanan", href: "#keamanan" },
-              { label: "Coba Demo", href: "/demo" },
-            ].map((item) => (
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            key="mobile-drawer"
+            variants={fadeIn}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="fixed inset-0 z-50 flex flex-col justify-between bg-white px-6 py-5 lg:hidden"
+          >
+            <div className="flex items-center justify-between">
               <Link
-                key={item.label}
-                href={item.href}
+                href="/"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between border-b border-brand-border/70 py-3.5 font-serif text-3xl font-normal text-brand-ink"
+                aria-label="PasalAI Beranda"
               >
-                <span>{item.label}</span>
-                <ChevronRight className="h-5 w-5 text-brand-muted" />
+                <PasalAiLogo size="md" />
               </Link>
-            ))}
-          </nav>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Tutup menu"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[5px] text-brand-ink transition-colors duration-150 hover:bg-brand-surface"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-4">
-            <Link
-              href="/demo"
-              onClick={() => setMobileOpen(false)}
-              className="flex h-11 items-center justify-center rounded-[5px] bg-brand-navy text-sm font-semibold text-white"
-            >
-              Coba Demo
-            </Link>
-            <Link
-              href="/login"
-              onClick={() => setMobileOpen(false)}
-              className="flex h-11 items-center justify-center rounded-[5px] border border-brand-border bg-white text-sm font-medium text-brand-ink"
-            >
-              Masuk
-            </Link>
-          </div>
-        </div>
-      )}
+            <nav className="my-auto space-y-2 py-6" aria-label="Navigasi mobile">
+              {[
+                { label: "Fitur", href: "#fitur" },
+                { label: "Kegunaan", href: "#kegunaan" },
+                { label: "Contoh", href: "#contoh-alur" },
+                { label: "Keamanan", href: "#keamanan" },
+                { label: "Coba Demo", href: "/demo" },
+              ].map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between border-b border-brand-border/70 py-3.5 font-serif text-3xl font-normal text-brand-ink transition-colors duration-150 hover:text-brand-navy"
+                >
+                  <span>{item.label}</span>
+                  <ChevronRight className="h-5 w-5 text-brand-muted" />
+                </Link>
+              ))}
+            </nav>
+
+            <div className="grid grid-cols-2 gap-3 pt-4">
+              <Link
+                href="/demo"
+                onClick={() => setMobileOpen(false)}
+                className="flex h-11 items-center justify-center rounded-[5px] bg-brand-navy text-sm font-semibold text-white transition-[background-color,transform] duration-150 active:scale-[0.98]"
+              >
+                Coba Demo
+              </Link>
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex h-11 items-center justify-center rounded-[5px] border border-brand-border bg-white text-sm font-medium text-brand-ink transition-[background-color,transform] duration-150 active:scale-[0.98]"
+              >
+                Masuk
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

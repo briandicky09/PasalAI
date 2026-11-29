@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 
 import { PasalAiLogo } from "@/components/brand/pasalai-logo";
+import { PageTransition } from "@/components/ui/page-transition";
 
 interface AuthLayoutShellProps {
   title: string;
@@ -58,13 +59,13 @@ export function AuthLayoutShell({
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-brand-border bg-white p-7 shadow-editorial sm:p-8">
+          <PageTransition className="rounded-2xl border border-brand-border bg-white p-7 shadow-editorial sm:p-8">
             <h1 className="font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-3xl">
               {title}
             </h1>
             <p className="mt-1.5 text-sm text-brand-muted">{subtitle}</p>
             <div className="mt-6">{children}</div>
-          </div>
+          </PageTransition>
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   CheckCircle2,
   Copy,
@@ -25,6 +26,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Modal } from "@/components/ui/modal";
+import { TypingIndicator } from "@/components/ui/typing-indicator";
+import { messageTransition } from "@/lib/motion/variants";
 import {
   createChatSession,
   deleteChatSession,
@@ -526,8 +529,11 @@ function ChatWorkspaceInner(): React.JSX.Element {
               />
             ) : (
               messages.map((msg) => (
-                <div
+                <motion.div
                   key={msg.id}
+                  variants={messageTransition}
+                  initial="hidden"
+                  animate="visible"
                   className={`rounded-xl border p-4 ${msg.role === "USER"
                     ? "ml-auto max-w-[90%] border-brand-navy/15 bg-brand-navy text-white"
                     : "border-brand-border bg-brand-surface/55"
@@ -592,9 +598,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
                           }
                         />
                       ) : (
-                        <p className="text-xs italic text-brand-muted">
-                          Sedang menyiapkan jawaban...
-                        </p>
+                        <TypingIndicator label="Sedang menyiapkan jawaban..." />
                       )}
 
                       {msg.citations.length > 0 && (
@@ -608,7 +612,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
                                 key={`${cit.chunk_id}-${idx}`}
                                 type="button"
                                 onClick={() => void openCitationInViewer(cit)}
-                                className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-colors ${selectedCitation?.chunk_id === cit.chunk_id &&
+                                className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy ${selectedCitation?.chunk_id === cit.chunk_id &&
                                   selectedCitation?.marker === cit.marker
                                   ? "border-brand-navy bg-white"
                                   : "border-brand-border bg-white hover:border-brand-navy/50"
@@ -637,16 +641,14 @@ function ChatWorkspaceInner(): React.JSX.Element {
                       )}
                     </div>
                   )}
-                </div>
+                </motion.div>
               ))
             )}
           </div>
 
           <div className="border-t border-brand-border p-4">
             {stageLabel && (
-              <p className="mb-2 text-xs font-medium text-brand-muted">
-                {stageLabel}
-              </p>
+              <TypingIndicator label={stageLabel} className="mb-2 font-medium" />
             )}
             <form onSubmit={handleSendMessage} className="flex flex-col gap-2 sm:flex-row">
               <input

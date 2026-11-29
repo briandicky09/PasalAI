@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Building2,
   FileText,
@@ -23,12 +24,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
+import { PageTransition } from "@/components/ui/page-transition";
 import { createOrganizationWorkspace } from "@/lib/api/workspaces";
 import {
   formatWorkspaceRole,
   formatWorkspaceType,
   GLOSSARY,
 } from "@/lib/i18n/id";
+import {
+  drawerTransition,
+  modalOverlayTransition,
+} from "@/lib/motion/variants";
 import { cn } from "@/lib/utils/cn";
 
 const NAV_ITEMS = [
@@ -195,7 +201,7 @@ export function AppShell({
                 href={item.href}
                 onClick={() => setMobileNavOpen(false)}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-[background-color,color] duration-150 ease-out",
                   active
                     ? "bg-brand-navy text-white shadow-sm"
                     : "text-brand-muted hover:bg-brand-surface hover:text-brand-ink"
@@ -276,21 +282,35 @@ export function AppShell({
         </div>
       </header>
 
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-brand-navy/40"
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <motion.div
+            key="app-drawer-backdrop"
+            variants={modalOverlayTransition}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="fixed inset-0 z-50 bg-brand-navy/40 lg:hidden"
             onClick={() => setMobileNavOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] border-r border-brand-border bg-white shadow-xl">
+        )}
+        {mobileNavOpen && (
+          <motion.aside
+            key="app-drawer-panel"
+            variants={drawerTransition}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-brand-border bg-white shadow-xl lg:hidden"
+          >
             {sidebarContent}
-          </aside>
-        </div>
-      )}
+          </motion.aside>
+        )}
+      </AnimatePresence>
 
       <main className="min-w-0 flex-1 lg:pl-64">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {children}
+          <PageTransition routeKey={pathname}>{children}</PageTransition>
         </div>
       </main>
 

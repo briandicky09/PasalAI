@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   ChevronDown,
   Database,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { SectionReveal } from "@/components/ui/section-reveal";
+import { fadeIn } from "@/lib/motion/variants";
 import { cn } from "@/lib/utils/cn";
 
 const SECURITY_CONTROLS = [
@@ -127,7 +129,7 @@ export function SecurityAuthority(): React.JSX.Element {
                         Penjelasan
                         <ChevronDown
                           className={cn(
-                            "h-3.5 w-3.5 transition-transform duration-150",
+                            "h-3.5 w-3.5 transition-transform duration-200 ease-out",
                             isOpen && "rotate-180"
                           )}
                         />
@@ -135,9 +137,15 @@ export function SecurityAuthority(): React.JSX.Element {
                     </button>
 
                     {isOpen && (
-                      <p className="mt-2.5 pl-7.5 text-xs leading-relaxed text-slate-300 sm:pl-8 sm:text-sm">
+                      <motion.p
+                        key={`${item.id}-detail`}
+                        variants={fadeIn}
+                        initial="hidden"
+                        animate="visible"
+                        className="mt-2.5 pl-7.5 text-xs leading-relaxed text-slate-300 sm:pl-8 sm:text-sm"
+                      >
                         {item.detail}
-                      </p>
+                      </motion.p>
                     )}
                   </div>
                 );

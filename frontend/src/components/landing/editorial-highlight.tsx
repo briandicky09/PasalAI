@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { SectionReveal } from "@/components/ui/section-reveal";
+import { fadeIn } from "@/lib/motion/variants";
 import { cn } from "@/lib/utils/cn";
 
 interface HighlightSlide {
@@ -86,30 +88,37 @@ export function EditorialHighlight(): React.JSX.Element {
               }}
             >
               <div className="overflow-hidden rounded-[8px] border border-white/25 bg-white p-6 shadow-panel sm:p-8">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-muted">
-                    {activeSlide.tag}
-                  </span>
-                  {activeSlide.statusTone === "verified" ? (
-                    <Badge tone="success">Didukung Dokumen</Badge>
-                  ) : activeSlide.statusTone === "partial" ? (
-                    <Badge tone="warning">Sebagian Scan</Badge>
-                  ) : (
-                    <Badge tone="warning">Informasi Belum Cukup</Badge>
-                  )}
-                </div>
+                <motion.div
+                  key={`${activeSlide.id}-card`}
+                  variants={fadeIn}
+                  initial="hidden"
+                  animate="visible"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-muted">
+                      {activeSlide.tag}
+                    </span>
+                    {activeSlide.statusTone === "verified" ? (
+                      <Badge tone="success">Didukung Dokumen</Badge>
+                    ) : activeSlide.statusTone === "partial" ? (
+                      <Badge tone="warning">Sebagian Scan</Badge>
+                    ) : (
+                      <Badge tone="warning">Informasi Belum Cukup</Badge>
+                    )}
+                  </div>
 
-                <div className="mt-6 rounded-[8px] border border-brand-border bg-[#F8FAFC] p-6">
-                  <p className="text-sm font-semibold text-brand-navy">
-                    {activeSlide.cardTitle}
-                  </p>
-                  <p className="mt-1 text-xs text-brand-muted">
-                    {activeSlide.cardMeta}
-                  </p>
-                  <p className="mt-4 border-l-2 border-brand-navy pl-3.5 text-sm leading-relaxed text-brand-ink">
-                    {activeSlide.cardSnippet}
-                  </p>
-                </div>
+                  <div className="mt-6 rounded-[8px] border border-brand-border bg-[#F8FAFC] p-6">
+                    <p className="text-sm font-semibold text-brand-navy">
+                      {activeSlide.cardTitle}
+                    </p>
+                    <p className="mt-1 text-xs text-brand-muted">
+                      {activeSlide.cardMeta}
+                    </p>
+                    <p className="mt-4 border-l-2 border-brand-navy pl-3.5 text-sm leading-relaxed text-brand-ink">
+                      {activeSlide.cardSnippet}
+                    </p>
+                  </div>
+                </motion.div>
 
                 <div className="mt-6 grid grid-cols-3 gap-3 text-center">
                   {SLIDES.map((s, idx) => (
@@ -118,7 +127,7 @@ export function EditorialHighlight(): React.JSX.Element {
                       type="button"
                       onClick={() => setActiveIndex(idx)}
                       className={cn(
-                        "rounded-[5px] border px-2 py-2 text-xs font-medium transition-colors",
+                        "rounded-[5px] border px-2 py-2 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98]",
                         idx === activeIndex
                           ? "border-brand-navy bg-brand-navy text-white"
                           : "border-brand-border bg-white text-brand-muted hover:text-brand-ink"
@@ -133,18 +142,25 @@ export function EditorialHighlight(): React.JSX.Element {
           </div>
 
           <div className="lg:col-span-6">
-            <blockquote className="font-serif text-2xl font-normal leading-snug tracking-tight text-brand-ink sm:text-3xl lg:text-[34px] lg:leading-[1.22]">
-              {activeSlide.quote}
-            </blockquote>
+            <motion.div
+              key={`${activeSlide.id}-quote`}
+              variants={fadeIn}
+              initial="hidden"
+              animate="visible"
+            >
+              <blockquote className="font-serif text-2xl font-normal leading-snug tracking-tight text-brand-ink sm:text-3xl lg:text-[34px] lg:leading-[1.22]">
+                {activeSlide.quote}
+              </blockquote>
 
-            <div className="mt-8">
-              <p className="text-sm font-semibold text-brand-ink">
-                {activeSlide.authorTitle}
-              </p>
-              <p className="mt-0.5 text-sm text-brand-muted">
-                {activeSlide.subsystem}
-              </p>
-            </div>
+              <div className="mt-8">
+                <p className="text-sm font-semibold text-brand-ink">
+                  {activeSlide.authorTitle}
+                </p>
+                <p className="mt-0.5 text-sm text-brand-muted">
+                  {activeSlide.subsystem}
+                </p>
+              </div>
+            </motion.div>
 
             <Link
               href="/demo"
