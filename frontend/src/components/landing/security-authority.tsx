@@ -92,7 +92,7 @@ export function SecurityAuthority(): React.JSX.Element {
             <div className="mt-7">
               <Link
                 href="/register"
-                className="inline-flex h-10 items-center justify-center rounded-[5px] border border-white/25 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+                className="inline-flex h-10 items-center justify-center rounded-[5px] bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/20"
               >
                 Buat Ruang Kerja
               </Link>
@@ -100,7 +100,7 @@ export function SecurityAuthority(): React.JSX.Element {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="divide-y divide-white/15 border-y border-white/15">
+            <div className="divide-y divide-white/10 border-y border-white/10">
               {SECURITY_CONTROLS.map((item) => {
                 const Icon = item.icon;
                 const isOpen = expandedId === item.id;

@@ -230,7 +230,7 @@ export function LandingHeader(): React.JSX.Element {
                 className={cn(
                   "inline-flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors",
                   openMenu === "fitur" &&
-                    "border-b border-brand-ink text-brand-ink",
+                  "border-b border-brand-ink text-brand-ink",
                   darkHeader
                     ? "text-slate-200 hover:text-white"
                     : "text-brand-ink/80 hover:text-brand-ink"
@@ -256,7 +256,7 @@ export function LandingHeader(): React.JSX.Element {
                 className={cn(
                   "inline-flex items-center gap-1 px-3 py-2 text-sm font-medium transition-colors",
                   openMenu === "kegunaan" &&
-                    "border-b border-brand-ink text-brand-ink",
+                  "border-b border-brand-ink text-brand-ink",
                   darkHeader
                     ? "text-slate-200 hover:text-white"
                     : "text-brand-ink/80 hover:text-brand-ink"
@@ -316,7 +316,7 @@ export function LandingHeader(): React.JSX.Element {
               className={cn(
                 "inline-flex h-9 items-center justify-center rounded-[5px] border px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98]",
                 darkHeader
-                  ? "border-white/25 text-white hover:bg-white/10"
+                  ? "border-transparent bg-white/10 text-white hover:bg-white/20"
                   : "border-brand-border text-brand-ink hover:bg-brand-surface"
               )}
             >

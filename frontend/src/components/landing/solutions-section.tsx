@@ -76,16 +76,16 @@ export function SolutionsSection(): React.JSX.Element {
               </p>
               <Link
                 href="/register"
-                className="mt-6 inline-flex h-10 items-center justify-center rounded-[5px] border border-white/35 bg-white/[0.06] px-4 text-xs font-medium text-white transition-colors hover:bg-white/15"
+                className="mt-6 inline-flex h-10 items-center justify-center rounded-[5px] bg-white/15 px-4 text-xs font-medium text-white transition-colors hover:bg-white/25"
               >
                 Buat Ruang Kerja
               </Link>
             </div>
 
-            <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] bg-white text-brand-ink shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)]">
+            <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] bg-white text-brand-ink shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)] sm:bg-[#0B1426]">
               <MinimalDarkRail activeIdx={2} />
 
-              <div className="min-w-0 flex-1 p-5 sm:p-6">
+              <div className="min-w-0 flex-1 bg-white p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <PasalAiMark variant="dark" container="rounded" size={24} />
@@ -161,16 +161,16 @@ export function SolutionsSection(): React.JSX.Element {
               </p>
               <Link
                 href="/register"
-                className="mt-6 inline-flex h-10 items-center justify-center rounded-[5px] border border-white/35 bg-white/[0.06] px-4 text-xs font-medium text-white transition-colors hover:bg-white/15"
+                className="mt-6 inline-flex h-10 items-center justify-center rounded-[5px] bg-white/15 px-4 text-xs font-medium text-white transition-colors hover:bg-white/25"
               >
                 Mulai Sekarang
               </Link>
             </div>
 
-            <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] bg-white text-brand-ink shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)]">
+            <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] bg-white text-brand-ink shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)] sm:bg-[#0B1426]">
               <MinimalDarkRail activeIdx={0} />
 
-              <div className="min-w-0 flex-1 p-5 sm:p-6">
+              <div className="min-w-0 flex-1 bg-white p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <PasalAiMark variant="dark" container="rounded" size={24} />

@@ -64,7 +64,7 @@ export function LandingFooter(): React.JSX.Element {
   return (
     <footer className="bg-[#0B162B] text-slate-300">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-        <div className="flex flex-col justify-between gap-6 border-b border-white/15 py-14 sm:py-16 lg:flex-row lg:items-center">
+        <div className="flex flex-col justify-between gap-6 border-b border-white/10 py-14 sm:py-16 lg:flex-row lg:items-center">
           <h2 className="max-w-xl font-serif text-3xl font-normal tracking-tight text-white sm:text-4xl">
             Mulai Pahami dan Cek Isi Dokumen Kamu Hari Ini
           </h2>
@@ -77,7 +77,7 @@ export function LandingFooter(): React.JSX.Element {
             </Link>
             <Link
               href="/register"
-              className="inline-flex h-12 items-center justify-center rounded-[5px] border border-white/25 px-6 text-sm font-medium text-white transition-colors hover:bg-white/10"
+              className="inline-flex h-12 items-center justify-center rounded-[5px] bg-white/10 px-6 text-sm font-medium text-white transition-colors hover:bg-white/20"
             >
               Mulai Sekarang
             </Link>

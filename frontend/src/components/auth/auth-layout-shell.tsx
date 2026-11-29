@@ -33,7 +33,7 @@ export function AuthLayoutShell({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/15 bg-white/[0.05] p-5">
+        <div className="rounded-2xl bg-white/[0.07] p-5">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             Akun &amp; Dokumen Terjaga

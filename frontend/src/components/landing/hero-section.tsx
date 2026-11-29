@@ -169,14 +169,14 @@ export function HeroSection(): React.JSX.Element {
               backgroundPosition: "center",
             }}
           >
-            <div className="flex min-w-0 overflow-hidden rounded-[10px] bg-[#F8FAFC] shadow-[0_24px_60px_-15px_rgba(7,15,30,0.5)]">
+            <div className="flex min-w-0 overflow-hidden rounded-[10px] bg-[#F8FAFC] shadow-[0_24px_60px_-15px_rgba(7,15,30,0.5)] lg:bg-[#0B1426]">
               {/* Calm, Minimal Dark Left Sidebar */}
               <aside
                 aria-label="Menu pratinjau ruang kerja PasalAI"
                 className="hidden shrink-0 flex-col justify-between bg-[#0B1426] p-4 text-slate-300 lg:flex lg:w-[200px]"
               >
                 <div>
-                  <div className="border-b border-white/10 pb-3.5">
+                  <div className="border-b border-white/[0.07] pb-3.5">
                     <PasalAiLogo variant="dark" size="xs" />
                   </div>
 
@@ -232,7 +232,7 @@ export function HeroSection(): React.JSX.Element {
                   </div>
                 </div>
 
-                <div className="mt-6 border-t border-white/10 pt-3">
+                <div className="mt-6 border-t border-white/[0.07] pt-3">
                   <span className="inline-flex items-center gap-2 px-1 text-[11px] text-slate-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#2F5D46]" />
                     Tim Kepatuhan · Aktif
@@ -241,7 +241,7 @@ export function HeroSection(): React.JSX.Element {
               </aside>
 
               {/* Bright Main Canvas */}
-              <div className="min-w-0 flex-1 p-5 sm:p-7">
+              <div className="min-w-0 flex-1 bg-[#F8FAFC] p-5 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="font-serif text-xl tracking-tight text-brand-ink sm:text-2xl">
                     Asisten AI — Tim Kepatuhan

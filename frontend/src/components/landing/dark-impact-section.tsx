@@ -120,7 +120,7 @@ export function DarkImpactSection(): React.JSX.Element {
             </div>
             <Link
               href="/demo"
-              className="inline-flex h-10 w-fit items-center justify-center rounded-[5px] border border-white/25 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/10"
+              className="inline-flex h-10 w-fit items-center justify-center rounded-[5px] bg-white/10 px-4 text-xs font-semibold text-white transition-colors hover:bg-white/20"
             >
               Coba Demo
             </Link>
@@ -136,7 +136,7 @@ export function DarkImpactSection(): React.JSX.Element {
                   "rounded-[5px] border px-3.5 py-2 text-xs font-medium transition-colors",
                   idx === activeIdx
                     ? "border-white bg-white font-semibold text-brand-navy"
-                    : "border-white/20 bg-white/[0.04] text-slate-200 hover:bg-white/10"
+                    : "border-transparent bg-white/[0.08] text-slate-200 hover:bg-white/[0.15]"
                 )}
               >
                 {item.tabLabel}
@@ -149,13 +149,13 @@ export function DarkImpactSection(): React.JSX.Element {
             variants={fadeIn}
             initial="hidden"
             animate="visible"
-            className="mt-5 rounded-[10px] border border-white/15 bg-[#15284A] p-6 sm:p-8 lg:p-10"
+            className="mt-5 rounded-[10px] bg-[#15284A] p-6 shadow-[0_20px_50px_-15px_rgba(4,10,24,0.6)] sm:p-8 lg:p-10"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-300">
                 {activeItem.tabLabel}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/20 bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-slate-200">
+              <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-white/[0.09] px-2.5 py-1 text-xs font-medium text-slate-200">
                 {activeItem.isAbstain ? (
                   <ShieldAlert className="h-3.5 w-3.5 text-slate-300" />
                 ) : (
@@ -169,8 +169,8 @@ export function DarkImpactSection(): React.JSX.Element {
               {activeItem.headline}
             </h3>
 
-            <div className="mt-6 grid gap-6 rounded-[8px] border border-white/15 bg-[#0C182E] p-5 sm:p-6 md:grid-cols-2">
-              <div className="md:border-r md:border-white/10 md:pr-6">
+            <div className="mt-6 grid gap-6 rounded-[8px] bg-[#0C182E] p-5 sm:p-6 md:grid-cols-2">
+              <div className="md:border-r md:border-white/[0.08] md:pr-6">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Pertanyaan
                 </p>
@@ -208,7 +208,7 @@ export function DarkImpactSection(): React.JSX.Element {
               Aturan &amp; Batas Sistem yang Jelas
             </h2>
 
-            <div className="mt-10 divide-y divide-white/15 border-y border-white/15">
+            <div className="mt-10 divide-y divide-white/10 border-y border-white/10">
               {ARCHITECTURAL_LEDGER.map((row) => (
                 <div
                   key={row.label}

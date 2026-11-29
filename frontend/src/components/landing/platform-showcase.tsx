@@ -373,7 +373,7 @@ export function PlatformShowcase(): React.JSX.Element {
                   backgroundPosition: "center",
                 }}
               >
-                <div className="flex min-h-[380px] overflow-hidden rounded-[10px] bg-white text-brand-ink shadow-[0_24px_60px_-15px_rgba(7,15,30,0.5)]">
+                <div className="flex min-h-[380px] overflow-hidden rounded-[10px] bg-white text-brand-ink shadow-[0_24px_60px_-15px_rgba(7,15,30,0.5)] sm:bg-[#0B1426]">
                   <div
                     aria-hidden="true"
                     className="hidden w-12 shrink-0 flex-col items-center justify-between bg-[#0B1426] py-5 sm:flex"
@@ -405,7 +405,7 @@ export function PlatformShowcase(): React.JSX.Element {
                     variants={fadeIn}
                     initial="hidden"
                     animate="visible"
-                    className="flex min-w-0 flex-1 flex-col justify-between p-6 sm:p-7"
+                    className="flex min-w-0 flex-1 flex-col justify-between bg-white p-6 sm:p-7"
                   >
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border pb-4">
