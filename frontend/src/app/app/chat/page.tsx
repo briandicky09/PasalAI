@@ -8,15 +8,18 @@ import {
   Copy,
   FileText,
   MessageSquarePlus,
+  MessageSquareText,
   Pencil,
   Send,
   ShieldAlert,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import { CitedAnswerText } from "@/components/chat/cited-text";
+import {
+  CitedAnswerText,
+  formatCitationLabel,
+} from "@/components/chat/cited-text";
 import { PdfCitationViewer } from "@/components/pdf-viewer/pdf-citation-viewer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -321,11 +324,11 @@ function ChatWorkspaceInner(): React.JSX.Element {
               prev.map((m) =>
                 m.id === tempAssistantId
                   ? {
-                      ...m,
-                      answer_status: "ABSTAINED",
-                      abstention_reason: ev.data.message,
-                      content: m.content || ev.data.message,
-                    }
+                    ...m,
+                    answer_status: "ABSTAINED",
+                    abstention_reason: ev.data.message,
+                    content: m.content || ev.data.message,
+                  }
                   : m
               )
             );
@@ -368,7 +371,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
             <strong className="text-brand-ink">
               {activeWorkspace?.name ?? "-"}
             </strong>{" "}
-            · Klik penanda [c1] pada jawaban untuk membuka halaman PDF aslinya.
+            · Klik nomor sumber pada jawaban untuk membuka halaman PDF aslinya.
           </p>
         </div>
 
@@ -385,14 +388,14 @@ function ChatWorkspaceInner(): React.JSX.Element {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800"
+          className="rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-2.5 text-xs text-brand-ink"
         >
           {error}
         </div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <aside className="rounded-2xl border border-brand-border bg-white p-4 lg:col-span-3">
+        <aside className="min-w-0 rounded-2xl border border-brand-border bg-white p-4 lg:col-span-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
             {GLOSSARY.chatHistory} ({sessions.length})
           </p>
@@ -407,11 +410,10 @@ function ChatWorkspaceInner(): React.JSX.Element {
               sessions.map((s) => (
                 <div
                   key={s.id}
-                  className={`group rounded-lg border p-2.5 text-xs transition-colors ${
-                    s.id === activeSessionId
-                      ? "border-brand-navy bg-brand-surface"
-                      : "border-transparent hover:bg-brand-surface/70"
-                  }`}
+                  className={`group rounded-lg border p-2.5 text-xs transition-colors ${s.id === activeSessionId
+                    ? "border-brand-navy bg-brand-surface"
+                    : "border-transparent hover:bg-brand-surface/70"
+                    }`}
                 >
                   {renamingId === s.id ? (
                     <div className="flex gap-1">
@@ -454,7 +456,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
                           type="button"
                           onClick={() => void handleDeleteSession(s.id)}
                           aria-label="Hapus percakapan"
-                          className="rounded p-1 text-brand-muted hover:text-rose-700"
+                          className="rounded p-1 text-brand-muted hover:text-[#9F1239]"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -473,7 +475,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
             {indexedDocs.length === 0 ? (
               <p className="mt-2 text-xs text-brand-muted">
                 Belum ada dokumen yang siap digunakan.{" "}
-                <Link href="/app/documents" className="text-brand-blue underline">
+                <Link href="/app/documents" className="font-medium text-brand-navy underline">
                   Unggah Dokumen
                 </Link>
               </p>
@@ -496,7 +498,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
                               : prev.filter((id) => id !== doc.id)
                           );
                         }}
-                        className="rounded border-brand-border text-brand-blue"
+                        className="rounded border-brand-border text-brand-navy"
                       />
                       <span className="truncate">{doc.title}</span>
                     </label>
@@ -508,14 +510,13 @@ function ChatWorkspaceInner(): React.JSX.Element {
         </aside>
 
         <section
-          className={`flex flex-col rounded-2xl border border-brand-border bg-white ${
-            selectedCitation ? "lg:col-span-9 xl:col-span-5" : "lg:col-span-9"
-          }`}
+          className={`flex min-w-0 flex-col rounded-2xl border border-brand-border bg-white ${selectedCitation ? "lg:col-span-9 xl:col-span-5" : "lg:col-span-9"
+            }`}
         >
           <div className="min-h-[420px] max-h-[600px] flex-1 space-y-4 overflow-y-auto p-5">
             {messages.length === 0 ? (
               <EmptyState
-                icon={<Sparkles className="h-5 w-5" />}
+                icon={<MessageSquareText className="h-5 w-5" />}
                 title={UI_COMMON.messages.askDocumentsPrompt}
                 description={
                   indexedDocs.length > 0
@@ -527,11 +528,10 @@ function ChatWorkspaceInner(): React.JSX.Element {
               messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`rounded-xl border p-4 ${
-                    msg.role === "USER"
-                      ? "ml-auto max-w-[90%] border-brand-navy/15 bg-brand-navy text-white"
-                      : "border-brand-border bg-brand-surface/55"
-                  }`}
+                  className={`rounded-xl border p-4 ${msg.role === "USER"
+                    ? "ml-auto max-w-[90%] border-brand-navy/15 bg-brand-navy text-white"
+                    : "border-brand-border bg-brand-surface/55"
+                    }`}
                 >
                   {msg.role === "USER" ? (
                     <p className="text-sm leading-relaxed">{msg.content}</p>
@@ -577,7 +577,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
 
                       {msg.answer_status === "ABSTAINED" &&
                         msg.abstention_reason && (
-                          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
+                          <div className="rounded-lg border border-brand-border border-l-2 border-l-stone-500 bg-white p-3 text-xs leading-relaxed text-brand-ink">
                             {msg.abstention_reason}
                           </div>
                         )}
@@ -608,17 +608,16 @@ function ChatWorkspaceInner(): React.JSX.Element {
                                 key={`${cit.chunk_id}-${idx}`}
                                 type="button"
                                 onClick={() => void openCitationInViewer(cit)}
-                                className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-colors ${
-                                  selectedCitation?.chunk_id === cit.chunk_id &&
+                                className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-colors ${selectedCitation?.chunk_id === cit.chunk_id &&
                                   selectedCitation?.marker === cit.marker
-                                    ? "border-brand-blue bg-brand-blueSoft/60"
-                                    : "border-brand-border bg-white hover:border-brand-blue/50"
-                                }`}
+                                  ? "border-brand-navy bg-white"
+                                  : "border-brand-border bg-white hover:border-brand-navy/50"
+                                  }`}
                               >
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5 font-semibold text-brand-navy">
-                                    <span className="rounded bg-brand-blueSoft px-1.5 py-0.5 text-[10px] text-brand-blue">
-                                      {cit.marker}
+                                    <span className="rounded-[4px] border border-brand-border bg-brand-surface px-1.5 py-0.5 text-[10px] text-brand-ink">
+                                      {formatCitationLabel(cit.marker)}
                                     </span>
                                     <span className="truncate">
                                       {cit.document_title ?? "Dokumen PDF"}
@@ -645,11 +644,11 @@ function ChatWorkspaceInner(): React.JSX.Element {
 
           <div className="border-t border-brand-border p-4">
             {stageLabel && (
-              <p className="mb-2 text-xs font-medium text-brand-blue">
+              <p className="mb-2 text-xs font-medium text-brand-muted">
                 {stageLabel}
               </p>
             )}
-            <form onSubmit={handleSendMessage} className="flex gap-2">
+            <form onSubmit={handleSendMessage} className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
                 value={inputText}
@@ -657,11 +656,12 @@ function ChatWorkspaceInner(): React.JSX.Element {
                 disabled={streaming}
                 aria-label="Tulis pertanyaan tentang dokumen kamu"
                 placeholder="Tanya apa saja tentang isi dokumen yang sudah diunggah..."
-                className="flex-1 rounded-xl border border-brand-border bg-white px-4 py-2.5 text-sm text-brand-ink focus:border-brand-blue focus:outline-none disabled:bg-brand-surface"
+                className="min-w-0 flex-1 rounded-xl border border-brand-border bg-white px-4 py-2.5 text-sm text-brand-ink focus:border-brand-navy focus:outline-none disabled:bg-brand-surface"
               />
               <Button
                 type="submit"
                 variant="dark"
+                className="w-full shrink-0 sm:w-auto"
                 disabled={!inputText.trim() || streaming}
                 loading={streaming}
               >
@@ -676,7 +676,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
           <aside className="hidden rounded-2xl border border-brand-border bg-white p-4 xl:col-span-4 xl:block">
             <div className="mb-3 flex items-center justify-between border-b border-brand-border pb-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-brand-ink">
-                <FileText className="h-4 w-4 text-brand-blue" />
+                <FileText className="h-4 w-4 text-brand-muted" />
                 Halaman PDF Sumber
               </div>
               <button
@@ -710,7 +710,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
         title={selectedCitation?.document_title ?? "Sumber PDF"}
         description={
           selectedCitation
-            ? `Kutipan ${selectedCitation.marker} · Halaman ${selectedCitation.page_number}`
+            ? `${formatCitationLabel(selectedCitation.marker)} · Halaman ${selectedCitation.page_number}`
             : undefined
         }
         size="full"

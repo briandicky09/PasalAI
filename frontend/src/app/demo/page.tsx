@@ -7,13 +7,16 @@ import {
   Eye,
   FileText,
   LockKeyhole,
+  MessageSquareText,
   Send,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 
 import { PasalAiLogo } from "@/components/brand/pasalai-logo";
-import { CitedAnswerText } from "@/components/chat/cited-text";
+import {
+  CitedAnswerText,
+  formatCitationLabel,
+} from "@/components/chat/cited-text";
 import { PdfCitationViewer } from "@/components/pdf-viewer/pdf-citation-viewer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -172,11 +175,11 @@ export default function PublicDemoPage(): React.JSX.Element {
               prev.map((item) =>
                 item.id === exchangeId
                   ? {
-                      ...item,
-                      answerStatus: "ABSTAINED",
-                      abstentionReason: ev.data.message,
-                      answer: item.answer || ev.data.message,
-                    }
+                    ...item,
+                    answerStatus: "ABSTAINED",
+                    abstentionReason: ev.data.message,
+                    answer: item.answer || ev.data.message,
+                  }
                   : item
               )
             );
@@ -205,19 +208,21 @@ export default function PublicDemoPage(): React.JSX.Element {
             <Link href="/" aria-label="Halaman Utama PasalAI">
               <PasalAiLogo size="md" />
             </Link>
-            <Badge tone="info">Demo Gratis</Badge>
+            <Badge tone="info" className="hidden sm:inline-flex">
+              Demo Gratis
+            </Badge>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <Link
               href="/login"
-              className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-surface"
+              className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-surface sm:px-3"
             >
               Masuk
             </Link>
             <Link
               href="/register"
-              className="rounded-lg bg-brand-navy px-4 py-2 text-sm font-medium text-white hover:bg-brand-navyDeep"
+              className="whitespace-nowrap rounded-lg bg-brand-navy px-3 py-2 text-sm font-medium text-white hover:bg-brand-navyDeep sm:px-4"
             >
               Daftar Sekarang
             </Link>
@@ -239,7 +244,7 @@ export default function PublicDemoPage(): React.JSX.Element {
           </div>
 
           <div className="flex items-start gap-2.5 rounded-xl border border-brand-border bg-white px-4 py-3 text-xs text-brand-muted lg:max-w-sm">
-            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-brand-blue" />
+            <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-brand-muted" />
             <span>
               <strong className="text-brand-ink">Aman &amp; Terpisah:</strong>{" "}
               Demo ini hanya memakai contoh dokumen umum dan tidak pernah
@@ -251,14 +256,14 @@ export default function PublicDemoPage(): React.JSX.Element {
         {initError && (
           <div
             role="alert"
-            className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
+            className="rounded-xl border border-brand-border border-l-2 border-l-[#8A6D3B] bg-white px-4 py-3 text-xs leading-relaxed text-brand-ink"
           >
             <strong>Info Koneksi Demo:</strong> {initError}
           </div>
         )}
 
         <div className="grid gap-6 lg:grid-cols-12">
-          <aside className="space-y-5 lg:col-span-4">
+          <aside className="min-w-0 space-y-5 lg:col-span-4">
             <Card className="p-5">
               <h2 className="text-sm font-semibold text-brand-ink">
                 Contoh Dokumen Tersedia
@@ -296,7 +301,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                                   : prev.filter((id) => id !== doc.id)
                               )
                             }
-                            className="mt-0.5 rounded border-brand-border text-brand-blue"
+                            className="mt-0.5 rounded border-brand-border text-brand-navy"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-semibold text-brand-ink">
@@ -354,7 +359,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                       type="button"
                       disabled={streaming}
                       onClick={() => void submitDemoQuestion(prompt.question)}
-                      className="w-full rounded-xl border border-brand-border bg-white p-3 text-left transition-colors hover:border-brand-blue/50 hover:bg-brand-surface disabled:opacity-50"
+                      className="w-full rounded-xl border border-brand-border bg-white p-3 text-left transition-colors hover:border-brand-navy/50 hover:bg-brand-surface disabled:opacity-50"
                     >
                       <div className="mb-1 flex items-center justify-between gap-2">
                         <Badge
@@ -375,11 +380,11 @@ export default function PublicDemoPage(): React.JSX.Element {
             </Card>
           </aside>
 
-          <section className="flex flex-col rounded-2xl border border-brand-border bg-white lg:col-span-8">
+          <section className="flex min-w-0 flex-col rounded-2xl border border-brand-border bg-white lg:col-span-8">
             <div className="border-b border-brand-border px-6 py-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
-                  <Sparkles className="h-4 w-4 text-brand-blue" />
+                  <MessageSquareText className="h-4 w-4 text-brand-muted" />
                   {GLOSSARY.aiAssistant} (Mode Demo)
                 </div>
                 <span className="text-[11px] text-brand-muted">
@@ -393,7 +398,7 @@ export default function PublicDemoPage(): React.JSX.Element {
             {askError && (
               <div
                 role="alert"
-                className="mx-6 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800"
+                className="mx-6 mt-4 rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-2.5 text-xs text-brand-ink"
               >
                 {askError}
               </div>
@@ -437,7 +442,7 @@ export default function PublicDemoPage(): React.JSX.Element {
 
                       {item.answerStatus === "ABSTAINED" &&
                         item.abstentionReason && (
-                          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
+                          <div className="rounded-lg border border-brand-border border-l-2 border-l-stone-500 bg-white p-3 text-xs leading-relaxed text-brand-ink">
                             {item.abstentionReason}
                           </div>
                         )}
@@ -480,11 +485,11 @@ export default function PublicDemoPage(): React.JSX.Element {
                                     cit
                                   )
                                 }
-                                className="rounded-lg border border-brand-border bg-white p-2.5 text-left text-xs transition-colors hover:border-brand-blue"
+                                className="rounded-lg border border-brand-border bg-white p-2.5 text-left text-xs transition-colors hover:border-brand-navy"
                               >
                                 <div className="flex items-center justify-between gap-2 font-semibold text-brand-navy">
-                                  <span>{cit.marker}</span>
-                                  <span className="text-[10px] text-brand-blue">
+                                  <span>{formatCitationLabel(cit.marker)}</span>
+                                  <span className="text-[10px] text-brand-ink">
                                     Hal. {cit.page_number}
                                   </span>
                                 </div>
@@ -504,7 +509,7 @@ export default function PublicDemoPage(): React.JSX.Element {
 
             <div className="border-t border-brand-border p-4">
               {stageLabel && (
-                <p className="mb-2 text-xs font-medium text-brand-blue">
+                <p className="mb-2 text-xs font-medium text-brand-muted">
                   {stageLabel}
                 </p>
               )}
@@ -513,7 +518,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                   e.preventDefault();
                   void submitDemoQuestion(question);
                 }}
-                className="flex gap-2"
+                className="flex flex-col gap-2 sm:flex-row"
               >
                 <input
                   id="demo-question-input"
@@ -524,11 +529,12 @@ export default function PublicDemoPage(): React.JSX.Element {
                   onChange={(e) => setQuestion(e.target.value)}
                   disabled={streaming}
                   placeholder="Tulis pertanyaan tentang contoh dokumen di sini..."
-                  className="flex-1 rounded-xl border border-brand-border bg-white px-4 py-2.5 text-sm text-brand-ink focus:border-brand-blue focus:outline-none disabled:bg-brand-surface"
+                  className="min-w-0 flex-1 rounded-xl border border-brand-border bg-white px-4 py-2.5 text-sm text-brand-ink focus:border-brand-navy focus:outline-none disabled:bg-brand-surface"
                 />
                 <Button
                   type="submit"
                   variant="dark"
+                  className="w-full shrink-0 sm:w-auto"
                   disabled={!question.trim() || streaming}
                   loading={streaming}
                 >
@@ -550,7 +556,7 @@ export default function PublicDemoPage(): React.JSX.Element {
         title={previewTitle || "Dokumen Contoh"}
         description={
           activeCitation
-            ? `Kutipan ${activeCitation.marker} · Halaman ${activeCitation.page_number}`
+            ? `${formatCitationLabel(activeCitation.marker)} · Halaman ${activeCitation.page_number}`
             : "Tampilan File PDF Contoh"
         }
         size="full"
@@ -568,12 +574,12 @@ export default function PublicDemoPage(): React.JSX.Element {
           onRefreshUrl={
             activeCitation
               ? () =>
-                  openDemoPdf(
-                    activeCitation.document_id,
-                    previewTitle,
-                    activeCitation.page_number,
-                    activeCitation
-                  )
+                openDemoPdf(
+                  activeCitation.document_id,
+                  previewTitle,
+                  activeCitation.page_number,
+                  activeCitation
+                )
               : undefined
           }
         />

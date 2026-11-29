@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, FileWarning, ShieldAlert } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { SectionReveal } from "@/components/ui/section-reveal";
 import { cn } from "@/lib/utils/cn";
 
@@ -28,25 +29,25 @@ const SLIDES: HighlightSlide[] = [
     quote:
       "“Setiap jawaban penting harus bisa dicek langsung ke halaman dan kalimat asli di dokumen, supaya kamu tidak perlu menebak apakah jawabannya benar.”",
     authorTitle: "Cara Kerja PasalAI",
-    subsystem: "Penanda Kutipan Sumber [c1], [c2]",
+    subsystem: "Tautan Langsung ke Halaman Sumber",
     cardTitle: "Contoh Penautan ke Halaman PDF",
-    cardMeta: "Aturan Kerja & Kepatuhan · Halaman 14 · Pasal 12",
+    cardMeta: "Aturan_Arsip_Internal.pdf · Halaman 14 · Pasal 12",
     cardSnippet:
-      "Setiap nomor [c1] pada jawaban mengarah langsung ke kutipan dan halaman PDF asli yang mendukungnya.",
+      "Setiap rujukan pada jawaban mengarah langsung ke kutipan dan halaman PDF asli yang mendukungnya.",
     statusTone: "verified",
   },
   {
     id: "mixed-pdf",
-    tabShort: "Hasil Pindai",
-    tag: "INFO DOKUMEN HASIL PINDAI",
+    tabShort: "Sebagian Scan",
+    tag: "INFO DOKUMEN HASIL SCAN",
     quote:
-      "“Jika satu file PDF berisi gabungan halaman teks dan halaman gambar hasil pindai (scan), bagian teksnya tetap bisa kamu cari dan tanyakan.”",
+      "“Jika satu file PDF berisi gabungan halaman teks dan halaman gambar scan, bagian teksnya tetap bisa kamu cari dan tanyakan.”",
     authorTitle: "Pemrosesan Dokumen PasalAI",
-    subsystem: "Pemeriksa Halaman Teks & Gambar Pindai",
+    subsystem: "Pemeriksa Halaman Teks & Gambar Scan",
     cardTitle: "Laporan Kondisi File PDF",
-    cardMeta: "24 halaman berisi teks · 3 halaman berupa gambar pindai",
+    cardMeta: "24 halaman berisi teks · 3 halaman berupa gambar scan",
     cardSnippet:
-      "PasalAI memberi tahu secara jelas halaman mana yang berupa gambar pindai tanpa membuang isi teks yang masih terbaca.",
+      "PasalAI memberi tahu secara jelas halaman mana yang berupa gambar scan tanpa membuang isi teks yang masih terbaca.",
     statusTone: "partial",
   },
   {
@@ -74,57 +75,59 @@ export function EditorialHighlight(): React.JSX.Element {
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
         <SectionReveal className="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-[8px] border border-brand-border bg-white p-6 sm:p-10">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-blue">
-                  {activeSlide.tag}
-                </span>
-                {activeSlide.statusTone === "verified" ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Didukung Dokumen
+            <div
+              className="overflow-hidden rounded-[12px] p-4 sm:p-6"
+              style={{
+                backgroundColor: "#0F1E38",
+                backgroundImage:
+                  "linear-gradient(155deg, rgba(15,30,56,0.38) 0%, rgba(11,20,38,0.5) 100%), url('/images/textures/canvas-navy-mineral.png')",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+            >
+              <div className="overflow-hidden rounded-[8px] border border-white/25 bg-white p-6 shadow-panel sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-muted">
+                    {activeSlide.tag}
                   </span>
-                ) : activeSlide.statusTone === "partial" ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
-                    <FileWarning className="h-3.5 w-3.5" />
-                    Sebagian Hasil Pindai
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-[4px] bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800">
-                    <ShieldAlert className="h-3.5 w-3.5" />
-                    Informasi Belum Cukup
-                  </span>
-                )}
-              </div>
+                  {activeSlide.statusTone === "verified" ? (
+                    <Badge tone="success">Didukung Dokumen</Badge>
+                  ) : activeSlide.statusTone === "partial" ? (
+                    <Badge tone="warning">Sebagian Scan</Badge>
+                  ) : (
+                    <Badge tone="warning">Informasi Belum Cukup</Badge>
+                  )}
+                </div>
 
-              <div className="mt-6 rounded-[6px] border border-brand-border bg-brand-surface/75 p-6">
-                <p className="text-xs font-semibold text-brand-navy">
-                  {activeSlide.cardTitle}
-                </p>
-                <p className="mt-1 text-xs text-brand-muted">
-                  {activeSlide.cardMeta}
-                </p>
-                <p className="mt-4 border-l-2 border-brand-blue pl-3.5 text-sm leading-relaxed text-brand-ink">
-                  {activeSlide.cardSnippet}
-                </p>
-              </div>
+                <div className="mt-6 rounded-[6px] border border-brand-border bg-brand-surface/75 p-6">
+                  <p className="text-xs font-semibold text-brand-navy">
+                    {activeSlide.cardTitle}
+                  </p>
+                  <p className="mt-1 text-xs text-brand-muted">
+                    {activeSlide.cardMeta}
+                  </p>
+                  <p className="mt-4 border-l-2 border-brand-navy pl-3.5 text-sm leading-relaxed text-brand-ink">
+                    {activeSlide.cardSnippet}
+                  </p>
+                </div>
 
-              <div className="mt-6 grid grid-cols-3 gap-3 text-center">
-                {SLIDES.map((s, idx) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setActiveIndex(idx)}
-                    className={cn(
-                      "rounded-[5px] border px-2 py-2 text-xs font-medium transition-colors",
-                      idx === activeIndex
-                        ? "border-brand-navy bg-brand-navy text-white"
-                        : "border-brand-border bg-white text-brand-muted hover:text-brand-ink"
-                    )}
-                  >
-                    0{idx + 1} · {s.tabShort}
-                  </button>
-                ))}
+                <div className="mt-6 grid grid-cols-3 gap-3 text-center">
+                  {SLIDES.map((s, idx) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setActiveIndex(idx)}
+                      className={cn(
+                        "rounded-[5px] border px-2 py-2 text-xs font-medium transition-colors",
+                        idx === activeIndex
+                          ? "border-brand-navy bg-brand-navy text-white"
+                          : "border-brand-border bg-white text-brand-muted hover:text-brand-ink"
+                      )}
+                    >
+                      0{idx + 1} · {s.tabShort}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
@@ -145,7 +148,7 @@ export function EditorialHighlight(): React.JSX.Element {
 
             <Link
               href="/demo"
-              className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand-ink transition-colors hover:text-brand-blue"
+              className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-brand-ink underline-offset-2 transition-colors hover:underline"
             >
               Coba Demo
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

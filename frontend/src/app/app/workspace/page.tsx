@@ -287,19 +287,19 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"
+          className="rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-3 text-xs text-brand-ink"
         >
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+        <div className="rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface px-4 py-3 text-xs text-brand-ink">
           {notice}
         </div>
       )}
 
       {devInviteToken && (
-        <div className="rounded-xl border border-blue-200 bg-brand-blueSoft p-4 text-xs text-brand-ink">
+        <div className="rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface p-4 text-xs text-brand-ink">
           <p className="font-semibold text-brand-navy">
             Tautan Undangan Langsung:
           </p>
@@ -325,7 +325,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
 
       <Card className="p-6">
         <div className="flex items-center gap-2 border-b border-brand-border pb-3">
-          <Shield className="h-4 w-4 text-brand-blue" />
+          <Shield className="h-4 w-4 text-brand-muted" />
           <h2 className="text-sm font-semibold text-brand-ink">
             Informasi Ruang Kerja
           </h2>
@@ -371,7 +371,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
           <Card className="p-6 lg:col-span-7">
             <div className="flex items-center justify-between border-b border-brand-border pb-3">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-brand-blue" />
+                <Users className="h-4 w-4 text-brand-muted" />
                 <h2 className="text-sm font-semibold text-brand-ink">
                   Anggota ({members.length})
                 </h2>
@@ -392,7 +392,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
                       <p className="truncate text-sm font-medium text-brand-ink">
                         {member.full_name}{" "}
                         {isSelf && (
-                          <span className="text-xs text-brand-blue">(Kamu)</span>
+                          <span className="text-xs text-brand-muted">(Kamu)</span>
                         )}
                       </p>
                       <p className="truncate text-xs text-brand-muted">
@@ -424,7 +424,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
                             variant="ghost"
                             onClick={() => void handleRemoveMember(member.user_id)}
                             aria-label={`Keluarkan ${member.full_name}`}
-                            className="text-rose-700 hover:bg-rose-50"
+                            className="text-[#9F1239] hover:bg-brand-surface"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -443,7 +443,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
 
           <Card className="p-6 lg:col-span-5">
             <div className="flex items-center gap-2 border-b border-brand-border pb-3">
-              <MailPlus className="h-4 w-4 text-brand-blue" />
+              <MailPlus className="h-4 w-4 text-brand-muted" />
               <h2 className="text-sm font-semibold text-brand-ink">
                 Undang Anggota
               </h2>
@@ -547,7 +547,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
         <Card className="p-6">
           <div className="flex items-center justify-between border-b border-brand-border pb-3">
             <div className="flex items-center gap-2">
-              <ScrollText className="h-4 w-4 text-brand-blue" />
+              <ScrollText className="h-4 w-4 text-brand-muted" />
               <h2 className="text-sm font-semibold text-brand-ink">
                 Catatan Aktivitas ({auditTotal})
               </h2>
@@ -609,14 +609,14 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
       )}
 
       {isOwner && isOrg && workspace && (
-        <Card className="border-rose-200 bg-rose-50/40 p-6">
+        <Card className="border-brand-border border-l-2 border-l-[#9F1239] bg-white p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-rose-900">
-                <AlertTriangle className="h-4 w-4 text-rose-600" />
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-brand-ink">
+                <AlertTriangle className="h-4 w-4 text-[#9F1239]" />
                 Hapus Ruang Kerja Organisasi
               </h2>
-              <p className="mt-1 text-xs text-rose-800">
+              <p className="mt-1 text-xs text-brand-muted">
                 Menghapus ruang kerja akan menghapus semua dokumen, riwayat
                 percakapan, dan akses anggota secara permanen.
               </p>

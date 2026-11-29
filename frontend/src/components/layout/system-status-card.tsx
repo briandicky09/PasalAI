@@ -109,7 +109,7 @@ export function SystemStatusCard(): React.JSX.Element {
       )}
 
       {state.kind === "error" && (
-        <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div className="mt-4 rounded-lg border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-3 text-sm text-brand-ink">
           {state.message}
         </div>
       )}

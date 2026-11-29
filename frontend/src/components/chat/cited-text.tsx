@@ -4,6 +4,17 @@ import * as React from "react";
 
 import type { CitationPublic } from "@/lib/api/chat";
 
+export function extractCitationNumber(marker: string): string | null {
+  const match = /^\[?c(\d+)\]?$/i.exec(marker.trim());
+  return match ? match[1] : null;
+}
+
+export function formatCitationLabel(marker: string): string {
+  const num = extractCitationNumber(marker);
+  if (num) return `Sumber ${num}`;
+  return marker.replace(/^\[|\]$/g, "").trim();
+}
+
 interface CitedAnswerTextProps {
   content: string;
   citations: CitationPublic[];
@@ -30,33 +41,38 @@ export function CitedAnswerText({
   }, [citations]);
 
   const segments = React.useMemo(
-    () => content.split(/(\[c\d+\])/g),
+    () => content.split(/(\s*\[c\d+\])/g),
     [content]
   );
 
   return (
     <div className="whitespace-pre-wrap text-sm leading-relaxed text-brand-ink">
       {segments.map((part, index) => {
-        const matched = /^\[c\d+\]$/.test(part)
-          ? citationByMarker.get(part)
-          : undefined;
-        if (!matched) {
+        const token = part.trim();
+        if (!/^\[c\d+\]$/.test(token)) {
           return <React.Fragment key={index}>{part}</React.Fragment>;
         }
-        const isActive = activeMarker === matched.marker || activeMarker === part;
+        const matched = citationByMarker.get(token);
+        if (!matched) {
+          return null;
+        }
+        const num = extractCitationNumber(token) ?? "1";
+        const isActive =
+          activeMarker === matched.marker || activeMarker === token;
         return (
           <button
             key={index}
             type="button"
             onClick={() => onSelectCitation(matched)}
+            aria-label={`Sumber ${num} — Halaman ${matched.page_number}`}
             title={`${matched.document_title ?? "Dokumen"} — Halaman ${matched.page_number}`}
-            className={`mx-0.5 inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold transition-colors ${
+            className={`ml-1 mr-0.5 inline-flex items-center rounded-[4px] border px-1.5 py-0.5 align-baseline text-[10px] font-semibold transition-colors ${
               isActive
-                ? "bg-brand-navy text-white"
-                : "bg-brand-blueSoft text-brand-blue hover:bg-blue-200/70"
+                ? "border-brand-navy bg-brand-navy text-white"
+                : "border-brand-border bg-brand-surface text-brand-ink hover:border-brand-navy hover:bg-brand-navy hover:text-white"
             }`}
           >
-            {part}
+            {num}
           </button>
         );
       })}

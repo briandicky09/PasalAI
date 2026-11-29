@@ -131,13 +131,13 @@ export default function AccountSettingsPage(): React.JSX.Element {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"
+          className="rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-3 text-xs text-brand-ink"
         >
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+        <div className="rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface px-4 py-3 text-xs text-brand-ink">
           {notice}
         </div>
       )}
@@ -145,7 +145,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6">
           <div className="flex items-center gap-2 border-b border-brand-border pb-3">
-            <User className="h-4 w-4 text-brand-blue" />
+            <User className="h-4 w-4 text-brand-muted" />
             <h2 className="text-sm font-semibold text-brand-ink">Profil Kamu</h2>
           </div>
 
@@ -177,7 +177,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
 
         <Card className="p-6">
           <div className="flex items-center gap-2 border-b border-brand-border pb-3">
-            <KeyRound className="h-4 w-4 text-brand-blue" />
+            <KeyRound className="h-4 w-4 text-brand-muted" />
             <h2 className="text-sm font-semibold text-brand-ink">
               Ubah Kata Sandi
             </h2>
@@ -214,7 +214,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
       <Card className="p-6">
         <div className="flex flex-col justify-between gap-3 border-b border-brand-border pb-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
-            <Laptop className="h-4 w-4 text-brand-blue" />
+            <Laptop className="h-4 w-4 text-brand-muted" />
             <h2 className="text-sm font-semibold text-brand-ink">
               Perangkat yang Sedang Masuk ({sessions.length})
             </h2>
@@ -223,7 +223,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
             size="sm"
             variant="secondary"
             onClick={() => void logoutAll()}
-            className="text-rose-700 hover:bg-rose-50"
+            className="text-[#9F1239] hover:bg-brand-surface"
           >
             <LogOut className="h-3.5 w-3.5" />
             Keluar dari Semua Perangkat

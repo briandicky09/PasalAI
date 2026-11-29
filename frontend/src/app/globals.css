@@ -17,6 +17,31 @@ body {
 }
 
 ::selection {
-  background-color: #dbeafe;
+  background-color: #e2e8f0;
   color: #172033;
+}
+
+@keyframes pasalFloatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-float-slow {
+  animation: pasalFloatSlow 5.5s ease-in-out infinite;
+}
+
+.animate-float-slow-delayed {
+  animation: pasalFloatSlow 6.5s ease-in-out 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-slow-delayed {
+    animation: none;
+  }
 }

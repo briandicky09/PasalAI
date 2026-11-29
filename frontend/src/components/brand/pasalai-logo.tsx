@@ -54,17 +54,24 @@ export function PasalAiLogo({
         />
         <path
           d="M12.5 16H19.5"
-          stroke={isDarkSurface ? "#2563EB" : "#93C5FD"}
+          stroke={isDarkSurface ? "#64748B" : "#CBD5E1"}
           strokeWidth="1.75"
           strokeLinecap="round"
         />
         <path
           d="M12.5 19.5H16.5"
-          stroke={isDarkSurface ? "#2563EB" : "#93C5FD"}
+          stroke={isDarkSurface ? "#64748B" : "#CBD5E1"}
           strokeWidth="1.75"
           strokeLinecap="round"
         />
-        <rect x="19.5" y="19" width="4.5" height="4.5" rx="1.1" fill="#2563EB" />
+        <rect
+          x="19.5"
+          y="19"
+          width="4.5"
+          height="4.5"
+          rx="1.1"
+          fill={isDarkSurface ? "#172B4D" : "#FFFFFF"}
+        />
       </svg>
       {showWordmark && (
         <span
@@ -76,7 +83,7 @@ export function PasalAiLogo({
             isDarkSurface ? "text-white" : "text-brand-ink"
           )}
         >
-          Pasal<span className={isDarkSurface ? "text-blue-300" : "text-brand-blue"}>AI</span>
+          Pasal<span className={isDarkSurface ? "text-slate-300" : "text-brand-muted"}>AI</span>
         </span>
       )}
     </span>

@@ -33,7 +33,7 @@ export function AuthLayoutShell({
         </div>
 
         <div className="rounded-2xl border border-white/15 bg-white/[0.05] p-5">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-300">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             Akun &amp; Dokumen Terjaga
           </div>
@@ -52,7 +52,7 @@ export function AuthLayoutShell({
             </Link>
             <Link
               href="/demo"
-              className="text-xs font-medium text-brand-blue hover:underline"
+              className="text-xs font-medium text-brand-ink underline-offset-2 hover:underline"
             >
               Coba Demo
             </Link>

@@ -26,8 +26,8 @@ const WORKFLOW_CASES: WorkflowCase[] = [
     query:
       "Berapa lama batas waktu melaporkan gangguan sistem kepada pihak pengawas?",
     responseExcerpt:
-      "Laporan awal wajib dikirim paling lambat 1×24 jam setelah gangguan ditemukan, lalu diikuti laporan lengkap maksimal 5 hari kerja [c1].",
-    citationBadge: "Aturan Tata Kelola · Hal. 19",
+      "Laporan awal wajib dikirim paling lambat 1×24 jam setelah gangguan ditemukan, lalu diikuti laporan lengkap maksimal 5 hari kerja.",
+    citationBadge: "Aturan Tata Kelola TI · Hal. 19",
   },
   {
     id: "sop",
@@ -37,7 +37,7 @@ const WORKFLOW_CASES: WorkflowCase[] = [
     query:
       "Bagaimana alur persetujuan pembelian barang di atas batas biaya standar?",
     responseExcerpt:
-      "Pembelian di atas batas standar harus diperiksa tim kepatuhan terlebih dahulu sebelum disetujui Kepala Operasional [c1].",
+      "Pembelian di atas batas standar harus diperiksa Tim Kepatuhan terlebih dahulu sebelum disetujui Kepala Operasional.",
     citationBadge: "Buku Panduan SOP · Hal. 8",
   },
   {
@@ -48,7 +48,7 @@ const WORKFLOW_CASES: WorkflowCase[] = [
     query:
       "Berapa lama catatan akses dokumen rahasia harus disimpan oleh perusahaan?",
     responseExcerpt:
-      "Catatan akses dokumen rahasia wajib disimpan minimal 5 tahun dan hanya dapat dibuka oleh Pemilik atau Admin ruang kerja [c1].",
+      "Catatan akses dokumen rahasia wajib disimpan minimal 5 tahun dan hanya dapat dibuka oleh Pemilik atau Admin ruang kerja.",
     citationBadge: "Aturan Arsip Internal · Hal. 14",
   },
   {
@@ -59,7 +59,7 @@ const WORKFLOW_CASES: WorkflowCase[] = [
     query:
       "Siapa yang boleh mengubah peran atau mengeluarkan anggota di ruang kerja tim?",
     responseExcerpt:
-      "Pemilik dan Admin dapat mengatur anggota tim. Admin tidak dapat mengubah atau mengeluarkan Pemilik ruang kerja [c1].",
+      "Pemilik dan Admin dapat mengatur anggota tim. Admin tidak dapat mengubah atau mengeluarkan Pemilik ruang kerja.",
     citationBadge: "Panduan Hak Akses · Hal. 6",
   },
   {
@@ -67,8 +67,7 @@ const WORKFLOW_CASES: WorkflowCase[] = [
     tabLabel: "Pertanyaan di Luar Dokumen",
     headline:
       "Berani menjawab jujur saat pertanyaan kamu tidak dibahas di dalam dokumen mana pun.",
-    query:
-      "Berapa perkiraan tarif pajak ekspor tahun depan?",
+    query: "Berapa perkiraan tarif pajak ekspor tahun depan?",
     responseExcerpt:
       "Maaf, informasi dalam dokumen yang tersedia belum cukup untuk menjawab pertanyaan ini.",
     citationBadge: "Informasi Belum Cukup",
@@ -78,23 +77,23 @@ const WORKFLOW_CASES: WorkflowCase[] = [
 
 const ARCHITECTURAL_LEDGER = [
   {
-    label: "Ukuran maksimal untuk setiap file PDF yang diunggah",
+    label: "Ukuran maksimal per file PDF yang diunggah",
     value: "25 MB",
   },
   {
-    label: "Jumlah maksimal halaman per file PDF yang bisa dibaca",
+    label: "Jumlah maksimal halaman per file PDF",
     value: "300+",
   },
   {
-    label: "Lama berlaku tautan aman saat membuka file PDF",
+    label: "Masa aktif tautan aman untuk membuka PDF",
     value: "120 dtk",
   },
   {
-    label: "Pemisahan dokumen antara satu ruang kerja dan ruang kerja lain",
+    label: "Pemisahan data antar ruang kerja",
     value: "100%",
   },
   {
-    label: "Jawaban yang dibuat tanpa dukungan sumber dokumen",
+    label: "Jawaban yang dibuat tanpa sumber dokumen",
     value: "0",
   },
 ];
@@ -150,21 +149,14 @@ export function DarkImpactSection(): React.JSX.Element {
                     {isCenter ? (
                       <div className="flex h-full flex-col justify-between gap-6">
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-300">
+                          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-300">
                             {item.tabLabel}
                           </span>
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1.5 rounded-[4px] px-2.5 py-1 text-[11px] font-semibold",
-                              item.isAbstain
-                                ? "bg-amber-500/15 text-amber-200"
-                                : "bg-emerald-500/15 text-emerald-200"
-                            )}
-                          >
+                          <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/20 bg-white/[0.06] px-2.5 py-1 text-[11px] font-medium text-slate-200">
                             {item.isAbstain ? (
-                              <ShieldAlert className="h-3.5 w-3.5" />
+                              <ShieldAlert className="h-3.5 w-3.5 text-slate-300" />
                             ) : (
-                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <CheckCircle2 className="h-3.5 w-3.5 text-slate-300" />
                             )}
                             {item.citationBadge}
                           </span>
@@ -184,7 +176,7 @@ export function DarkImpactSection(): React.JSX.Element {
                             </p>
                           </div>
                           <div className="lg:col-span-7">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                               Jawaban Asisten AI
                             </p>
                             <p className="mt-1.5 text-xs leading-relaxed text-white">
@@ -196,7 +188,7 @@ export function DarkImpactSection(): React.JSX.Element {
                         <div className="flex justify-end">
                           <Link
                             href="/demo"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-blue-300"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-slate-200"
                           >
                             Coba Langsung di Demo
                             <ArrowRight className="h-3.5 w-3.5" />
@@ -205,7 +197,7 @@ export function DarkImpactSection(): React.JSX.Element {
                       </div>
                     ) : (
                       <div className="flex h-full flex-col justify-between">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                           {item.tabLabel}
                         </span>
                         <p className="mt-4 line-clamp-4 font-serif text-lg text-white">
@@ -248,7 +240,7 @@ export function DarkImpactSection(): React.JSX.Element {
               key={item.id}
               className="rounded-[8px] border border-white/15 bg-[#15284A] p-5"
             >
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-300">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                 {item.tabLabel}
               </span>
               <h3 className="mt-2 font-serif text-xl text-white">

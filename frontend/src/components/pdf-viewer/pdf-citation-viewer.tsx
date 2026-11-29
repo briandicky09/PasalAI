@@ -12,6 +12,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 
+import { formatCitationLabel } from "@/components/chat/cited-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { DocumentBBox } from "@/lib/api/documents";
@@ -99,6 +100,9 @@ export function PdfCitationViewer({
   loadingUrl = false,
   onRefreshUrl,
 }: PdfCitationViewerProps): React.JSX.Element {
+  const displayMarker = citationMarker
+    ? formatCitationLabel(citationMarker)
+    : null;
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const pdfDocRef = React.useRef<PdfDocumentProxyLike | null>(null);
 
@@ -270,11 +274,11 @@ export function PdfCitationViewer({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border bg-brand-surface px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
-          <FileText className="h-4 w-4 shrink-0 text-brand-blue" />
+          <FileText className="h-4 w-4 shrink-0 text-brand-muted" />
           <span className="truncate text-xs font-semibold text-brand-ink">
             {title}
           </span>
-          {citationMarker && <Badge tone="info">{citationMarker}</Badge>}
+          {displayMarker && <Badge tone="info">{displayMarker}</Badge>}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -370,7 +374,7 @@ export function PdfCitationViewer({
                 className={`rounded px-2 py-0.5 font-medium ${
                   pg === pageNumber
                     ? "bg-brand-navy text-white"
-                    : "bg-brand-surface text-brand-ink hover:bg-blue-50"
+                    : "bg-brand-surface text-brand-ink hover:bg-slate-200/70"
                 }`}
               >
                 {pg}
@@ -381,18 +385,18 @@ export function PdfCitationViewer({
       </form>
 
       {sourceExcerpt && (
-        <div className="rounded-xl border border-blue-200 bg-brand-blueSoft/70 p-4">
+        <div className="rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-brand-navy">
               Kutipan Sumber dari Dokumen{" "}
-              {citationMarker ? `(${citationMarker})` : ""}
+              {displayMarker ? `(${displayMarker})` : ""}
             </span>
             <div className="flex flex-wrap gap-1.5">
               {articleLabel && <Badge tone="info">{articleLabel}</Badge>}
               {sectionPath && <Badge tone="neutral">{sectionPath}</Badge>}
             </div>
           </div>
-          <blockquote className="mt-2 border-l-2 border-brand-blue pl-3 text-xs leading-relaxed text-brand-ink">
+          <blockquote className="mt-2 border-l-2 border-brand-navy pl-3 text-xs leading-relaxed text-brand-ink">
             &ldquo;{sourceExcerpt}&rdquo;
           </blockquote>
         </div>
@@ -401,12 +405,12 @@ export function PdfCitationViewer({
       <div className="relative min-h-[420px] overflow-auto rounded-xl border border-brand-border bg-slate-100 p-4">
         {loadingUrl || loadingDoc ? (
           <div className="flex h-80 flex-col items-center justify-center gap-2 text-xs text-brand-muted">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand-border border-t-brand-blue" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand-border border-t-brand-navy" />
             <span>Sedang membuka dokumen PDF...</span>
           </div>
         ) : renderError ? (
           <div className="flex h-80 flex-col items-center justify-center gap-3 px-4 text-center">
-            <p className="max-w-md text-xs leading-relaxed text-rose-800">
+            <p className="max-w-md text-xs leading-relaxed text-[#9F1239]">
               {renderError}
             </p>
             {onRefreshUrl && (
@@ -439,7 +443,7 @@ export function PdfCitationViewer({
                 <div
                   key={idx}
                   aria-label="Penanda bagian yang dikutip"
-                  className="pointer-events-none absolute rounded-sm border border-amber-500 bg-amber-300/30"
+                  className="pointer-events-none absolute rounded-sm border border-stone-500/70 bg-stone-400/25"
                   style={{
                     left: `${box.leftPct}%`,
                     top: `${box.topPct}%`,

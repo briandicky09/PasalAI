@@ -111,7 +111,7 @@ export default function AppDashboardPage(): React.JSX.Element {
             href="/app/documents"
             className="inline-flex items-center gap-2 rounded-lg border border-brand-border bg-white px-4 py-2 text-sm font-medium text-brand-ink hover:bg-brand-surface"
           >
-            <UploadCloud className="h-4 w-4 text-brand-blue" />
+            <UploadCloud className="h-4 w-4 text-brand-muted" />
             Unggah Dokumen
           </Link>
           <Link
@@ -125,7 +125,7 @@ export default function AppDashboardPage(): React.JSX.Element {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+        <div className="rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-3 text-xs text-brand-ink">
           {error}
         </div>
       )}
@@ -142,7 +142,7 @@ export default function AppDashboardPage(): React.JSX.Element {
           <Card className="p-5">
             <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
               <span>Total Dokumen</span>
-              <FileText className="h-4 w-4 text-brand-blue" />
+              <FileText className="h-4 w-4 text-brand-muted" />
             </div>
             <p className="mt-2 text-2xl font-semibold text-brand-ink">
               {documents.length}
@@ -155,7 +155,7 @@ export default function AppDashboardPage(): React.JSX.Element {
           <Card className="p-5">
             <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
               <span>Siap Digunakan</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 text-brand-muted" />
             </div>
             <p className="mt-2 text-2xl font-semibold text-brand-ink">
               {indexedCount}
@@ -168,7 +168,7 @@ export default function AppDashboardPage(): React.JSX.Element {
           <Card className="p-5">
             <div className="flex items-center justify-between text-xs font-medium text-brand-muted">
               <span>Sedang Diproses / Gagal</span>
-              <Clock3 className="h-4 w-4 text-amber-600" />
+              <Clock3 className="h-4 w-4 text-brand-muted" />
             </div>
             <p className="mt-2 text-2xl font-semibold text-brand-ink">
               {processingOrFailed}
@@ -201,7 +201,7 @@ export default function AppDashboardPage(): React.JSX.Element {
             </h2>
             <Link
               href="/app/documents"
-              className="inline-flex items-center gap-1 text-xs font-medium text-brand-blue hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-navy underline-offset-2 hover:underline"
             >
               Lihat semua
               <ArrowRight className="h-3.5 w-3.5" />
@@ -260,7 +260,7 @@ export default function AppDashboardPage(): React.JSX.Element {
             </h2>
             <Link
               href="/app/chat"
-              className="inline-flex items-center gap-1 text-xs font-medium text-brand-blue hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-navy underline-offset-2 hover:underline"
             >
               Buka Asisten AI
               <ArrowRight className="h-3.5 w-3.5" />

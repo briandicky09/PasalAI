@@ -21,7 +21,7 @@ export interface SelectProps
     FieldWrapperProps {}
 
 const BASE_CONTROL_CLASSES =
-  "w-full rounded-lg border border-brand-border bg-white px-3.5 py-2 text-sm text-brand-ink placeholder:text-brand-muted/70 transition-colors focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/15 disabled:cursor-not-allowed disabled:bg-brand-surface disabled:opacity-70";
+  "w-full rounded-lg border border-brand-border bg-white px-3.5 py-2 text-sm text-brand-ink placeholder:text-brand-muted/70 transition-colors focus:border-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-navy/10 disabled:cursor-not-allowed disabled:bg-brand-surface disabled:opacity-70";
 
 export function Input({
   label,
@@ -47,13 +47,13 @@ export function Input({
         id={inputId}
         className={cn(
           BASE_CONTROL_CLASSES,
-          error && "border-rose-300 focus:border-rose-500 focus:ring-rose-500/15",
+          error && "border-[#9F1239]/50 focus:border-[#9F1239] focus:ring-[#9F1239]/10",
           className
         )}
         {...props}
       />
       {error ? (
-        <p className="text-xs text-rose-700">{error}</p>
+        <p className="text-xs text-[#9F1239]">{error}</p>
       ) : hint ? (
         <p className="text-xs text-brand-muted">{hint}</p>
       ) : null}
@@ -86,13 +86,13 @@ export function Textarea({
         className={cn(
           BASE_CONTROL_CLASSES,
           "min-h-[84px] resize-y",
-          error && "border-rose-300 focus:border-rose-500 focus:ring-rose-500/15",
+          error && "border-[#9F1239]/50 focus:border-[#9F1239] focus:ring-[#9F1239]/10",
           className
         )}
         {...props}
       />
       {error ? (
-        <p className="text-xs text-rose-700">{error}</p>
+        <p className="text-xs text-[#9F1239]">{error}</p>
       ) : hint ? (
         <p className="text-xs text-brand-muted">{hint}</p>
       ) : null}
@@ -125,7 +125,7 @@ export function Select({
         id={inputId}
         className={cn(
           BASE_CONTROL_CLASSES,
-          error && "border-rose-300 focus:border-rose-500 focus:ring-rose-500/15",
+          error && "border-[#9F1239]/50 focus:border-[#9F1239] focus:ring-[#9F1239]/10",
           className
         )}
         {...props}
@@ -133,7 +133,7 @@ export function Select({
         {children}
       </select>
       {error ? (
-        <p className="text-xs text-rose-700">{error}</p>
+        <p className="text-xs text-[#9F1239]">{error}</p>
       ) : hint ? (
         <p className="text-xs text-brand-muted">{hint}</p>
       ) : null}

@@ -11,7 +11,7 @@ export interface ButtonProps
 
 const VARIANT_CLASSES: Record<NonNullable<ButtonProps["variant"]>, string> = {
   primary:
-    "bg-brand-blue text-white hover:bg-brand-blueDark shadow-sm border border-transparent",
+    "bg-brand-navy text-white hover:bg-brand-navyDeep shadow-sm border border-transparent",
   secondary:
     "border border-brand-border bg-white text-brand-ink hover:bg-brand-surface",
   dark:
@@ -19,7 +19,7 @@ const VARIANT_CLASSES: Record<NonNullable<ButtonProps["variant"]>, string> = {
   ghost:
     "border border-transparent bg-transparent text-brand-muted hover:bg-brand-surface hover:text-brand-ink",
   danger:
-    "border border-rose-200 bg-rose-600 text-white hover:bg-rose-700 shadow-sm",
+    "border border-transparent bg-[#9F1239] text-white hover:bg-[#881337] shadow-sm",
 };
 
 const SIZE_CLASSES: Record<NonNullable<ButtonProps["size"]>, string> = {
@@ -43,7 +43,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         className

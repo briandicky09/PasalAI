@@ -320,18 +320,18 @@ export default function DocumentsPage(): React.JSX.Element {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800"
+          className="rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-3 text-xs text-brand-ink"
         >
           {error}
         </div>
       )}
       {notice && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
+        <div className="rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface px-4 py-3 text-xs text-brand-ink">
           {notice}
         </div>
       )}
       {hasProcessingDocs && !notice && (
-        <div className="rounded-xl border border-blue-200 bg-brand-blueSoft px-4 py-3 text-xs text-brand-navy">
+        <div className="rounded-xl border border-brand-border border-l-2 border-l-brand-muted bg-brand-surface px-4 py-3 text-xs text-brand-ink">
           {UI_COMMON.messages.processingInfo}
         </div>
       )}
@@ -352,11 +352,11 @@ export default function DocumentsPage(): React.JSX.Element {
             }}
             className={`rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
               dragOver
-                ? "border-brand-blue bg-brand-blueSoft/60"
+                ? "border-brand-navy bg-brand-surface"
                 : "border-brand-border bg-brand-surface/60"
             }`}
           >
-            <UploadCloud className="mx-auto h-7 w-7 text-brand-blue" />
+            <UploadCloud className="mx-auto h-7 w-7 text-brand-muted" />
             <p className="mt-2 text-sm font-medium text-brand-ink">
               {selectedFile
                 ? `File dipilih: ${selectedFile.name} (${formatBytes(selectedFile.size)})`
@@ -420,7 +420,7 @@ export default function DocumentsPage(): React.JSX.Element {
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-brand-surface">
                 <div
-                  className="h-full bg-brand-blue transition-all duration-150"
+                  className="h-full bg-brand-navy transition-all duration-150"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
@@ -539,8 +539,8 @@ export default function DocumentsPage(): React.JSX.Element {
                     </p>
 
                     {hasPartialScan && (
-                      <div className="inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] text-amber-900">
-                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      <div className="inline-flex items-center gap-1.5 rounded-[4px] border border-brand-border border-l-2 border-l-[#8A6D3B] bg-brand-surface px-2.5 py-1 text-[11px] text-brand-ink">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#8A6D3B]" />
                         <span>
                           Sebagian halaman (
                           {scannedPages.length > 0
@@ -553,7 +553,7 @@ export default function DocumentsPage(): React.JSX.Element {
                     )}
 
                     {doc.status === "FAILED" && (
-                      <p className="text-xs text-rose-700">
+                      <p className="text-xs text-[#9F1239]">
                         {UI_COMMON.messages.ingestionFailed}{" "}
                         {doc.failure_message
                           ? `Keterangan: ${doc.failure_message}`
@@ -599,7 +599,7 @@ export default function DocumentsPage(): React.JSX.Element {
                         size="sm"
                         variant="ghost"
                         onClick={() => setDeletingTarget(doc)}
-                        className="text-rose-700 hover:bg-rose-50"
+                        className="text-[#9F1239] hover:bg-brand-surface"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         {UI_COMMON.buttons.delete}

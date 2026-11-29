@@ -43,8 +43,8 @@ export default function ForgotPasswordPage(): React.JSX.Element {
     >
       {sentMessage ? (
         <div className="space-y-4">
-          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-relaxed text-emerald-900">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+          <div className="flex items-start gap-3 rounded-xl border border-brand-border border-l-2 border-l-brand-navy bg-brand-surface p-4 text-xs leading-relaxed text-brand-ink">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2F5D46]" />
             <span>{sentMessage}</span>
           </div>
           <Link
@@ -69,7 +69,7 @@ export default function ForgotPasswordPage(): React.JSX.Element {
           {error && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+              className="rounded-lg border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-3.5 py-2.5 text-xs text-brand-ink"
             >
               {error}
             </div>
@@ -88,7 +88,7 @@ export default function ForgotPasswordPage(): React.JSX.Element {
 
       <div className="mt-6 border-t border-brand-border pt-4 text-center text-xs text-brand-muted">
         Sudah ingat kata sandinya?{" "}
-        <Link href="/login" className="font-semibold text-brand-blue hover:underline">
+        <Link href="/login" className="font-semibold text-brand-navy underline-offset-2 hover:underline">
           Masuk
         </Link>
       </div>

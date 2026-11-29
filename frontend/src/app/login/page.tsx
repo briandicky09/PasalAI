@@ -71,7 +71,7 @@ function LoginFormInner(): React.JSX.Element {
             </label>
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-brand-blue hover:underline"
+              className="text-xs font-medium text-brand-navy underline-offset-2 hover:underline"
             >
               Lupa kata sandi?
             </Link>
@@ -90,7 +90,7 @@ function LoginFormInner(): React.JSX.Element {
         {error && (
           <div
             role="alert"
-            className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+            className="rounded-lg border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-3.5 py-2.5 text-xs text-brand-ink"
           >
             {error}
           </div>
@@ -111,7 +111,7 @@ function LoginFormInner(): React.JSX.Element {
           Belum punya akun?{" "}
           <Link
             href="/register"
-            className="font-semibold text-brand-blue hover:underline"
+            className="font-semibold text-brand-navy underline-offset-2 hover:underline"
           >
             Daftar Sekarang
           </Link>

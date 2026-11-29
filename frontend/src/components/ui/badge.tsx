@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils/cn";
 
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
-const TONE_CLASSES: Record<BadgeTone, string> = {
-  neutral: "border-brand-border bg-brand-surface text-brand-ink",
-  success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  warning: "border-amber-200 bg-amber-50 text-amber-800",
-  danger: "border-rose-200 bg-rose-50 text-rose-800",
-  info: "border-blue-200 bg-brand-blueSoft text-brand-blue",
+const TONE_DOTS: Record<BadgeTone, string | null> = {
+  neutral: null,
+  success: "bg-[#2F5D46]",
+  warning: "bg-[#8A6D3B]",
+  danger: "bg-[#9F1239]",
+  info: "bg-brand-navy",
 };
 
 interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -18,16 +18,26 @@ interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 export function Badge({
   tone = "neutral",
   className,
+  children,
   ...props
 }: BadgeProps): React.JSX.Element {
+  const dotClass = TONE_DOTS[tone];
+
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-        TONE_CLASSES[tone],
+        "inline-flex items-center gap-1.5 rounded-[4px] border border-brand-border bg-brand-surface px-2 py-0.5 text-[11px] font-medium text-brand-ink",
         className
       )}
       {...props}
-    />
+    >
+      {dotClass && (
+        <span
+          aria-hidden="true"
+          className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dotClass)}
+        />
+      )}
+      {children}
+    </span>
   );
 }
