@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pasalai_local_dev_pw}
       POSTGRES_DB: ${POSTGRES_DB:-pasalai}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
     container_name: pasal_redis
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -39,8 +39,8 @@ services:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY:-pasalai_minio_key}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-pasalai_minio_secret_key}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - minio_data:/data
     healthcheck:
@@ -72,14 +72,16 @@ services:
     image: axllent/mailpit:v1.22
     container_name: pasal_mailpit
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
   backend:
     build:
       context: .
       dockerfile: infra/docker/backend.Dockerfile
     container_name: pasal_backend
+    security_opt:
+      - no-new-privileges:true
     env_file:
       - path: .env
         required: false
@@ -118,6 +120,8 @@ services:
       context: .
       dockerfile: infra/docker/worker.Dockerfile
     container_name: pasal_worker
+    security_opt:
+      - no-new-privileges:true
     env_file:
       - path: .env
         required: false
@@ -147,6 +151,8 @@ services:
       args:
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
     container_name: pasal_frontend
+    security_opt:
+      - no-new-privileges:true
     environment:
       NODE_ENV: production
       NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}

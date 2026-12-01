@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { DocumentBBox } from "@/lib/api/documents";
 import { EASE_STANDARD, fadeIn } from "@/lib/motion/variants";
+import { getSafeHttpUrl } from "@/lib/utils/safe-url";
 
 interface PdfDocumentProxyLike {
   numPages: number;
@@ -122,14 +123,16 @@ export function PdfCitationViewer({
   const [matchingPages, setMatchingPages] = React.useState<number[]>([]);
   const [searchingText, setSearchingText] = React.useState(false);
 
+  const safePdfUrl = React.useMemo(() => getSafeHttpUrl(pdfUrl), [pdfUrl]);
+
   React.useEffect(() => {
     if (initialPage >= 1) {
       setPageNumber(initialPage);
     }
-  }, [initialPage, pdfUrl, citationMarker]);
+  }, [initialPage, safePdfUrl, citationMarker]);
 
   React.useEffect(() => {
-    if (!pdfUrl) {
+    if (!safePdfUrl) {
       pdfDocRef.current = null;
       setNumPages(0);
       return;
@@ -146,7 +149,7 @@ export function PdfCitationViewer({
         pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
         const loadingTask = pdfjsLib.getDocument({
-          url: pdfUrl,
+          url: safePdfUrl,
           withCredentials: false,
         });
         const doc = (await loadingTask.promise) as unknown as PdfDocumentProxyLike;
@@ -177,7 +180,7 @@ export function PdfCitationViewer({
       pdfDocRef.current = null;
       void existing?.destroy?.();
     };
-  }, [pdfUrl, initialPage]);
+  }, [safePdfUrl, initialPage]);
 
   React.useEffect(() => {
     const doc = pdfDocRef.current;
@@ -327,11 +330,11 @@ export function PdfCitationViewer({
             <ZoomIn className="h-3.5 w-3.5" />
           </Button>
 
-          {pdfUrl && (
+          {safePdfUrl && (
             <a
-              href={pdfUrl}
+              href={safePdfUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-md border border-brand-border bg-white px-2.5 py-1.5 text-xs font-medium text-brand-ink hover:bg-brand-surface"
             >
               <ExternalLink className="h-3 w-3" />

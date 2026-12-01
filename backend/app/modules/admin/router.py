@@ -7,7 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.database import check_database_health, get_db_session
-from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.exceptions import (
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    ServiceUnavailableError,
+)
+from app.core.logging import get_logger, sanitize_error_string
 from app.core.redis import RedisHealthStatus, check_redis_health
 from app.core.storage import BaseStorageService, StorageHealthStatus
 from app.db.base import utc_now
@@ -195,10 +201,29 @@ async def retry_ingestion_job(
     )
     await db.commit()
 
-    arq_job_id = await enqueuer(new_job.id)
-    if arq_job_id:
-        new_job.arq_job_id = arq_job_id
+    try:
+        arq_job_id = await enqueuer(new_job.id)
+        if arq_job_id:
+            new_job.arq_job_id = arq_job_id
+            await db.commit()
+    except Exception as exc:
+        err_msg = sanitize_error_string(f"Ops retry enqueue failed: {type(exc).__name__}: {exc}")
+        new_job.status = "FAILED"
+        new_job.error_code = "QUEUE_UNAVAILABLE"
+        new_job.error_detail_internal = err_msg
+        doc.status = "FAILED"
+        doc.failure_code = "QUEUE_UNAVAILABLE"
+        doc.failure_message = "Antrean pemrosesan sedang tidak tersedia."
         await db.commit()
+        get_logger(__name__).warning(
+            "ops_retry_enqueue_failed",
+            job_id=str(new_job.id),
+            detail=err_msg,
+        )
+        raise ServiceUnavailableError(
+            code="QUEUE_UNAVAILABLE",
+            message="Antrean pemrosesan Redis/ARQ sedang tidak tersedia.",
+        ) from exc
 
     await db.refresh(new_job)
     return _to_job_summary(new_job)

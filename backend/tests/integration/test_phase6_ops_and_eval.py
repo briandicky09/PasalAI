@@ -408,6 +408,8 @@ async def test_phase6_rbac_privacy_inspector_and_eval_flow(
         assert len(detail_json["rrf_candidates"]) >= 1
         assert len(detail_json["reranked_candidates"]) >= 1
         assert detail_json["evidence_sufficiency"]["passed"] is True
+        if detail_json.get("final_answer") is not None:
+            assert "disembunyikan" in detail_json["final_answer"].lower()
 
         # Trace dari workspace Admin sendiri -> can_view_content=True, query & chunks tampil penuh
         own_trace_item = next(t for t in trace_items if t["workspace_id"] == admin_ws_id)
@@ -415,8 +417,11 @@ async def test_phase6_rbac_privacy_inspector_and_eval_flow(
         assert "rahasia perusahaan" in own_trace_item["original_query"].lower()
         own_detail = await admin_client.get(f"/api/v1/ops/retrieval-traces/{own_trace_item['id']}")
         assert own_detail.status_code == 200
-        assert own_detail.json()["can_view_content"] is True
-        assert "izin direksi" in json.dumps(own_detail.json()["selected_chunks"]).lower()
+        own_detail_json = own_detail.json()
+        assert own_detail_json["can_view_content"] is True
+        assert own_detail_json.get("final_answer")
+        assert "disembunyikan" not in own_detail_json["final_answer"].lower()
+        assert "izin direksi" in json.dumps(own_detail_json["selected_chunks"]).lower()
 
         # 5. Evaluasi 40 Kasus & Perbandingan Antar Mode Persisted via API
         dataset = load_golden_dataset(ROOT_DIR / "eval" / "dataset" / "golden_dataset_v1.json")

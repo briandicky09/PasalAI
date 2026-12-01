@@ -1,4 +1,5 @@
 import logging
+import re
 import sys
 from typing import Any
 
@@ -16,8 +17,29 @@ SENSITIVE_KEY_MARKERS = (
     "credential",
 )
 
+_URL_CREDS_RE = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://)([^:/@\s]*):([^@\s]+)@")
+_BEARER_RE = re.compile(r"(Bearer\s+)[A-Za-z0-9._~+/-]+=*", re.IGNORECASE)
+_INLINE_SECRET_RE = re.compile(
+    r"((?:password|secret|token|api[_-]?key|credential)\s*[=:]\s*)([^\s,;'\"]+)",
+    re.IGNORECASE,
+)
+
+
+def sanitize_error_string(text: str, *, max_len: int = 240) -> str:
+    """Menyamarkan kredensial URL, token Bearer, dan karakter kontrol pada pesan error/log."""
+    cleaned = re.sub(r"[\x00-\x1f\x7f]+", " ", str(text))
+    cleaned = _URL_CREDS_RE.sub(r"\1[REDACTED]:[REDACTED]@", cleaned)
+    cleaned = _BEARER_RE.sub(r"\1[REDACTED]", cleaned)
+    cleaned = _INLINE_SECRET_RE.sub(r"\1[REDACTED]", cleaned)
+    cleaned = cleaned.strip()
+    if len(cleaned) > max_len:
+        return f"{cleaned[: max_len - 3]}..."
+    return cleaned
+
 
 def _redact_value(value: Any) -> Any:
+    if isinstance(value, str):
+        return sanitize_error_string(value, max_len=2000)
     if isinstance(value, dict):
         return {
             key: (

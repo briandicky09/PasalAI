@@ -219,6 +219,7 @@ export interface RetrievalTraceDetailResponse {
   privacy_notice: string;
   original_query: string;
   rewritten_query: string | null;
+  final_answer: string | null;
   retrieval_mode: string;
   vector_candidates: RetrievalCandidateView[];
   fts_candidates: RetrievalCandidateView[];

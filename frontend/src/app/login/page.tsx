@@ -8,13 +8,7 @@ import { AuthLayoutShell } from "@/components/auth/auth-layout-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { loginAccount } from "@/lib/api/auth";
-
-function getSafeNextPath(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
-    return "/app";
-  }
-  return raw;
-}
+import { getSafeNextPath } from "@/lib/utils/safe-url";
 
 function LoginFormInner(): React.JSX.Element {
   const router = useRouter();

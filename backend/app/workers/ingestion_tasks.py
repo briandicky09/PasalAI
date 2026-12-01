@@ -13,7 +13,7 @@ from app.core.config import Settings, get_settings
 from app.core.database import async_session_factory
 from app.core.exceptions import ServiceUnavailableError
 from app.core.fts import build_document_chunk_tsvector
-from app.core.logging import get_logger
+from app.core.logging import get_logger, sanitize_error_string
 from app.core.redis import get_arq_redis_settings
 from app.core.storage import BaseStorageService, StorageService
 from app.db.base import utc_now
@@ -53,7 +53,7 @@ class IngestionProcessor:
     ) -> None:
         job.status = "FAILED"
         job.error_code = error_code
-        job.error_detail_internal = internal_detail[:2000]
+        job.error_detail_internal = sanitize_error_string(internal_detail, max_len=2000)
         job.finished_at = utc_now()
         if doc is not None and doc.deleted_at is None:
             doc.status = "FAILED"
@@ -74,6 +74,18 @@ class IngestionProcessor:
             job.finished_at = utc_now()
             await self.db.commit()
             return {"status": "aborted_deleted", "job_id": str(job_id)}
+
+        if doc.workspace_id != job.workspace_id:
+            await self._mark_failed(
+                job,
+                None,
+                error_code="WORKSPACE_MISMATCH",
+                user_message="Terjadi ketidakcocokan isolasi workspace saat pemrosesan dokumen.",
+                internal_detail=(
+                    f"Workspace mismatch: job={job.workspace_id} doc={doc.workspace_id}"
+                ),
+            )
+            return {"status": "failed", "error_code": "WORKSPACE_MISMATCH"}
 
         if doc.status == "INDEXED" and job.status == "INDEXED":
             return {"status": "already_indexed", "job_id": str(job_id)}
@@ -280,10 +292,15 @@ async def enqueue_ingestion_job(job_id: UUID) -> str | None:
 async def ingest_document(ctx: dict[str, Any], job_id: str) -> dict[str, Any]:
     """Task worker ARQ untuk memproses ingesti PDF secara asinkron."""
     _ = ctx
+    try:
+        parsed_job_id = UUID(str(job_id))
+    except ValueError:
+        logger.warning("ingestion_task_invalid_job_id", job_id=sanitize_error_string(str(job_id)))
+        return {"status": "invalid_job_id"}
+
     settings = get_settings()
     storage = StorageService(settings)
     embedding_provider = resolve_embedding_provider(settings)
-    parsed_job_id = UUID(job_id)
 
     async with async_session_factory() as session:
         processor = IngestionProcessor(

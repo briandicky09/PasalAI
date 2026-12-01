@@ -108,6 +108,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     auth_rate_limit_per_minute: int = Field(default=20, ge=1, le=200)
     demo_rate_limit_per_minute: int = Field(default=10, ge=1, le=120)
+    upload_rate_limit_per_minute: int = Field(default=20, ge=1, le=200)
+    chat_rate_limit_per_minute: int = Field(default=30, ge=1, le=300)
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -126,7 +128,13 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
         if self.app_env in {"staging", "production"}:
-            insecure_markers = ("replace-with", "dev-only", "changeme", "pasalai_minio")
+            insecure_markers = (
+                "replace-with",
+                "dev-only",
+                "changeme",
+                "pasalai_minio",
+                "local-ephemeral",
+            )
             lowered_secret = self.secret_key.lower()
             if any(marker in lowered_secret for marker in insecure_markers):
                 raise ValueError(
@@ -138,6 +146,14 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "S3_SECRET_KEY wajib menggunakan kredensial aman di staging/production."
                 )
+            if "*" in self.cors_origin_list:
+                raise ValueError("CORS_ORIGINS tidak boleh mengandung '*' pada staging/production.")
+            if "pasalai_local_dev_pw" in self.database_url:
+                raise ValueError(
+                    "DATABASE_URL tidak boleh memakai sandi lokal di staging/production."
+                )
+        if self.app_env == "production" and self.email_driver == "dev":
+            raise ValueError("EMAIL_DRIVER='dev' tidak diperbolehkan pada lingkungan production.")
         return self
 
 

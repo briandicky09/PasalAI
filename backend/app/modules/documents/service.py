@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.logging import sanitize_error_string
 from app.core.storage import BaseStorageService, StorageService
 from app.db.base import utc_now
 from app.modules.auth.models import User
@@ -20,7 +21,7 @@ from app.modules.documents.schemas import (
     DocumentViewUrlResponse,
     UpdateDocumentMetadataRequest,
 )
-from app.modules.documents.validator import validate_pdf_bytes
+from app.modules.documents.validator import sanitize_pdf_filename, validate_pdf_bytes
 from app.modules.workspaces.models import Workspace
 from app.modules.workspaces.rbac import WorkspaceRole, can_delete_document
 from app.modules.workspaces.repository import record_audit_log
@@ -92,6 +93,7 @@ class DocumentService:
             data=file_bytes,
             content_type=content_type,
             settings=self.settings,
+            filename=filename,
         )
 
         existing = await self.repo.get_active_by_sha256(validated.sha256_hash)
@@ -111,7 +113,7 @@ class DocumentService:
             )
         )
 
-        safe_filename = (filename or "dokumen.pdf").strip()[:255] or "dokumen.pdf"
+        safe_filename = sanitize_pdf_filename(filename)
         resolved_title = (
             title.strip()
             if title and title.strip()
@@ -180,7 +182,10 @@ class DocumentService:
         except Exception as exc:
             job.status = "FAILED"
             job.error_code = "QUEUE_UNAVAILABLE"
-            job.error_detail_internal = f"Failed to enqueue job: {type(exc).__name__}: {exc}"
+            job.error_detail_internal = sanitize_error_string(
+                f"Failed to enqueue job: {type(exc).__name__}: {exc}",
+                max_len=2000,
+            )
             doc.status = "FAILED"
             doc.failure_code = "QUEUE_UNAVAILABLE"
             doc.failure_message = "Antrean pemrosesan sedang tidak tersedia. Gunakan tombol retry."
@@ -274,6 +279,8 @@ class DocumentService:
         *,
         actor: User,
         actor_role: WorkspaceRole,
+        ip_address: str | None = None,
+        request_id: str | None = None,
     ) -> DocumentStatusResponse:
         doc = await self.repo.get_active_by_id(document_id)
         if doc is None:
@@ -297,11 +304,35 @@ class DocumentService:
             status="QUEUED",
         )
         self.db.add(new_job)
+        await self.db.flush()
+        record_audit_log(
+            self.db,
+            workspace_id=self.workspace_id,
+            actor_user_id=actor.id,
+            action="DOCUMENT_RETRIED",
+            resource_type="document",
+            resource_id=doc.id,
+            metadata={"job_id": str(new_job.id), "title": doc.title},
+            ip_address=ip_address,
+            request_id=request_id,
+        )
         await self.db.commit()
 
-        arq_job_id = await self.enqueuer(new_job.id)
-        if arq_job_id:
-            new_job.arq_job_id = arq_job_id
+        try:
+            arq_job_id = await self.enqueuer(new_job.id)
+            if arq_job_id:
+                new_job.arq_job_id = arq_job_id
+                await self.db.commit()
+        except Exception as exc:
+            new_job.status = "FAILED"
+            new_job.error_code = "QUEUE_UNAVAILABLE"
+            new_job.error_detail_internal = sanitize_error_string(
+                f"Failed to enqueue retry job: {type(exc).__name__}: {exc}",
+                max_len=2000,
+            )
+            doc.status = "FAILED"
+            doc.failure_code = "QUEUE_UNAVAILABLE"
+            doc.failure_message = "Antrean pemrosesan sedang tidak tersedia. Silakan coba lagi."
             await self.db.commit()
 
         await self.db.refresh(doc)

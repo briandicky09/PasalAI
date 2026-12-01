@@ -277,6 +277,7 @@ class RetrievalTraceDetailResponse(BaseModel):
     privacy_notice: str
     original_query: str
     rewritten_query: str | None
+    final_answer: str | None = None
     retrieval_mode: str
     vector_candidates: list[RetrievalCandidateView]
     fts_candidates: list[RetrievalCandidateView]

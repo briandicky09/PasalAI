@@ -25,10 +25,41 @@ def test_settings_accepts_strong_secrets_in_production() -> None:
         app_env="production",
         secret_key="a-truly-random-production-secret-key-64-chars-long-value",
         s3_secret_key="prod-minio-or-aws-secret-key-strong",
+        database_url="postgresql+asyncpg://pasalai:strong-prod-db-pw@db:5432/pasalai",
+        email_driver="smtp",
+        smtp_host="smtp.pasalai.id",
+        cors_origins="https://app.pasalai.id",
     )
     assert cfg.max_upload_size_bytes == 25 * 1024 * 1024
     assert cfg.max_pdf_pages == 300
     assert cfg.fts_language_config == "pg_catalog.indonesian"
+
+
+def test_settings_rejects_wildcard_cors_and_dev_defaults_in_production() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            app_env="production",
+            secret_key="a-truly-random-production-secret-key-64-chars-long-value",
+            s3_secret_key="prod-minio-or-aws-secret-key-strong",
+            database_url="postgresql+asyncpg://pasalai:strong-prod-db-pw@db:5432/pasalai",
+            email_driver="smtp",
+            cors_origins="*",
+        )
+    with pytest.raises(ValidationError):
+        Settings(
+            app_env="production",
+            secret_key="a-truly-random-production-secret-key-64-chars-long-value",
+            s3_secret_key="prod-minio-or-aws-secret-key-strong",
+            email_driver="smtp",
+        )
+    with pytest.raises(ValidationError):
+        Settings(
+            app_env="production",
+            secret_key="a-truly-random-production-secret-key-64-chars-long-value",
+            s3_secret_key="prod-minio-or-aws-secret-key-strong",
+            database_url="postgresql+asyncpg://pasalai:strong-prod-db-pw@db:5432/pasalai",
+            email_driver="dev",
+        )
 
 
 def test_password_hashing_and_token_utilities() -> None:

@@ -17,6 +17,7 @@ from app.core.exceptions import (
 from app.core.security import (
     derive_csrf_token,
     generate_secure_token,
+    get_dummy_password_hash,
     hash_password,
     hash_token_sha256,
     verify_password,
@@ -130,6 +131,7 @@ class AuthService:
         resource_id: uuid.UUID | None,
         ip_address: str | None,
         request_id: str | None,
+        metadata: dict[str, object] | None = None,
     ) -> None:
         self.db.add(
             AuditLog(
@@ -138,7 +140,7 @@ class AuthService:
                 action=action,
                 resource_type=resource_type,
                 resource_id=resource_id,
-                metadata_json={},
+                metadata_json=dict(metadata) if metadata else {},
                 ip_address=ip_address[:64] if ip_address else None,
                 request_id=request_id,
             )
@@ -233,12 +235,39 @@ class AuthService:
         request_id: str | None,
     ) -> tuple[AuthResponse, str]:
         user = await self.repo.get_user_by_email(payload.email)
-        if user is None or not verify_password(payload.password, user.password_hash):
+        password_ok = (
+            verify_password(payload.password, user.password_hash)
+            if user is not None
+            else verify_password(payload.password, get_dummy_password_hash()) and False
+        )
+        if user is None or not password_ok:
+            self._add_audit_log(
+                actor_user_id=user.id if user else None,
+                workspace_id=None,
+                action="USER_LOGIN_FAILED",
+                resource_type="session",
+                resource_id=None,
+                ip_address=ip_address,
+                request_id=request_id,
+                metadata={"reason": "invalid_credentials", "account_known": user is not None},
+            )
+            await self.db.commit()
             raise UnauthorizedError(
                 message="Email atau kata sandi tidak valid.",
                 code="INVALID_CREDENTIALS",
             )
         if not user.is_active:
+            self._add_audit_log(
+                actor_user_id=user.id,
+                workspace_id=None,
+                action="USER_LOGIN_FAILED",
+                resource_type="session",
+                resource_id=None,
+                ip_address=ip_address,
+                request_id=request_id,
+                metadata={"reason": "account_inactive", "account_known": True},
+            )
+            await self.db.commit()
             raise UnauthorizedError(
                 message="Akun Anda dinonaktifkan. Hubungi administrator.",
                 code="ACCOUNT_INACTIVE",

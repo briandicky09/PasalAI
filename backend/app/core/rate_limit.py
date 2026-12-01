@@ -48,6 +48,12 @@ class RateLimiter:
             finally:
                 await client.aclose()
         except (RedisError, OSError):
+            if len(self._memory_buckets) >= 5000:
+                stale_keys = [k for k, (b, _) in self._memory_buckets.items() if b < bucket]
+                for stale_key in stale_keys:
+                    self._memory_buckets.pop(stale_key, None)
+                if len(self._memory_buckets) >= 5000:
+                    self._memory_buckets.clear()
             prev_bucket, prev_count = self._memory_buckets[key]
             new_count = 1 if prev_bucket != bucket else prev_count + 1
             self._memory_buckets[key] = (bucket, new_count)
@@ -58,6 +64,9 @@ class RateLimiter:
                 remaining=remaining,
                 reset_epoch=reset_epoch,
             )
+
+    def reset_memory_buckets(self) -> None:
+        self._memory_buckets.clear()
 
 
 _rate_limiter = RateLimiter()

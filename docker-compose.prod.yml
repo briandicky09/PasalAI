@@ -1,26 +1,38 @@
 services:
   postgres:
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
   redis:
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
   minio:
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
 
   backend:
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       APP_ENV: production
       LOG_LEVEL: INFO
 
   worker:
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       APP_ENV: production
       LOG_LEVEL: INFO
 
   frontend:
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       NODE_ENV: production

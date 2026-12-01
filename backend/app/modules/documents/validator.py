@@ -1,4 +1,6 @@
 import hashlib
+import os
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -6,6 +8,19 @@ import pymupdf
 
 from app.core.config import Settings
 from app.core.exceptions import AppError, PayloadTooLargeError, ValidationAppError
+
+
+def sanitize_pdf_filename(filename: str | None) -> str:
+    """Membersihkan path traversal, karakter kontrol, dan panjang nama berkas PDF."""
+    raw = str(filename or "dokumen.pdf").replace("\\", "/")
+    base = os.path.basename(raw).strip()
+    cleaned = re.sub(r"[\x00-\x1f\x7f<>:\"/\\|?*]+", "_", base)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" .")
+    if not cleaned:
+        return "dokumen.pdf"
+    if not cleaned.lower().endswith(".pdf"):
+        cleaned = f"{cleaned[:245]}.pdf"
+    return cleaned[:255]
 
 
 @dataclass(slots=True)
@@ -21,8 +36,18 @@ def validate_pdf_bytes(
     data: bytes,
     content_type: str | None,
     settings: Settings,
+    filename: str | None = None,
 ) -> ValidatedPdfFile:
-    """Memvalidasi berkas PDF secara ketat (ukuran, magic bytes, xref, enkripsi, batas halaman)."""
+    """Memvalidasi berkas PDF secara ketat (ekstensi, ukuran, magic bytes, enkripsi, halaman)."""
+    if filename:
+        raw_base = os.path.basename(filename.replace("\\", "/")).strip()
+        if "." in raw_base and not raw_base.lower().endswith(".pdf"):
+            raise AppError(
+                code="INVALID_FILE_EXTENSION",
+                message="Hanya berkas berekstensi .pdf yang diperbolehkan.",
+                status_code=400,
+            )
+
     if not data:
         raise AppError(
             code="EMPTY_FILE",
@@ -90,7 +115,7 @@ def validate_pdf_bytes(
 
         raw_meta = doc.metadata or {}
         pdf_metadata: dict[str, Any] = {
-            key: str(val).strip()
+            str(key)[:64]: re.sub(r"[\x00-\x1f\x7f]+", " ", str(val)).strip()[:300]
             for key, val in raw_meta.items()
             if val is not None and str(val).strip()
         }

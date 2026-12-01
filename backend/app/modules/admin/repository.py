@@ -14,6 +14,7 @@ from app.modules.workspaces.models import AuditLog, Workspace, WorkspaceMember
 _REDACTED_QUERY = "[Pertanyaan ruang kerja privat disembunyikan demi privasi]"
 _REDACTED_DOC_TITLE = "Dokumen Ruang Kerja Privat"
 _REDACTED_EXCERPT = "[Isi potongan dokumen privat tidak ditampilkan tanpa keanggotaan ruang kerja]"
+_REDACTED_ANSWER = "[Jawaban akhir ruang kerja privat disembunyikan demi privasi]"
 
 
 def _percentile(values: list[float], pct: float) -> float | None:
@@ -794,6 +795,11 @@ class OpsRepository:
                 trace.rewritten_query
                 if can_view
                 else (_REDACTED_QUERY if trace.rewritten_query else None)
+            ),
+            "final_answer": (
+                (msg.content if msg else None)
+                if can_view
+                else (_REDACTED_ANSWER if (msg and msg.content) else None)
             ),
             "retrieval_mode": trace.retrieval_mode,
             "vector_candidates": _hydrate_candidates(trace.vector_candidates, "score"),

@@ -87,6 +87,7 @@ def parse_pdf_document(
     data: bytes,
     *,
     min_meaningful_chars_per_page: int = 30,
+    max_extracted_chars: int = 2_000_000,
 ) -> ParsedPdfDocument:
     """Mengekstrak teks per halaman, bounding box ternormalisasi, dan klasifikasi scan."""
     try:
@@ -109,6 +110,7 @@ def parse_pdf_document(
         total_pages = int(doc.page_count)
         parsed_pages: list[ParsedPage] = []
         scanned_pages: list[int] = []
+        total_extracted_chars = 0
 
         for page_idx in range(total_pages):
             page = doc.load_page(page_idx)
@@ -126,9 +128,20 @@ def parse_pdf_document(
                 x0, y0, x1, y1, raw_text, _, block_type = block
                 if block_type != 0:
                     continue
-                cleaned_text = str(raw_text).strip()
+                cleaned_text = str(raw_text).replace("\x00", "").strip()
                 if not cleaned_text:
                     continue
+                total_extracted_chars += len(cleaned_text)
+                if total_extracted_chars > max_extracted_chars:
+                    raise PdfParseError(
+                        code="PDF_TEXT_LIMIT_EXCEEDED",
+                        user_message=(
+                            "Jumlah teks di dalam dokumen melebihi batas pemrosesan aman."
+                        ),
+                        internal_detail=(
+                            f"Extracted PDF text exceeded {max_extracted_chars} characters."
+                        ),
+                    )
                 normalized_bbox = {
                     "page": float(page_num),
                     "x0": round(max(0.0, min(1.0, float(x0) / width)), 4),

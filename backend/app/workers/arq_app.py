@@ -52,3 +52,6 @@ class WorkerSettings:
     on_startup = startup
     on_shutdown = shutdown
     max_jobs = 4
+    job_timeout = 300
+    max_tries = 3
+    keep_result = 300

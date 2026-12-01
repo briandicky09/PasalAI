@@ -1,9 +1,10 @@
 import hashlib
 import hmac
 import secrets
+from functools import lru_cache
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 _password_hasher = PasswordHasher(
     time_cost=3,
@@ -17,11 +18,17 @@ def hash_password(plain_password: str) -> str:
     return _password_hasher.hash(plain_password)
 
 
+@lru_cache(maxsize=1)
+def get_dummy_password_hash() -> str:
+    """Hash Argon2id dummy untuk menjaga waktu verifikasi tetap konstan."""
+    return hash_password("pasalai-constant-time-dummy-password-2026")
+
+
 def verify_password(plain_password: str, password_hash: str) -> bool:
     """Memverifikasi kata sandi terhadap hash Argon2id."""
     try:
         return _password_hasher.verify(password_hash, plain_password)
-    except VerifyMismatchError:
+    except (VerifyMismatchError, InvalidHashError):
         return False
 
 

@@ -267,6 +267,25 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                 </div>
               </div>
 
+              {detail.final_answer && (
+                <div className="rounded-xl border border-brand-border bg-white p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-brand-ink">
+                      Jawaban Akhir Dihasilkan
+                    </h3>
+                    <span className="text-[11px] text-brand-muted">
+                      Mode:{" "}
+                      <strong className="text-brand-ink">
+                        {detail.retrieval_mode}
+                      </strong>
+                    </span>
+                  </div>
+                  <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-brand-ink/90">
+                    {detail.final_answer}
+                  </p>
+                </div>
+              )}
+
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="rounded-xl border border-brand-border bg-white p-4">
                   <div className="flex items-center justify-between">

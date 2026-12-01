@@ -1,10 +1,12 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_session
+from app.core.exceptions import PayloadTooLargeError
+from app.core.rate_limit import enforce_rate_limit
 from app.core.storage import BaseStorageService, StorageService
 from app.modules.documents.schemas import (
     DocumentChunkDetailResponse,
@@ -39,6 +41,7 @@ def _req_meta(request: Request) -> tuple[str | None, str | None]:
 @router.post("", response_model=DocumentPublic, status_code=status.HTTP_202_ACCEPTED)
 async def upload_document(
     request: Request,
+    response: Response,
     file: UploadFile = File(...),
     title: str | None = Form(default=None),
     category: str | None = Form(default=None),
@@ -57,7 +60,24 @@ async def upload_document(
     storage: BaseStorageService = Depends(get_storage_service),
     enqueuer: JobEnqueuerFn = Depends(get_job_enqueuer),
 ) -> DocumentPublic:
-    file_bytes = await file.read()
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="document-upload",
+        limit=settings.upload_rate_limit_per_minute,
+    )
+    chunks: list[bytes] = []
+    total_size = 0
+    max_bytes = settings.max_upload_size_bytes
+    while chunk := await file.read(65536):
+        total_size += len(chunk)
+        if total_size > max_bytes:
+            raise PayloadTooLargeError(
+                message=f"Ukuran berkas melebihi batas maksimal {settings.max_upload_size_mb} MB.",
+                details={"max_size_mb": settings.max_upload_size_mb, "actual_bytes": total_size},
+            )
+        chunks.append(chunk)
+    file_bytes = b"".join(chunks)
     ip_address, request_id = _req_meta(request)
     service = DocumentService(
         db=db,
@@ -222,12 +242,14 @@ async def get_document_status(
 )
 async def retry_document_ingestion(
     document_id: UUID,
+    request: Request,
     ctx: WorkspaceAccessContext = Depends(require_workspace_role(csrf_required=True)),
     db: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
     storage: BaseStorageService = Depends(get_storage_service),
     enqueuer: JobEnqueuerFn = Depends(get_job_enqueuer),
 ) -> DocumentStatusResponse:
+    ip_address, request_id = _req_meta(request)
     service = DocumentService(
         db=db,
         workspace_id=ctx.workspace.id,
@@ -239,6 +261,8 @@ async def retry_document_ingestion(
         document_id,
         actor=ctx.user,
         actor_role=ctx.role,
+        ip_address=ip_address,
+        request_id=request_id,
     )
 
 

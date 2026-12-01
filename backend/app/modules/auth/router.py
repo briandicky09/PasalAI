@@ -175,10 +175,17 @@ async def forgot_password(
 async def reset_password(
     payload: ResetPasswordRequest,
     request: Request,
+    response: Response,
     db: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
     email_provider: BaseEmailProvider = Depends(get_email_provider),
 ) -> GenericMessageResponse:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="auth-reset",
+        limit=settings.auth_rate_limit_per_minute,
+    )
     _, ip_address, request_id = _request_meta(request)
     service = AuthService(db, settings, email_provider)
     await service.reset_password(payload, ip_address=ip_address, request_id=request_id)
@@ -223,11 +230,18 @@ async def update_profile(
 async def change_password(
     payload: ChangePasswordRequest,
     request: Request,
+    response: Response,
     auth: AuthContext = Depends(require_csrf),
     db: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
     email_provider: BaseEmailProvider = Depends(get_email_provider),
 ) -> GenericMessageResponse:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="auth-password-change",
+        limit=settings.auth_rate_limit_per_minute,
+    )
     _, ip_address, request_id = _request_meta(request)
     service = AuthService(db, settings, email_provider)
     await service.change_password(

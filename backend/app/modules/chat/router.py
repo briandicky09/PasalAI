@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,6 +10,7 @@ from app.ai.reranker import BaseRerankerProvider, get_reranker_provider
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_session
 from app.core.exceptions import NotFoundError
+from app.core.rate_limit import enforce_rate_limit
 from app.modules.chat.schemas import (
     ChatSessionDetailResponse,
     ChatSessionListResponse,
@@ -49,6 +50,8 @@ def _build_chat_service(
 @router.post("/search", response_model=SearchResponse)
 async def search_workspace_documents(
     payload: SearchRequest,
+    request: Request,
+    response: Response,
     ctx: WorkspaceAccessContext = Depends(require_workspace_role(csrf_required=True)),
     db: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
@@ -56,6 +59,12 @@ async def search_workspace_documents(
     reranker_provider: BaseRerankerProvider = Depends(get_reranker_provider),
     llm_provider: BaseLLMProvider = Depends(get_llm_provider),
 ) -> SearchResponse:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="workspace-search",
+        limit=settings.chat_rate_limit_per_minute,
+    )
     service = _build_chat_service(
         db=db,
         workspace_id=ctx.workspace.id,
@@ -204,6 +213,7 @@ async def send_chat_message_sse(
     session_id: UUID,
     payload: SendChatMessageRequest,
     request: Request,
+    response: Response,
     ctx: WorkspaceAccessContext = Depends(require_workspace_role(csrf_required=True)),
     db: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
@@ -211,6 +221,12 @@ async def send_chat_message_sse(
     reranker_provider: BaseRerankerProvider = Depends(get_reranker_provider),
     llm_provider: BaseLLMProvider = Depends(get_llm_provider),
 ) -> StreamingResponse:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="workspace-chat",
+        limit=settings.chat_rate_limit_per_minute,
+    )
     service = _build_chat_service(
         db=db,
         workspace_id=ctx.workspace.id,
@@ -247,5 +263,11 @@ async def send_chat_message_sse(
             request_id=request_id,
         ),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+            "X-RateLimit-Limit": response.headers.get("X-RateLimit-Limit", ""),
+            "X-RateLimit-Remaining": response.headers.get("X-RateLimit-Remaining", ""),
+            "X-RateLimit-Reset": response.headers.get("X-RateLimit-Reset", ""),
+        },
     )

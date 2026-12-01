@@ -1,11 +1,12 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_session
 from app.core.email import BaseEmailProvider, get_email_provider
+from app.core.rate_limit import enforce_rate_limit
 from app.modules.auth.dependencies import AuthContext, get_current_auth_context, require_csrf
 from app.modules.workspaces.dependencies import WorkspaceAccessContext, require_workspace_role
 from app.modules.workspaces.rbac import WorkspaceRole
@@ -292,11 +293,18 @@ async def list_audit_logs(
 async def accept_invitation(
     payload: InvitationTokenRequest,
     request: Request,
+    response: Response,
     auth: AuthContext = Depends(require_csrf),
     db: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
     email_provider: BaseEmailProvider = Depends(get_email_provider),
 ) -> InvitationAcceptedResponse:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="invite-accept",
+        limit=settings.auth_rate_limit_per_minute,
+    )
     ip_address, request_id = _req_meta(request)
     service = WorkspaceService(db, settings, email_provider)
     return await service.accept_invitation(
@@ -311,11 +319,18 @@ async def accept_invitation(
 async def reject_invitation(
     payload: InvitationTokenRequest,
     request: Request,
+    response: Response,
     auth: AuthContext = Depends(require_csrf),
     db: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
     email_provider: BaseEmailProvider = Depends(get_email_provider),
 ) -> InvitationRejectedResponse:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="invite-reject",
+        limit=settings.auth_rate_limit_per_minute,
+    )
     ip_address, request_id = _req_meta(request)
     service = WorkspaceService(db, settings, email_provider)
     return await service.reject_invitation(
