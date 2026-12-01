@@ -26,9 +26,14 @@ jobs:
         run: uv run ruff format --check .
       - name: Mypy type check
         run: uv run mypy app
+      - name: Python dependency audit (prod lockfile)
+        run: |
+          uv export --frozen --no-hashes --no-dev -o /tmp/pasalai-prod-req.txt
+          uvx pip-audit -r /tmp/pasalai-prod-req.txt --no-deps --progress-spinner off
+          rm -f /tmp/pasalai-prod-req.txt
 
   backend-test:
-    name: Backend Tests & PostgreSQL Migration
+    name: Backend Tests & Live Infrastructure Stack
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -53,6 +58,19 @@ jobs:
           --health-interval=5s
           --health-timeout=3s
           --health-retries=10
+      minio:
+        image: minio/minio:RELEASE.2025-02-28T09-55-16Z
+        env:
+          MINIO_ROOT_USER: pasal_ci_minio
+          MINIO_ROOT_PASSWORD: pasal_ci_minio_secret
+        command: server /data
+        ports:
+          - 9000:9000
+      mailpit:
+        image: axllent/mailpit:v1.22
+        ports:
+          - 1025:1025
+          - 8025:8025
     defaults:
       run:
         working-directory: backend
@@ -62,6 +80,16 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://pasal_ci:pasal_ci_password@localhost:5432/pasal_test
       TEST_DATABASE_URL: postgresql+asyncpg://pasal_ci:pasal_ci_password@localhost:5432/pasal_test
       REDIS_URL: redis://localhost:6379/0
+      S3_ENDPOINT_URL: http://127.0.0.1:9000
+      S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:9000
+      S3_ACCESS_KEY: pasal_ci_minio
+      S3_SECRET_KEY: pasal_ci_minio_secret
+      S3_BUCKET_NAME: pasalai-ci-bucket
+      S3_USE_SSL: "false"
+      EMAIL_DRIVER: smtp
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "1025"
+      RUN_LIVE_STACK_TESTS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -69,9 +97,38 @@ jobs:
           python-version: "3.12"
       - name: Install backend dependencies
         run: uv sync --frozen
+      - name: Ensure CI MinIO bucket exists
+        run: |
+          uv run python -c "
+          import time, boto3
+          from botocore.client import Config
+          from botocore.exceptions import ClientError
+          s3 = boto3.client(
+              's3',
+              endpoint_url='http://127.0.0.1:9000',
+              aws_access_key_id='pasal_ci_minio',
+              aws_secret_access_key='pasal_ci_minio_secret',
+              config=Config(signature_version='s3v4', s3={'addressing_style': 'path'}),
+          )
+          for attempt in range(15):
+              try:
+                  s3.create_bucket(Bucket='pasalai-ci-bucket')
+                  break
+              except ClientError as exc:
+                  code = exc.response.get('Error', {}).get('Code', '')
+                  if code in ('BucketAlreadyOwnedByYou', 'BucketAlreadyExists'):
+                      break
+                  if attempt == 14:
+                      raise
+                  time.sleep(1)
+              except Exception:
+                  if attempt == 14:
+                      raise
+                  time.sleep(1)
+          "
       - name: Run Alembic migrations
         run: uv run alembic upgrade head
-      - name: Run Pytest suite
+      - name: Run Pytest suite (incl. live PG16+pgvector, Redis, MinIO, Mailpit)
         run: uv run pytest -v
 
   frontend-quality-and-test:
@@ -99,13 +156,71 @@ jobs:
         env:
           NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
         run: npm run build
-      - name: Production dependency audit (critical gate)
-        run: npm audit --omit=dev --audit-level=critical
+      - name: Production dependency audit (high/critical gate)
+        run: npm audit --omit=dev --audit-level=high
 
-  docker-compose-validate:
-    name: Validate Docker Compose Config
+  e2e-chromium:
+    name: Playwright E2E (Chromium Sequential)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate docker-compose.yml
-        run: docker compose -f docker-compose.yml config --quiet
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install backend deps
+        working-directory: backend
+        run: uv sync --frozen
+      - name: Install frontend deps & Chromium only
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Build Next.js for E2E
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8011
+        run: npm run build
+      - name: Run E2E Journey against local E2E backend + Next standalone server
+        run: |
+          cp -r frontend/.next/static frontend/.next/standalone/.next/static
+          cp -r frontend/public frontend/.next/standalone/public
+          backend/.venv/bin/python backend/scripts/run_e2e_local_server.py &
+          BACK_PID=$!
+          (cd frontend/.next/standalone && HOSTNAME=127.0.0.1 PORT=3011 node server.js) &
+          FRONT_PID=$!
+          trap "kill $BACK_PID $FRONT_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8011/api/v1/health/live && break; sleep 1; done
+          curl -sf http://127.0.0.1:8011/api/v1/health/live > /dev/null || exit 1
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3011/api/health && break; sleep 1; done
+          curl -sf http://127.0.0.1:3011/api/health > /dev/null || exit 1
+          cd frontend && npm run test:e2e
+
+  docker-compose-validate:
+    name: Validate Docker Compose & Dockerfiles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose dev & prod configs
+        run: |
+          docker compose -f docker-compose.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+      - name: Build backend, worker & frontend Docker images
+        run: |
+          docker build -f infra/docker/backend.Dockerfile -t pasalai-backend:ci .
+          docker build -f infra/docker/worker.Dockerfile -t pasalai-worker:ci .
+          docker build -f infra/docker/frontend.Dockerfile --build-arg NEXT_PUBLIC_API_BASE_URL=http://localhost:8000 -t pasalai-frontend:ci .
+      - name: Verify non-root container user across images
+        run: |
+          for img in pasalai-backend:ci pasalai-worker:ci pasalai-frontend:ci; do
+            u=$(docker image inspect --format '{{.Config.User}}' "$img")
+            echo "$img USER=$u"
+            if [ -z "$u" ] || [ "$u" = "root" ] || [ "$u" = "0" ]; then
+              echo "ERROR: $img must run as non-root user" >&2
+              exit 1
+            fi
+          done
