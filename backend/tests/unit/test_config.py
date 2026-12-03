@@ -11,17 +11,36 @@ from app.core.security import (
 from pydantic import ValidationError
 
 
-def test_settings_rejects_default_secret_in_production() -> None:
+def _clear_prod_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pastikan uji Settings tidak terpengaruh env CI atau file .env lokal."""
+    for key in (
+        "APP_ENV",
+        "SECRET_KEY",
+        "S3_SECRET_KEY",
+        "DATABASE_URL",
+        "CORS_ORIGINS",
+        "EMAIL_DRIVER",
+        "SMTP_HOST",
+        "SMTP_PORT",
+    ):
+        monkeypatch.delenv(key, raising=False)
+
+
+def test_settings_rejects_default_secret_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_prod_env(monkeypatch)
     with pytest.raises(ValidationError):
         Settings(
+            _env_file=None,  # type: ignore[call-arg]
             app_env="production",
             secret_key="dev-only-secret-key-change-before-production-32chars",
             s3_secret_key="secure-prod-s3-key-value",
         )
 
 
-def test_settings_accepts_strong_secrets_in_production() -> None:
+def test_settings_accepts_strong_secrets_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    _clear_prod_env(monkeypatch)
     cfg = Settings(
+        _env_file=None,  # type: ignore[call-arg]
         app_env="production",
         secret_key="a-truly-random-production-secret-key-64-chars-long-value",
         s3_secret_key="prod-minio-or-aws-secret-key-strong",
@@ -35,9 +54,13 @@ def test_settings_accepts_strong_secrets_in_production() -> None:
     assert cfg.fts_language_config == "pg_catalog.indonesian"
 
 
-def test_settings_rejects_wildcard_cors_and_dev_defaults_in_production() -> None:
+def test_settings_rejects_wildcard_cors_and_dev_defaults_in_production(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_prod_env(monkeypatch)
     with pytest.raises(ValidationError):
         Settings(
+            _env_file=None,  # type: ignore[call-arg]
             app_env="production",
             secret_key="a-truly-random-production-secret-key-64-chars-long-value",
             s3_secret_key="prod-minio-or-aws-secret-key-strong",
@@ -47,6 +70,7 @@ def test_settings_rejects_wildcard_cors_and_dev_defaults_in_production() -> None
         )
     with pytest.raises(ValidationError):
         Settings(
+            _env_file=None,  # type: ignore[call-arg]
             app_env="production",
             secret_key="a-truly-random-production-secret-key-64-chars-long-value",
             s3_secret_key="prod-minio-or-aws-secret-key-strong",
@@ -54,6 +78,7 @@ def test_settings_rejects_wildcard_cors_and_dev_defaults_in_production() -> None
         )
     with pytest.raises(ValidationError):
         Settings(
+            _env_file=None,  # type: ignore[call-arg]
             app_env="production",
             secret_key="a-truly-random-production-secret-key-64-chars-long-value",
             s3_secret_key="prod-minio-or-aws-secret-key-strong",
