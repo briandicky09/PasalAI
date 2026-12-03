@@ -17,7 +17,7 @@ depends_on: str | Sequence[str] | None = None
 
 def upgrade() -> None:
     op.drop_constraint(
-        "ck_workspace_invitations_invitation_status_valid",
+        op.f("ck_workspace_invitations_invitation_status_valid"),
         "workspace_invitations",
         type_="check",
     )
@@ -30,7 +30,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_constraint(
-        "ck_workspace_invitations_invitation_status_valid",
+        op.f("ck_workspace_invitations_invitation_status_valid"),
         "workspace_invitations",
         type_="check",
     )

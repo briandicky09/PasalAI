@@ -59,11 +59,10 @@ jobs:
           --health-timeout=3s
           --health-retries=10
       minio:
-        image: minio/minio:RELEASE.2025-02-28T09-55-16Z
+        image: bitnamilegacy/minio:2025.7.23-debian-12-r5
         env:
           MINIO_ROOT_USER: pasal_ci_minio
           MINIO_ROOT_PASSWORD: pasal_ci_minio_secret
-        command: server /data
         ports:
           - 9000:9000
       mailpit:
@@ -207,7 +206,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate docker-compose dev & prod configs
         run: |
+          echo "Validating docker-compose.yml..."
           docker compose -f docker-compose.yml config --quiet
+          echo "Validating docker-compose.yml + docker-compose.prod.yml..."
           docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
       - name: Build backend, worker & frontend Docker images
         run: |
