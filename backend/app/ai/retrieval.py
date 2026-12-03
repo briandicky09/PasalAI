@@ -1,4 +1,3 @@
-import asyncio
 import json
 import math
 import re
@@ -322,19 +321,17 @@ class HybridRetriever:
                 )
                 fts_hits: list[RetrievedChunk] = []
             else:
-                vector_hits, fts_hits = await asyncio.gather(
-                    self._vector_search_postgres(
-                        workspace_id=workspace_id,
-                        query_vector=query_vector,
-                        scoped_document_ids=scoped_document_ids,
-                        limit=self.settings.rag_vector_top_k,
-                    ),
-                    self._fts_search_postgres(
-                        workspace_id=workspace_id,
-                        query_text=query_text,
-                        scoped_document_ids=scoped_document_ids,
-                        limit=self.settings.rag_fts_top_k,
-                    ),
+                vector_hits = await self._vector_search_postgres(
+                    workspace_id=workspace_id,
+                    query_vector=query_vector,
+                    scoped_document_ids=scoped_document_ids,
+                    limit=self.settings.rag_vector_top_k,
+                )
+                fts_hits = await self._fts_search_postgres(
+                    workspace_id=workspace_id,
+                    query_text=query_text,
+                    scoped_document_ids=scoped_document_ids,
+                    limit=self.settings.rag_fts_top_k,
                 )
         else:
             vector_hits, fts_hits = await self._search_sqlite_fallback(

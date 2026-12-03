@@ -195,6 +195,10 @@ async def integration_env(tmp_path: Path) -> AsyncIterator[dict[str, Any]]:
         email_driver="dev",
         s3_access_key="test",
         s3_secret_key="test",
+        auth_rate_limit_per_minute=200,
+        demo_rate_limit_per_minute=120,
+        upload_rate_limit_per_minute=200,
+        chat_rate_limit_per_minute=300,
     )
     email_provider = DevEmailProvider()
     storage = LocalFilesystemStorage(tmp_path / "storage")
