@@ -127,6 +127,37 @@ jobs:
           "
       - name: Run Alembic migrations
         run: uv run alembic upgrade head
+      - name: Verify live ARQ worker startup, heartbeat & job execution
+        run: |
+          uv run arq app.workers.arq_app.WorkerSettings &
+          WORKER_PID=$!
+          trap "kill $WORKER_PID 2>/dev/null || true; wait $WORKER_PID 2>/dev/null || true" EXIT
+          uv run python -c "
+          import asyncio
+          from arq import create_pool
+          from app.core.redis import check_redis_health, get_arq_redis_settings
+
+          async def main():
+              for _ in range(20):
+                  status = await check_redis_health()
+                  if status.connected and status.worker_alive:
+                      break
+                  await asyncio.sleep(0.5)
+              else:
+                  raise SystemExit('ARQ worker heartbeat not detected in Redis')
+
+              pool = await create_pool(get_arq_redis_settings())
+              try:
+                  job = await pool.enqueue_job('worker_health_ping')
+                  assert job is not None
+                  result = await job.result(timeout=15)
+                  assert result.get('status') == 'ok', f'Unexpected worker_health_ping result: {result}'
+                  print('Live ARQ worker verified:', result)
+              finally:
+                  await pool.aclose()
+
+          asyncio.run(main())
+          "
       - name: Run Pytest suite (incl. live PG16+pgvector, Redis, MinIO, Mailpit)
         run: uv run pytest -v
 

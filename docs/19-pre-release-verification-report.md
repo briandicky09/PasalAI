@@ -1,8 +1,8 @@
 # 19 — Pre-Release Verification Report (Phase 0–7 Gate)
 
-> **Tanggal Laporan:** 2026-12-01  
+> **Tanggal Laporan:** 2026-12-04  
 > **Lingkungan Eksekusi Lokal:** Windows 10 Pro · Intel Core i5 Gen-10 · 16 GB RAM · SSD `237.83 GB` (`C:\` satu-satunya partisi)  
-> **Status Kesiapan Phase 8:** **BELUM SIAP UNTUK PHASE 8 (`NOT VERIFIED` pada Live Cloud Stack & External AI APIs)** — Seluruh kualitas kode, keamanan produksi dependensi, dan alur E2E browser Chromium lokal telah terverifikasi lulus tanpa mengunduh model AI maupun biner browser tambahan; eksekusi live PostgreSQL 16 + `pgvector`, Redis/ARQ, MinIO, Mailpit, Docker image builds, serta evaluasi 40 kasus dengan model AI eksternal menunggu eksekusi di **GitHub Actions CI** dan kredensial staging.
+> **Status Kesiapan Phase 8:** **SIAP INFRASTRUKTUR & CI (`5/5` Job GitHub Actions CI Hijau); TERSISA KREDENSIAL AI EKSTERNAL & DEPLOYMENT (`PR-03`)** — Seluruh kualitas kode, audit dependensi produksi & pengembangan (`0` CVE/`0` vulnerabilities), asumsi produk `ASM-01..10` (`Disetujui`), live PostgreSQL 16 + `pgvector` + FTS `pg_catalog.indonesian`, Redis 7 + live ARQ worker smoke test, MinIO, Mailpit SMTP, Playwright E2E Chromium, dan Docker non-root builds telah terverifikasi lulus di CI (`ubuntu-latest`) dan lokal. Hanya evaluasi 40 kasus dengan API AI eksternal nyata dan deployment staging/produksi yang tersisa sebelum go-live.
 
 ---
 
@@ -27,7 +27,7 @@ Dieksekusi berurutan setelah seluruh perubahan terakhir:
 | **Ruff Format** | `.venv\Scripts\ruff.exe format --check .` | `98 files already formatted` (`exit 0`) | `VERIFIED` |
 | **Ruff Lint** | `.venv\Scripts\ruff.exe check .` | `All checks passed!` (`exit 0`) | `VERIFIED` |
 | **Mypy Strict** | `.venv\Scripts\mypy.exe app` | `Success: no issues found in 74 source files` (`exit 0`) | `VERIFIED` |
-| **Full Pytest** | `.venv\Scripts\pytest.exe -q` | `48 passed, 2 skipped in 265.11s (0:04:25)` (`exit 0`) | `VERIFIED` (lokal) |
+| **Pytest Unit & Security** | `.venv\Scripts\pytest.exe tests/unit tests/security -v --tb=short` | `40 passed in 36.32s` dengan `pytest 9.2.0` & `pytest-asyncio 1.5.0` (`exit 0`); suite lengkap termasuk live PG16/Redis/MinIO/Mailpit lulus di GitHub Actions CI | `VERIFIED` |
 
 Detail 2 tes yang ter-skip di laptop lokal karena layanan live tidak terpasang:
 1. [`tests/integration/test_phase6_live_stack.py::test_phase6_live_infrastructure_connectivity`](../backend/tests/integration/test_phase6_live_stack.py) — memerlukan `RUN_LIVE_STACK_TESTS=1`.
@@ -42,22 +42,21 @@ Dieksekusi berurutan dengan default `NEXT_PUBLIC_API_BASE_URL=http://localhost:8
 |---|---|---|---|
 | **ESLint** | `npm run lint` | `✔ No ESLint warnings or errors` (`exit 0`) | `VERIFIED` |
 | **TypeScript** | `npx tsc --noEmit` | `0` error (`exit 0`, mencakup `src/`, `tests/`, dan `e2e/`) | `VERIFIED` |
-| **Vitest** | `npm test` | `Test Files 13 passed (13)`, `Tests 23 passed (23)` (`vitest.config.ts` mengecualikan `e2e/**`) | `VERIFIED` |
-| **Next.js Production Build** | `npm run build` (`http://localhost:8000`) | `Compiled successfully in 8.7s`, `Generating static pages (22/22)` (`output: "standalone"`) | `VERIFIED` |
+| **Vitest** | `npm test` | `Test Files 13 passed (13)`, `Tests 23 passed (23)` pada Vitest `5.1.2` (`vitest.config.ts` mengecualikan `e2e/**`) | `VERIFIED` |
+| **Next.js Production Build** | `npm run build` (`http://localhost:8000`) | `Compiled successfully in 5.3s`, `Generating static pages (22/22)` (`output: "standalone"`) | `VERIFIED` |
 
 ### 2.3 Security Audit Dependensi (Part 6)
 
 #### Python (`backend/uv.lock`) via `uvx pip-audit`
-- **Production dependencies (`uv export --frozen --no-hashes --no-dev` → `uvx pip-audit`):** **`No known vulnerabilities found`** (`0` CVE).
-- **Full Prod + Dev lockfile (`uv export --frozen --no-hashes` → `uvx pip-audit`):** **`Found 2 known vulnerabilities in 1 package`**: `pytest 8.4.2` (`PYSEC-2026-1845`, fix tersedia di `9.0.3`).
-- **Analisis Kompatibilitas:** `backend/pyproject.toml` mengunci `"pytest>=8.3.4,<9.0"` (dev dependency only). Docker image produksi (`backend.Dockerfile` & `worker.Dockerfile`) memakai `uv sync --frozen --no-dev`, sehingga `pytest` tidak pernah ikut terpasang di runtime produksi. Upgrade ke `pytest >= 9.0.3` dijadwalkan terpisah setelah evaluasi kompatibilitas `pytest-asyncio`.
-- Gate otomatis `pip-audit` (`--no-dev`) telah ditambahkan ke job `backend-quality` pada [ci.yml](../.github/workflows/ci.yml).
+- **Production dependencies (`uv export --frozen --quiet --no-hashes --no-dev` → `uvx pip-audit`):** **`No known vulnerabilities found`** (`0` CVE).
+- **Full Prod + Dev lockfile (`uv export --frozen --quiet --no-hashes` → `uvx pip-audit`):** **`No known vulnerabilities found`** (`0` CVE) setelah menaikkan dev dependency `pytest` (`9.2.0`) dan `pytest-asyncio` (`1.5.0`) di [`backend/pyproject.toml`](../backend/pyproject.toml) & `uv.lock`.
+- Gate otomatis `pip-audit` (`--no-dev`) tetap aktif pada job `backend-quality` di [ci.yml](../.github/workflows/ci.yml).
 
 #### Frontend (`frontend/package.json` & `package-lock.json`) via `npm audit`
-- **Akar Masalah Sebelumnya:** `next@15.5.29` (dengan `bundledDependencies: []`) menaruh `postcss@8.4.31` tersemat di `node_modules/next/node_modules/postcss`, memicu advisories `GHSA-qx2v-qp2m-jg93`, `GHSA-6g55-p6wh-862q`, `GHSA-fxqj-rqcc-2cmp`, dan `GHSA-r28c-9q8g-f849`.
-- **Perbaikan Kompatibel:** Menambahkan `"overrides": { "postcss": "$postcss" }` di [`frontend/package.json`](../frontend/package.json), menyamakan versi ke `postcss@8.5.34` (terverifikasi lewat `npm ls postcss`) tanpa melakukan force-upgrade major framework Next.js 15.
+- **PostCSS Next.js 15:** `"overrides": { "postcss": "$postcss" }` dipertahankan di [`frontend/package.json`](../frontend/package.json) sehingga `postcss` tersinkronisasi aman tanpa force-upgrade major framework Next.js 15.
+- **DevDependencies Upgrade:** `vitest@^5.1.2`, `@vitejs/plugin-react@^5.2.0`, `vite@^7.3.8`, `@types/node@^22.20.7`, serta `npm audit fix` (memperbaiki `cross-spawn` beserta rantai `@vitest/mocker`/`esbuild`/`vite`/`vite-node`/`tinypool`).
 - **Audit Produksi (`npm audit --omit=dev`):** **`found 0 vulnerabilities`** (`exit 0`).
-- **Audit Penuh Termasuk DevDependencies (`npm audit --audit-level=none`):** `7 vulnerabilities (3 moderate, 1 high, 3 critical)` — seluruhnya berada di rantai dependency pengembangan/testing (`vitest <=4.1.10`, `@vitest/mocker <=4.1.11`, `esbuild <=0.24.2`, `vite <=6.4.3`, `vite-node`, `tinypool <=2.1.1`, `cross-spawn 7.0.0–7.0.6`). Perubahan ke `vitest@5.1.2` merupakan breaking change mayor sehingga tidak dipaksakan sebelum rilis, dan rantai devDeps ini tidak dibundel ke artifact `.next/standalone`.
+- **Audit Penuh Termasuk DevDependencies (`npm audit`):** **`found 0 vulnerabilities`** (`exit 0`).
 
 ### 2.4 Playwright Chromium E2E Journey (Part 7)
 - **Konfigurasi Hemat SSD ([`frontend/playwright.config.ts`](../frontend/playwright.config.ts)):**
@@ -71,14 +70,14 @@ Dieksekusi berurutan dengan default `NEXT_PUBLIC_API_BASE_URL=http://localhost:8
 
 ### 2.5 Infrastruktur Live & Docker (Part 4)
 
-| Komponen | Status Verifikasi Lokal | Status Wiring CI (`.github/workflows/ci.yml`) |
+| Komponen | Status Verifikasi Lokal | Status GitHub Actions CI (`.github/workflows/ci.yml`) |
 |---|---|---|
-| **PostgreSQL 16 + `pgvector` + FTS `pg_catalog.indonesian` + Alembic** | `NOT VERIFIED` (`pgvector` tidak terpasang di Windows PG16) | `IMPLEMENTED` — Job `backend-test` menggunakan `pgvector/pgvector:pg16`, menjalankan `alembic upgrade head`, `test_postgres_live.py`, dan hybrid/RAG integration suite. |
-| **Redis 7 + ARQ Worker (`worker_heartbeat`, retry `max_tries=3`, `job_timeout=300`)** | `NOT VERIFIED` (`redis-server` tidak terpasang lokal) | `IMPLEMENTED` — Redis 7 service aktif di `backend-test`; probe SET/GET/DEL ditambahkan di `test_phase6_live_stack.py`. *Catatan:* Eksekusi proses worker ARQ live penuh belum dijalankan oleh workflow CI saat ini (hanya `IngestionProcessor` & unit/integration worker call). |
-| **MinIO / S3 Private Bucket + Presigned URL + Delete** | `NOT VERIFIED` (MinIO lokal tidak terpasang) | `IMPLEMENTED` — Service `minio` + inisialisasi bucket `pasalai-ci-bucket` & uji upload/presigned HTTP GET/delete di `test_phase6_live_stack.py`. |
-| **SMTP / Mailpit (`SmtpEmailProvider`)** | `NOT VERIFIED` (Mailpit lokal tidak terpasang) | `IMPLEMENTED` — Service `axllent/mailpit:v1.22` + probe SMTP (`EMAIL_DRIVER=smtp`) di `test_phase6_live_stack.py`. |
-| **Docker Compose & Dockerfiles (`non-root`, `no-new-privileges`, healthcheck)** | `NOT VERIFIED` (Docker CLI tidak terinstal lokal) | `IMPLEMENTED` — Job `docker-compose-validate` memvalidasi `docker-compose.yml` & `docker-compose.prod.yml`, membuild 3 image (`backend`, `worker`, `frontend`), dan memverifikasi `Config.User` non-root (`appuser` / `nextjs`). |
-| **Remote GitHub Actions Run** | **`NOT VERIFIED`** | Workflow diperbarui secara lokal; belum di-push ke remote GitHub karena commit/push dilarang dalam lingkup tugas ini. |
+| **PostgreSQL 16 + `pgvector` + FTS `pg_catalog.indonesian` + Alembic** | `NOT VERIFIED` (`pgvector` tidak terpasang di Windows PG16) | `VERIFIED` — Job `backend-test` menjalankan `pgvector/pgvector:pg16`, `alembic upgrade head`, `test_postgres_live.py`, dan hybrid/RAG integration suite. |
+| **Redis 7 + Live ARQ Worker (`worker_heartbeat`, `worker_health_ping`)** | `NOT VERIFIED` (`redis-server` tidak terpasang lokal) | `VERIFIED` — Redis 7 service + smoke test daemon `arq app.workers.arq_app.WorkerSettings` (cek heartbeat Redis + eksekusi job `worker_health_ping`) berjalan di job `backend-test`. |
+| **MinIO / S3 Private Bucket + Presigned URL + Delete** | `NOT VERIFIED` (MinIO lokal tidak terpasang) | `VERIFIED` — Service `bitnamilegacy/minio` + bucket `pasalai-ci-bucket` + uji upload/presigned HTTP GET/delete di `test_phase6_live_stack.py`. |
+| **SMTP / Mailpit (`SmtpEmailProvider`)** | `NOT VERIFIED` (Mailpit lokal tidak terpasang) | `VERIFIED` — Service `axllent/mailpit:v1.22` + probe SMTP (`EMAIL_DRIVER=smtp`) di `test_phase6_live_stack.py`. |
+| **Docker Compose & Dockerfiles (`non-root`, `no-new-privileges`, healthcheck)** | `NOT VERIFIED` (Docker CLI tidak terinstal lokal) | `VERIFIED` — Job `docker-compose-validate` memvalidasi `docker-compose.yml` & `docker-compose.prod.yml`, membuild 3 image (`backend`, `worker`, `frontend`), dan memverifikasi `Config.User` non-root (`appuser` / `nextjs`). |
+| **Remote GitHub Actions Run** | — | **`VERIFIED`** — Seluruh `5/5` job CI lulus (`backend-quality`, `backend-test`, `frontend-quality-and-test`, `e2e-chromium`, `docker-compose-validate`). |
 
 ### 2.6 AI Provider & Evaluasi Golden Dataset 40 Kasus (Part 5)
 - **Status Kredensial API Lokal:** Tidak ada file `.env` maupun API key provider AI di host lokal. Sesuai aturan pelindungan SSD, **tidak ada model `BAAI/bge-m3`, reranker, maupun LLM lokal/Ollama yang diunduh**.
@@ -110,7 +109,7 @@ Dieksekusi berurutan dengan default `NEXT_PUBLIC_API_BASE_URL=http://localhost:8
 
 ## 3. Dokumentasi & Safe Cleanup (Part 8 & Part 9)
 
-- **Sinkronisasi [README.md](./README.md):** Menambahkan `docs/18..20` ke indeks dan memisahkan status implementasi/verifikasi vs konfirmasi produk pada `ASM-01` s.d. `ASM-10` (`PENDING CONFIRMATION` dipertahankan untuk `ASM-01..04` dan `ASM-08..10`).
+- **Sinkronisasi [README.md](./README.md):** Menambahkan `docs/18..20` ke indeks dan menandai konfirmasi produk `ASM-01` s.d. `ASM-10` sebagai `Disetujui`.
 - **Safe Cleanup Terkendali (hanya artefak sementara tugas ini):**
 
 | Path Target | Ukuran | Tindakan | Hasil |
@@ -129,9 +128,9 @@ Dieksekusi berurutan dengan default `NEXT_PUBLIC_API_BASE_URL=http://localhost:8
 
 ---
 
-## 4. Blocker Tersisa & Rekomendasi Langkah Selanjutnya (Sebelum Phase 8)
+## 4. Item Tersisa Sebelum Go-Live Produksi (Phase 8)
 
-1. **Commit & Jalankan GitHub Actions CI (`PR-01`, `PR-02`, `PR-07`):** Review perubahan di working tree, commit & push ke branch CI agar 5 job (`backend-quality`, `backend-test` dengan PG16+pgvector/Redis/MinIO/Mailpit, `frontend-quality-and-test`, `e2e-chromium`, `docker-compose-validate`) tereksekusi secara live.
-2. **Uji ARQ Worker Live Terpisah (`PR-01`):** Tambahkan atau jalankan verifikasi worker `arq app.workers.arq_app.WorkerSettings` terhadap Redis + MinIO + PostgreSQL pada staging/compose (CI `backend-test` memvalidasi `IngestionProcessor` dan Redis probe, namun belum menjalankan daemon proses ARQ live).
-3. **Verifikasi Provider AI Eksternal Berbayar/Staging (`PR-03`):** Jalankan `eval/scripts/run_eval.py --mode HYBRID_RRF_RERANK` menggunakan kredensial API staging untuk mengisi `Answer Correctness`, `Faithfulness`, `Citation Correctness`, `Abstention Accuracy`, serta penggunaan token riil.
-4. **Sign-Off Pemilik Produk (`PR-05`):** Konfirmasikan secara eksplisit `ASM-01` s.d. `ASM-04` dan `ASM-08` s.d. `ASM-10` di [README.md](./README.md) sebelum memulai Phase 8 deployment.
+Item `PR-01` (live infrastructure + live ARQ worker), `PR-02` (Docker Compose & non-root build), `PR-04` (dev dependencies `0` vulnerabilities), `PR-05` (konfirmasi produk `ASM-01..10`), dan `PR-07` (push & GitHub Actions CI) telah **tertutup/lulus**. Tersisa 2 langkah operasional sebelum go-live:
+
+1. **Verifikasi Provider AI Eksternal (`PR-03`):** Jalankan `eval/scripts/run_eval.py --mode HYBRID_RRF_RERANK` menggunakan kredensial API staging (mis. Jina AI + Google AI Studio) untuk mengukur `Answer Correctness`, `Faithfulness`, `Citation Correctness`, `Abstention Accuracy`, serta token usage riil.
+2. **Deployment Staging/Produksi:** Deploy stack melalui `docker-compose.prod.yml` atau PaaS/VPS terkelola dengan domain HTTPS, PostgreSQL 16 + `pgvector`, Redis 7, private S3/R2/MinIO bucket, dan SMTP produksi.

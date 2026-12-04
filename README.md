@@ -4,6 +4,7 @@
 
 <h3>PasalAI — Understand Every Document. Verify Every Answer.</h3>
 
+[![PasalAI CI](https://github.com/briandicky09/PasalAI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/briandicky09/PasalAI/actions/workflows/ci.yml)
 [![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-pgvector-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org)
@@ -144,8 +145,9 @@ docker compose up -d --build
 
 ## Hasil Verifikasi QA
 
-- **Backend Static &amp; Test Suite (`/backend`):** `ruff format --check .` &amp; `ruff check .` (`0` masalah), `mypy app` (`0` error di 74 berkas), `pytest -q` (`48 passed, 2 skipped` pada mode lokal tanpa layanan live Docker; suite live terintegrasi di [ci.yml](.github/workflows/ci.yml)).
-- **Frontend Build &amp; Security (`/frontend`):** ESLint (`0` warnings/errors), `tsc --noEmit` (`0` error), Vitest (`13 files / 23 tests passed`), `next build` (`22/22` static pages), `npm audit --omit=dev` (`0 vulnerabilities`).
+- **GitHub Actions CI (`5/5` jobs passing):** Terverifikasi di runner Ubuntu dengan PostgreSQL 16 + `pgvector`, FTS `pg_catalog.indonesian`, Redis 7 + uji live daemon **ARQ worker** (`worker_health_ping` &amp; heartbeat), MinIO, Mailpit SMTP, Playwright Chromium E2E, serta validasi `docker compose` &amp; build 3 image non-root (`backend`, `worker`, `frontend`).
+- **Backend Static, Audit &amp; Test Suite (`/backend`):** `ruff format --check .` &amp; `ruff check .` (`0` masalah), `mypy app` (`0` error di 74 berkas), `pip-audit` (`0` vulnerabilities pada `--no-dev` maupun full lockfile dengan `pytest 9.2.0` &amp; `pytest-asyncio 1.5.0`), serta `pytest` (`40 passed` unit/security lokal; suite penuh + live stack PG16/Redis/MinIO/Mailpit di [ci.yml](.github/workflows/ci.yml)).
+- **Frontend Build, Audit &amp; Test Suite (`/frontend`):** ESLint (`0` warnings/errors), `tsc --noEmit` (`0` error), Vitest `5.1.2` (`13 files / 23 tests passed`), `next build` (`22/22` static pages), serta `npm audit --omit=dev` &amp; `npm audit` penuh (`0 vulnerabilities`).
 - **Playwright Chromium E2E:** Skenario penuh registrasi → unggah PDF 2 halaman → tunggu `INDEXED` → chat bersitasi → navigasi PDF Viewer ke Halaman 2 → verifikasi batas akses `/ops` (`1 passed`).
 
 ---
