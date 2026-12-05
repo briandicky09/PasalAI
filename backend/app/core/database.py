@@ -1,5 +1,7 @@
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -20,13 +22,48 @@ class DatabaseHealthStatus:
     detail: str | None = None
 
 
+def prepare_asyncpg_engine_config(raw_url: str) -> tuple[str, dict[str, Any]]:
+    """Normalisasi URL PostgreSQL/Neon agar kompatibel dengan SQLAlchemy + asyncpg."""
+    parsed = urlsplit(raw_url)
+    scheme = parsed.scheme
+    if scheme in {"postgres", "postgresql"}:
+        scheme = "postgresql+asyncpg"
+
+    query_pairs = parse_qsl(parsed.query, keep_blank_values=True)
+    sslmode: str | None = None
+    filtered_pairs: list[tuple[str, str]] = []
+    for key, val in query_pairs:
+        lowered = key.lower()
+        if lowered == "sslmode":
+            sslmode = val.lower()
+            continue
+        if lowered == "channel_binding":
+            continue
+        filtered_pairs.append((key, val))
+
+    connect_args: dict[str, Any] = {}
+    hostname = (parsed.hostname or "").lower()
+    if sslmode in {"require", "verify-ca", "verify-full", "prefer"} or (
+        "neon.tech" in hostname and sslmode != "disable"
+    ):
+        connect_args["ssl"] = "require"
+    if "-pooler" in hostname:
+        connect_args["statement_cache_size"] = 0
+
+    clean_query = urlencode(filtered_pairs)
+    clean_url = urlunsplit((scheme, parsed.netloc, parsed.path, clean_query, parsed.fragment))
+    return clean_url, connect_args
+
+
 def build_async_engine() -> AsyncEngine:
     settings = get_settings()
+    clean_url, connect_args = prepare_asyncpg_engine_config(settings.database_url)
     return create_async_engine(
-        settings.database_url,
+        clean_url,
         pool_pre_ping=True,
         pool_size=10,
         max_overflow=20,
+        connect_args=connect_args,
     )
 
 

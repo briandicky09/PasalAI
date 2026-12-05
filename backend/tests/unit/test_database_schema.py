@@ -1,5 +1,6 @@
 import uuid
 
+from app.core.database import prepare_asyncpg_engine_config
 from app.db.models import Base
 from app.db.repository import WorkspaceScopedRepository
 from app.modules.documents.models import Document
@@ -68,3 +69,28 @@ def test_workspace_scoped_repository_filters_by_workspace_id() -> None:
     stmt = repo._base_workspace_query()
     compiled = str(stmt.compile(dialect=postgresql.dialect()))
     assert "documents.workspace_id =" in compiled
+
+
+def test_prepare_asyncpg_engine_config_normalizes_neon_urls() -> None:
+    pooled_url, pooled_args = prepare_asyncpg_engine_config(
+        "postgresql://user:pass@ep-cool-pooler.ap-southeast-1.aws.neon.tech/neondb"
+        "?sslmode=require&channel_binding=require"
+    )
+    assert pooled_url == (
+        "postgresql+asyncpg://user:pass@ep-cool-pooler.ap-southeast-1.aws.neon.tech/neondb"
+    )
+    assert pooled_args == {"ssl": "require", "statement_cache_size": 0}
+
+    direct_url, direct_args = prepare_asyncpg_engine_config(
+        "postgres://user:pass@ep-cool.ap-southeast-1.aws.neon.tech/neondb?sslmode=require"
+    )
+    assert direct_url == (
+        "postgresql+asyncpg://user:pass@ep-cool.ap-southeast-1.aws.neon.tech/neondb"
+    )
+    assert direct_args == {"ssl": "require"}
+
+    local_url, local_args = prepare_asyncpg_engine_config(
+        "postgresql+asyncpg://pasalai:pw@localhost:5432/pasalai"
+    )
+    assert local_url == "postgresql+asyncpg://pasalai:pw@localhost:5432/pasalai"
+    assert local_args == {}
