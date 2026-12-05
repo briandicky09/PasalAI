@@ -73,6 +73,18 @@ class UnconfiguredLLMProvider(BaseLLMProvider):
         raise ProviderNotConfiguredError("llm")
 
 
+def _retry_delay_seconds(resp: httpx.Response | None, attempt: int) -> float:
+    """Hitung jeda retry (menghormati header Retry-After bila numerik, else backoff)."""
+    if resp is not None:
+        retry_after = resp.headers.get("Retry-After")
+        if retry_after is not None:
+            try:
+                return min(20.0, max(0.5, float(retry_after)))
+            except ValueError:
+                pass
+    return min(15.0, float(1.0 * (2**attempt)))
+
+
 class OpenAICompatibleLLMProvider(BaseLLMProvider):
     """Provider LLM berbasis API OpenAI-compatible (/chat/completions) dengan streaming."""
 
@@ -107,42 +119,63 @@ class OpenAICompatibleLLMProvider(BaseLLMProvider):
             "stream": True,
             "stream_options": {"include_usage": True},
         }
-        try:
-            async with httpx.AsyncClient(
-                timeout=self._settings.ai_request_timeout_seconds
-            ) as client:
-                async with client.stream(
-                    "POST", url, json=payload, headers=self._headers()
-                ) as resp:
-                    resp.raise_for_status()
-                    async for raw_line in resp.aiter_lines():
-                        line = raw_line.strip()
-                        if not line or not line.startswith("data:"):
+        last_exc: Exception | None = None
+        async with httpx.AsyncClient(timeout=self._settings.ai_request_timeout_seconds) as client:
+            for attempt in range(self._settings.ai_max_retries + 1):
+                yielded_any = False
+                try:
+                    async with client.stream(
+                        "POST", url, json=payload, headers=self._headers()
+                    ) as resp:
+                        if (
+                            resp.status_code in {429, 500, 502, 503, 504}
+                            and attempt < self._settings.ai_max_retries
+                        ):
+                            await asyncio.sleep(_retry_delay_seconds(resp, attempt))
                             continue
-                        data_part = line[5:].strip()
-                        if data_part == "[DONE]":
-                            break
-                        parsed = json.loads(data_part)
-                        usage = parsed.get("usage")
-                        choices = parsed.get("choices") or []
-                        if not choices:
-                            if usage:
-                                yield LLMStreamEvent(delta="", finish_reason="stop", usage=usage)
-                            continue
-                        choice = choices[0]
-                        delta_text = str(choice.get("delta", {}).get("content") or "")
-                        finish_reason = choice.get("finish_reason")
-                        if delta_text or finish_reason or usage:
-                            yield LLMStreamEvent(
-                                delta=delta_text,
-                                finish_reason=finish_reason,
-                                usage=usage,
-                            )
-        except (httpx.TimeoutException, httpx.TransportError, httpx.HTTPStatusError) as exc:
-            raise ServiceUnavailableError(
-                code="LLM_PROVIDER_UNAVAILABLE",
-                message="Layanan model AI sedang mengalami gangguan sementara.",
-            ) from exc
+                        resp.raise_for_status()
+                        async for raw_line in resp.aiter_lines():
+                            line = raw_line.strip()
+                            if not line or not line.startswith("data:"):
+                                continue
+                            data_part = line[5:].strip()
+                            if data_part == "[DONE]":
+                                return
+                            parsed = json.loads(data_part)
+                            usage = parsed.get("usage")
+                            choices = parsed.get("choices") or []
+                            if not choices:
+                                if usage:
+                                    yielded_any = True
+                                    yield LLMStreamEvent(
+                                        delta="", finish_reason="stop", usage=usage
+                                    )
+                                continue
+                            choice = choices[0]
+                            delta_text = str(choice.get("delta", {}).get("content") or "")
+                            finish_reason = choice.get("finish_reason")
+                            if delta_text or finish_reason or usage:
+                                yielded_any = True
+                                yield LLMStreamEvent(
+                                    delta=delta_text,
+                                    finish_reason=finish_reason,
+                                    usage=usage,
+                                )
+                        return
+                except (httpx.TimeoutException, httpx.TransportError, httpx.HTTPStatusError) as exc:
+                    last_exc = exc
+                    if not yielded_any and attempt < self._settings.ai_max_retries:
+                        await asyncio.sleep(_retry_delay_seconds(None, attempt))
+                        continue
+                    raise ServiceUnavailableError(
+                        code="LLM_PROVIDER_UNAVAILABLE",
+                        message="Layanan model AI sedang mengalami gangguan sementara.",
+                    ) from exc
+
+        raise ServiceUnavailableError(
+            code="LLM_PROVIDER_UNAVAILABLE",
+            message="Layanan model AI sedang mengalami gangguan sementara.",
+        ) from last_exc
 
     async def generate_json(
         self,
@@ -168,7 +201,7 @@ class OpenAICompatibleLLMProvider(BaseLLMProvider):
                         resp.status_code in {429, 500, 502, 503, 504}
                         and attempt < self._settings.ai_max_retries
                     ):
-                        await asyncio.sleep(0.5 * (2**attempt))
+                        await asyncio.sleep(_retry_delay_seconds(resp, attempt))
                         continue
                     resp.raise_for_status()
                     body = resp.json()
@@ -176,7 +209,7 @@ class OpenAICompatibleLLMProvider(BaseLLMProvider):
                 except (httpx.TimeoutException, httpx.TransportError, httpx.HTTPStatusError) as exc:
                     last_exc = exc
                     if attempt < self._settings.ai_max_retries:
-                        await asyncio.sleep(0.5 * (2**attempt))
+                        await asyncio.sleep(_retry_delay_seconds(None, attempt))
                         continue
                     break
 

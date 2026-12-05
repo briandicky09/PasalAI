@@ -235,6 +235,7 @@ async def _async_main(
                     dataset=dataset,
                     corpus_specs=EVAL_CORPUS_DOCUMENTS,
                     retrieval_mode=mode,
+                    case_delay_seconds=args.case_delay,
                 )
                 report = {
                     "run_id": str(run_obj.id),
@@ -282,6 +283,7 @@ def main() -> None:
     )
     parser.add_argument("--all-modes", action="store_true")
     parser.add_argument("--local-benchmark", action="store_true")
+    parser.add_argument("--case-delay", type=float, default=0.0)
     parser.add_argument("--database-url", default=None)
     args = parser.parse_args()
 

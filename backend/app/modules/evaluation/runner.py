@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import json
 import re
@@ -335,6 +336,7 @@ class EvaluationRunner:
         corpus_specs: tuple[DemoDocumentSpec, ...],
         retrieval_mode: str,
         triggered_by_user_id: uuid.UUID | None = None,
+        case_delay_seconds: float = 0.0,
     ) -> tuple[EvalRun, list[EvalCaseResult]]:
         if retrieval_mode not in {"VECTOR_ONLY", "HYBRID_RRF", "HYBRID_RRF_RERANK"}:
             raise ValueError(f"Mode retrieval tidak valid: {retrieval_mode}")
@@ -381,7 +383,9 @@ class EvaluationRunner:
         case_rows: list[EvalCaseResult] = []
         case_records: list[dict[str, Any]] = []
 
-        for case in cases_data:
+        for idx, case in enumerate(cases_data):
+            if case_delay_seconds > 0 and idx > 0:
+                await asyncio.sleep(case_delay_seconds)
             t_case = time.perf_counter()
             question = str(case["question"])
             expected_behavior = str(case["expected_behavior"])

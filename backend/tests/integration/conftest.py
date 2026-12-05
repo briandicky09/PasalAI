@@ -188,6 +188,7 @@ async def integration_env(tmp_path: Path) -> AsyncIterator[dict[str, Any]]:
     )
 
     test_settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
         app_env="test",
         secret_key="test-integration-secret-key-with-32-chars-minimum",
         database_url=db_url,

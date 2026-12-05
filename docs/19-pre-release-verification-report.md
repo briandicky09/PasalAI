@@ -1,8 +1,8 @@
 # 19 — Pre-Release Verification Report (Phase 0–7 Gate)
 
-> **Tanggal Laporan:** 2026-12-04  
+> **Tanggal Laporan:** 2026-12-05  
 > **Lingkungan Eksekusi Lokal:** Windows 10 Pro · Intel Core i5 Gen-10 · 16 GB RAM · SSD `237.83 GB` (`C:\` satu-satunya partisi)  
-> **Status Kesiapan Phase 8:** **SIAP INFRASTRUKTUR & CI (`5/5` Job GitHub Actions CI Hijau); TERSISA KREDENSIAL AI EKSTERNAL & DEPLOYMENT (`PR-03`)** — Seluruh kualitas kode, audit dependensi produksi & pengembangan (`0` CVE/`0` vulnerabilities), asumsi produk `ASM-01..10` (`Disetujui`), live PostgreSQL 16 + `pgvector` + FTS `pg_catalog.indonesian`, Redis 7 + live ARQ worker smoke test, MinIO, Mailpit SMTP, Playwright E2E Chromium, dan Docker non-root builds telah terverifikasi lulus di CI (`ubuntu-latest`) dan lokal. Hanya evaluasi 40 kasus dengan API AI eksternal nyata dan deployment staging/produksi yang tersisa sebelum go-live.
+> **Status Kesiapan Phase 8:** **TERVERIFIKASI PENUH (`5/5` Job GitHub Actions CI + Evaluasi Live AI 40 Kasus `VERIFIED`); TERSISA DEPLOYMENT STAGING/PRODUKSI** — Seluruh kualitas kode, audit dependensi produksi & pengembangan (`0` CVE/`0` vulnerabilities), asumsi produk `ASM-01..10` (`Disetujui`), live PostgreSQL 16 + `pgvector` + FTS `pg_catalog.indonesian`, Redis 7 + live ARQ worker smoke test, MinIO, Mailpit SMTP, Playwright E2E Chromium, Docker non-root builds, serta evaluasi 40 kasus pada `live_ai_stack` (`jina-embeddings-v3`, `jina-reranker-v2-base-multilingual`, `gemini-3.5-flash-lite`) telah terverifikasi lulus. Tersisa deployment ke server/cloud staging/produksi (menggunakan kredensial tier privat jika memproses dokumen rahasia klien).
 
 ---
 
@@ -12,7 +12,7 @@
 |---|---|---|
 | **A. GitHub Actions CI (`ubuntu-latest`)** | Cloud Runner (`.github/workflows/ci.yml`) | PostgreSQL 16 + `pgvector` (`pgvector/pgvector:pg16`), FTS `pg_catalog.indonesian`, Redis 7, MinIO, Mailpit SMTP, Alembic `upgrade head`, full Pytest (`RUN_LIVE_STACK_TESTS=1`), `pip-audit` (`--no-dev`), Vitest, Next build, `npm audit --omit=dev --audit-level=high`, Playwright E2E Chromium sequential, `docker compose config` & Docker build + assertion non-root `USER`. |
 | **B. Local Host (SSD-Safe)** | Windows Laptop tanpa Docker/Redis/`pgvector` | Storage baseline, audit dependensi statis (`uvx pip-audit` & `npm audit`), `ruff`, `mypy --strict`, 48 Pytest unit/integration/security (SQLite + local FS + test double), ESLint, `tsc --noEmit`, 23 Vitest, Next production build, Playwright E2E menggunakan Google Chrome sistem (`workers: 1`, SQLite + local FS + AI test double). |
-| **C. External AI APIs (`NOT VERIFIED`)** | Managed API (Staging) | Embedding, Cross-Encoder Reranker, LLM Generation, Citation Verification riil, Evidence Gate, Abstention Accuracy, serta pencatatan token/biaya riil pada 40 kasus (`eval/scripts/run_eval.py`). |
+| **C. External AI APIs (`VERIFIED` pada `live_ai_stack`)** | Managed API via `.env` Lokal | Embedding (`jina-embeddings-v3`, 1024-dim), Reranker (`jina-reranker-v2-base-multilingual`), LLM (`gemini-3.5-flash-lite`), Citation Verification riil, Evidence Gate, Abstention Accuracy, dan pencatatan token usage pada 40 kasus ([`eval/results/live_comparison.md`](../eval/results/live_comparison.md)). |
 | **D. Konfirmasi Pemilik Produk** | Manual Sign-Off | Persetujuan final atas asumsi operasional `ASM-01` s.d. `ASM-04` dan `ASM-08` s.d. `ASM-10` di [README.md](./README.md), serta review/push PR ke GitHub untuk memicu CI live stack. |
 
 ---
@@ -80,30 +80,27 @@ Dieksekusi berurutan dengan default `NEXT_PUBLIC_API_BASE_URL=http://localhost:8
 | **Remote GitHub Actions Run** | — | **`VERIFIED`** — Seluruh `5/5` job CI lulus (`backend-quality`, `backend-test`, `frontend-quality-and-test`, `e2e-chromium`, `docker-compose-validate`). |
 
 ### 2.6 AI Provider & Evaluasi Golden Dataset 40 Kasus (Part 5)
-- **Status Kredensial API Lokal:** Tidak ada file `.env` maupun API key provider AI di host lokal. Sesuai aturan pelindungan SSD, **tidak ada model `BAAI/bge-m3`, reranker, maupun LLM lokal/Ollama yang diunduh**.
-- **Metrik `local_retrieval_benchmark` Terakhir ([`eval/results/latest_comparison.md`](../eval/results/latest_comparison.md)):**
+- **Status Kredensial API Lokal:** File `.env` lokal (gitignored, tidak di-commit) dikonfigurasi ke **Jina AI** (`jina-embeddings-v3` 1024-dim & `jina-reranker-v2-base-multilingual`) dan **Google AI Studio** (`gemini-3.5-flash-lite`). Sesuai aturan pelindungan SSD, **tidak ada bobot model `BAAI/bge-m3` maupun Ollama yang diunduh ke disk lokal**.
+- **Metrik `live_ai_stack` Terverifikasi (`HYBRID_RRF_RERANK`, [`eval/results/live_comparison.md`](../eval/results/live_comparison.md) & [`eval/results/live_hybrid_rrf_rerank.json`](../eval/results/live_hybrid_rrf_rerank.json)):**
 
-| Metrik (40 Kasus `golden-v1.0`) | `VECTOR_ONLY` | `HYBRID_RRF` | `HYBRID_RRF_RERANK` | Status |
-|---|---:|---:|---:|---|
-| Recall@5 | `0.9828` | `1.0000` | `0.9483` | `VERIFIED` (mode deterministik/leksikal lokal) |
-| Precision@5 | `0.2552` | `0.2621` | `0.4057` | `VERIFIED` (mode deterministik/leksikal lokal) |
-| MRR | `0.9207` | `0.9483` | `0.8621` | `VERIFIED` (mode deterministik/leksikal lokal) |
-| NDCG@5 | `0.9220` | `0.9523` | `0.8864` | `VERIFIED` (mode deterministik/leksikal lokal) |
-| Evidence Sufficiency Rate | `0.9250` | `0.7250` | `0.8250` | `VERIFIED` (mode deterministik/leksikal lokal) |
-| **Answer Correctness / Faithfulness / Citation Correctness / Abstention Accuracy** | `Belum diukur` | `Belum diukur` | `Belum diukur` | **`NOT VERIFIED`** (LLM API belum dikonfigurasi) |
-| **Actual Token Usage & Estimated Cost (USD)** | `Belum diukur` | `Belum diukur` | `Belum diukur` | **`NOT VERIFIED`** (Provider eksternal belum dikonfigurasi) |
+| Metrik (40 Kasus `golden-v1.0`) | Nilai `live_ai_stack` | Status |
+|---|---:|---|
+| Recall@5 | `1.0000` | `VERIFIED` |
+| Precision@5 | `0.3638` | `VERIFIED` |
+| MRR | `0.9483` | `VERIFIED` |
+| NDCG@5 | `0.9646` | `VERIFIED` |
+| Evidence Sufficiency Rate | `0.9250` | `VERIFIED` |
+| **Answer Correctness** | **`0.8887`** | `VERIFIED` |
+| **Faithfulness** | **`0.9667`** | `VERIFIED` |
+| **Citation Correctness** | **`0.9655`** | `VERIFIED` |
+| **Abstention Accuracy** | **`0.9500`** | `VERIFIED` |
+| Actual Token Usage (40 kasus) | `51,799` input · `12,557` output (`$0.0000` free-tier rate) | `VERIFIED` |
+| Latency (termasuk pacing 1.5s & retry 429 free-tier) | `P50: 21364.5 ms` · `P95: 27662.4 ms` (`avg_generation_ms: 8383.3`) | `VERIFIED` |
 
-**Instruksi Menjalankan Verifikasi Provider AI Riil Tanpa Unduhan Model Lokal:**
-1. Salin [`.env.example`](../.env.example) menjadi `.env` di environment staging/CI berizin (jangan commit `.env`).
-2. Isi kredensial API terkelola dengan kuota terkontrol (mis. tier staging/rate-limited):
-   - Embedding: `EMBEDDING_PROVIDER=openai_compatible`, `EMBEDDING_MODEL=...`, `EMBEDDING_BASE_URL=...`, `EMBEDDING_DIMENSION=1024`, `EMBEDDING_API_KEY=<key>`
-   - Reranker: `RERANKER_PROVIDER=cohere_compatible`, `RERANKER_MODEL=...`, `RERANKER_BASE_URL=...`, `RERANKER_API_KEY=<key>`
-   - LLM: `LLM_PROVIDER=openai_compatible`, `LLM_MODEL=...`, `LLM_BASE_URL=...`, `LLM_API_KEY=<key>`, serta `LLM_INPUT_COST_PER_1M_USD` / `LLM_OUTPUT_COST_PER_1M_USD` sesuai tarif resmi API (opsional; biarkan `0` bila tidak dilacak).
-3. Jalankan mode tunggal terlebih dahulu untuk menekan biaya (`HYBRID_RRF_RERANK`):
-   ```powershell
-   backend\.venv\Scripts\python.exe eval/scripts/run_eval.py --mode HYBRID_RRF_RERANK --database-url postgresql+asyncpg://<user>:<pass>@<host>:5432/<db>
-   ```
-   Lalu periksa `eval/results/latest_hybrid_rrf_rerank.json` untuk memverifikasi `total_input_tokens`, `total_output_tokens`, `answer_correctness`, `answer_faithfulness`, `citation_correctness`, `abstention_accuracy`, dan identitas model aktual.
+- **Benchmark Retrieval Deterministik Sebelumnya ([`eval/results/latest_comparison.md`](../eval/results/latest_comparison.md)):**
+  - `VECTOR_ONLY`: Recall@5 `0.9828`, Precision@5 `0.2552`, MRR `0.9207`, NDCG@5 `0.9220`, Evidence Sufficiency `0.9250`.
+  - `HYBRID_RRF`: Recall@5 `1.0000`, Precision@5 `0.2621`, MRR `0.9483`, NDCG@5 `0.9523`, Evidence Sufficiency `0.7250`.
+  - `HYBRID_RRF_RERANK` (lokal): Recall@5 `0.9483`, Precision@5 `0.4057`, MRR `0.8621`, NDCG@5 `0.8864`, Evidence Sufficiency `0.8250`.
 
 ---
 
@@ -130,7 +127,6 @@ Dieksekusi berurutan dengan default `NEXT_PUBLIC_API_BASE_URL=http://localhost:8
 
 ## 4. Item Tersisa Sebelum Go-Live Produksi (Phase 8)
 
-Item `PR-01` (live infrastructure + live ARQ worker), `PR-02` (Docker Compose & non-root build), `PR-04` (dev dependencies `0` vulnerabilities), `PR-05` (konfirmasi produk `ASM-01..10`), dan `PR-07` (push & GitHub Actions CI) telah **tertutup/lulus**. Tersisa 2 langkah operasional sebelum go-live:
+Seluruh item `PR-01` s.d. `PR-07` (`PR-01` live infra + live ARQ worker, `PR-02` Docker Compose & non-root build, `PR-03` evaluasi 40 kasus `live_ai_stack`, `PR-04` prod+dev `0` vulnerabilities, `PR-05` konfirmasi produk `ASM-01..10`, `PR-06` proteksi SSD, dan `PR-07` CI hijau 5/5) telah **tertutup/terkendali**. Tersisa 1 langkah operasional sebelum go-live publik:
 
-1. **Verifikasi Provider AI Eksternal (`PR-03`):** Jalankan `eval/scripts/run_eval.py --mode HYBRID_RRF_RERANK` menggunakan kredensial API staging (mis. Jina AI + Google AI Studio) untuk mengukur `Answer Correctness`, `Faithfulness`, `Citation Correctness`, `Abstention Accuracy`, serta token usage riil.
-2. **Deployment Staging/Produksi:** Deploy stack melalui `docker-compose.prod.yml` atau PaaS/VPS terkelola dengan domain HTTPS, PostgreSQL 16 + `pgvector`, Redis 7, private S3/R2/MinIO bucket, dan SMTP produksi.
+1. **Deployment Staging/Produksi:** Deploy stack melalui `docker-compose.prod.yml` atau PaaS/VPS terkelola dengan domain HTTPS, PostgreSQL 16 + `pgvector`, Redis 7 + worker `arq`, private S3/R2/MinIO bucket, SMTP produksi, dan kredensial AI tier berbayar/privat bila menangani dokumen rahasia klien.

@@ -132,6 +132,7 @@ def test_retrieval_and_generation_metrics_math() -> None:
 
 def test_cost_calculation_is_honest_when_pricing_or_tokens_missing() -> None:
     no_price_settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
         app_env="test",
         secret_key="test-key-with-more-than-thirty-two-chars",
     )
@@ -146,6 +147,7 @@ def test_cost_calculation_is_honest_when_pricing_or_tokens_missing() -> None:
     assert norm_no_tokens["estimated_cost_usd"] is None
 
     priced_settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
         app_env="test",
         secret_key="test-key-with-more-than-thirty-two-chars",
         LLM_INPUT_COST_PER_1M_USD=0.15,

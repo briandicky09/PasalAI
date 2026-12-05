@@ -149,6 +149,7 @@ docker compose up -d --build
 - **Backend Static, Audit &amp; Test Suite (`/backend`):** `ruff format --check .` &amp; `ruff check .` (`0` masalah), `mypy app` (`0` error di 74 berkas), `pip-audit` (`0` vulnerabilities pada `--no-dev` maupun full lockfile dengan `pytest 9.2.0` &amp; `pytest-asyncio 1.5.0`), serta `pytest` (`40 passed` unit/security lokal; suite penuh + live stack PG16/Redis/MinIO/Mailpit di [ci.yml](.github/workflows/ci.yml)).
 - **Frontend Build, Audit &amp; Test Suite (`/frontend`):** ESLint (`0` warnings/errors), `tsc --noEmit` (`0` error), Vitest `5.1.2` (`13 files / 23 tests passed`), `next build` (`22/22` static pages), serta `npm audit --omit=dev` &amp; `npm audit` penuh (`0 vulnerabilities`).
 - **Playwright Chromium E2E:** Skenario penuh registrasi → unggah PDF 2 halaman → tunggu `INDEXED` → chat bersitasi → navigasi PDF Viewer ke Halaman 2 → verifikasi batas akses `/ops` (`1 passed`).
+- **Live-AI Golden Evaluation (40 Kasus, `HYBRID_RRF_RERANK`):** Terverifikasi pada `live_ai_stack` (`jina-embeddings-v3`, `jina-reranker-v2-base-multilingual`, `gemini-3.5-flash-lite`) dengan Recall@5 **`1.0000`**, MRR **`0.9483`**, NDCG@5 **`0.9646`**, Faithfulness **`0.9667`**, Citation Correctness **`0.9655`**, dan Abstention Accuracy **`0.9500`** ([eval/results/live_comparison.md](eval/results/live_comparison.md)).
 
 ---
 

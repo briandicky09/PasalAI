@@ -74,6 +74,7 @@ async def _make_security_app(
         autoflush=False,
     )
     settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
         app_env="test",
         secret_key="phase7-security-test-secret-key-minimum-32-chars",
         database_url=db_url,
