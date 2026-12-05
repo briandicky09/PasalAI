@@ -12,6 +12,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com)
 
 <p>
+  <b><a href="https://pasalai.vercel.app">Live Demo</a></b> (<a href="https://pasalai.vercel.app/demo">/demo Publik</a>) •
   <a href="#fitur-utama">Fitur Utama</a> •
   <a href="#alur-pengguna--rag">Alur Pengguna</a> •
   <a href="#tech-stack--arsitektur">Tech Stack</a> •
@@ -19,6 +20,8 @@
   <a href="#hasil-verifikasi-qa">Pengujian</a> •
   <a href="#dokumentasi">Dokumentasi</a>
 </p>
+
+[![Live on Vercel](https://img.shields.io/badge/Live_Demo-pasalai.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://pasalai.vercel.app)
 
 </div>
 
@@ -84,7 +87,7 @@ flowchart LR
 | **Database &amp; Storage** | PostgreSQL `16` + `pgvector` (HNSW + `pg_catalog.indonesian` FTS) • Redis `7` • MinIO / S3-compatible private bucket |
 | **AI Provider Abstraction** | `BaseEmbeddingProvider` (`openai_compatible`) • `BaseRerankerProvider` (`cohere_compatible`) • `BaseLLMProvider` (`openai_compatible`) |
 | **Testing &amp; QA** | Pytest + `pytest-asyncio` • Ruff • Mypy `--strict` • Vitest + Testing Library • Playwright (Chromium) |
-| **Infrastruktur** | Docker Compose v2 (`backend`, `worker`, `frontend`, `postgres`, `redis`, `minio`, `mailpit`) • GitHub Actions CI |
+| **Infrastruktur** | Cloud Serverless: **Vercel Services** (Next.js + FastAPI `sin1`), **Neon Postgres** (`pgvector` + FTS `ap-southeast-1`), **Neon Object Storage**, **Upstash Redis** • Lokal: Docker Compose v2 &amp; GitHub Actions CI |
 
 <details>
 <summary><b>Struktur Direktori Monorepo</b></summary>
@@ -106,6 +109,7 @@ PasalAI/
 ├── eval/                        # 40-case golden evaluation corpus, dataset & benchmark runner
 ├── infra/                       # Dockerfiles (non-root) untuk backend, worker & frontend
 ├── docs/                        # Dokumentasi spesifikasi Phase 0–7 & verifikasi pra-rilis
+├── vercel.json                  # Konfigurasi Vercel Services (Next.js + FastAPI same-origin)
 ├── docker-compose.yml           # Development stack lengkap
 └── docker-compose.prod.yml      # Production compose overrides
 ```
@@ -115,6 +119,11 @@ PasalAI/
 ---
 
 ## Cara Menjalankan
+
+### Live Demo Online (Serverless — Tanpa Setup Lokal)
+- **Aplikasi Utama:** [https://pasalai.vercel.app](https://pasalai.vercel.app)
+- **Demo Interaktif Publik:** [https://pasalai.vercel.app/demo](https://pasalai.vercel.app/demo) *(streaming SSE + sitasi + PDF Viewer langsung ke Neon Object Storage)*
+- Dijalankan pada satu origin lewat **Vercel Services** (`vercel.json`, Beta), dengan **Neon Postgres (`pgvector`)**, **Neon Object Storage**, **Upstash Redis**, dan mode `INGESTION_MODE=inline` untuk ingesti PDF langsung tanpa worker terpisah.
 
 ### Opsi 1 — Stack Penuh via Docker Compose (PostgreSQL + pgvector, Redis, MinIO, Mailpit)
 ```powershell
@@ -146,7 +155,7 @@ docker compose up -d --build
 ## Hasil Verifikasi QA
 
 - **GitHub Actions CI (`5/5` jobs passing):** Terverifikasi di runner Ubuntu dengan PostgreSQL 16 + `pgvector`, FTS `pg_catalog.indonesian`, Redis 7 + uji live daemon **ARQ worker** (`worker_health_ping` &amp; heartbeat), MinIO, Mailpit SMTP, Playwright Chromium E2E, serta validasi `docker compose` &amp; build 3 image non-root (`backend`, `worker`, `frontend`).
-- **Backend Static, Audit &amp; Test Suite (`/backend`):** `ruff format --check .` &amp; `ruff check .` (`0` masalah), `mypy app` (`0` error di 74 berkas), `pip-audit` (`0` vulnerabilities pada `--no-dev` maupun full lockfile dengan `pytest 9.2.0` &amp; `pytest-asyncio 1.5.0`), serta `pytest` (`40 passed` unit/security lokal; suite penuh + live stack PG16/Redis/MinIO/Mailpit di [ci.yml](.github/workflows/ci.yml)).
+- **Backend Static, Audit &amp; Test Suite (`/backend`):** `ruff format --check .` &amp; `ruff check .` (`0` masalah), `mypy app` (`0` error di 74 berkas), serta `pytest` (`50 passed` untuk unit, security &amp; integration SQLite termasuk uji `INGESTION_MODE=inline`; suite penuh PG16/Redis/MinIO/Mailpit di [ci.yml](.github/workflows/ci.yml)).
 - **Frontend Build, Audit &amp; Test Suite (`/frontend`):** ESLint (`0` warnings/errors), `tsc --noEmit` (`0` error), Vitest `5.1.2` (`13 files / 23 tests passed`), `next build` (`22/22` static pages), serta `npm audit --omit=dev` &amp; `npm audit` penuh (`0 vulnerabilities`).
 - **Playwright Chromium E2E:** Skenario penuh registrasi → unggah PDF 2 halaman → tunggu `INDEXED` → chat bersitasi → navigasi PDF Viewer ke Halaman 2 → verifikasi batas akses `/ops` (`1 passed`).
 - **Live-AI Golden Evaluation (40 Kasus, `HYBRID_RRF_RERANK`):** Terverifikasi pada `live_ai_stack` (`jina-embeddings-v3`, `jina-reranker-v2-base-multilingual`, `gemini-3.5-flash-lite`) dengan Recall@5 **`1.0000`**, MRR **`0.9483`**, NDCG@5 **`0.9646`**, Faithfulness **`0.9667`**, Citation Correctness **`0.9655`**, dan Abstention Accuracy **`0.9500`** ([eval/results/live_comparison.md](eval/results/live_comparison.md)).
