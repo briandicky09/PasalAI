@@ -279,6 +279,32 @@ class IngestionProcessor:
         return {"status": "indexed", "document_id": str(doc.id), "chunk_count": len(chunks)}
 
 
+async def run_inline_ingestion_job(
+    job_id: UUID,
+    *,
+    db: AsyncSession,
+    storage: BaseStorageService,
+    settings: Settings,
+) -> str:
+    """Menjalankan ingesti PDF secara sinkron/inline (mode serverless tanpa worker ARQ)."""
+    embedding_provider = resolve_embedding_provider(settings)
+    processor = IngestionProcessor(
+        db=db,
+        storage=storage,
+        embedding_provider=embedding_provider,
+        settings=settings,
+    )
+    try:
+        await processor.process_job(job_id)
+    except ServiceUnavailableError as exc:
+        logger.warning(
+            "inline_ingestion_service_unavailable",
+            job_id=str(job_id),
+            error_code=exc.code,
+        )
+    return f"inline:{job_id}"
+
+
 async def enqueue_ingestion_job(job_id: UUID) -> str | None:
     """Mengirim job ingesti ke Redis ARQ pool."""
     pool: ArqRedis = await create_pool(get_arq_redis_settings())

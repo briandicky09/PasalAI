@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     presigned_url_ttl_seconds: int = Field(default=120, ge=30, le=900)
 
     # --- Document Ingestion & FTS ---
+    ingestion_mode: Literal["arq", "inline"] = "arq"
     max_upload_size_mb: int = Field(default=25, ge=1, le=100)
     max_pdf_pages: int = Field(default=300, ge=1, le=2000)
     min_meaningful_chars_per_page: int = Field(default=30, ge=1, le=500)

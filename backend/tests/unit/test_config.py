@@ -112,3 +112,12 @@ def test_log_redaction_masks_sensitive_keys() -> None:
     assert redacted["authorization"] == "[REDACTED]"
     assert redacted["nested"]["api_key"] == "[REDACTED]"
     assert redacted["nested"]["workspace_id"] == "ws-1"
+
+
+def test_ingestion_mode_defaults_to_arq_and_accepts_inline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _clear_prod_env(monkeypatch)
+    monkeypatch.delenv("INGESTION_MODE", raising=False)
+    assert Settings(_env_file=None).ingestion_mode == "arq"  # type: ignore[call-arg]
+    assert Settings(_env_file=None, ingestion_mode="inline").ingestion_mode == "inline"  # type: ignore[call-arg]

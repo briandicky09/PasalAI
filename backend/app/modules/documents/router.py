@@ -19,7 +19,7 @@ from app.modules.documents.schemas import (
 from app.modules.documents.service import DocumentService, JobEnqueuerFn
 from app.modules.workspaces.dependencies import WorkspaceAccessContext, require_workspace_role
 from app.modules.workspaces.rbac import WorkspaceRole
-from app.workers.ingestion_tasks import enqueue_ingestion_job
+from app.workers.ingestion_tasks import enqueue_ingestion_job, run_inline_ingestion_job
 
 router = APIRouter(prefix="/workspaces/{workspace_id}/documents", tags=["Documents"])
 
@@ -28,7 +28,22 @@ def get_storage_service() -> BaseStorageService:
     return StorageService(get_settings())
 
 
-def get_job_enqueuer() -> JobEnqueuerFn:
+def get_job_enqueuer(
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    storage: BaseStorageService = Depends(get_storage_service),
+) -> JobEnqueuerFn:
+    if settings.ingestion_mode == "inline":
+
+        async def _run_inline(job_id: UUID) -> str | None:
+            return await run_inline_ingestion_job(
+                job_id,
+                db=db,
+                storage=storage,
+                settings=settings,
+            )
+
+        return _run_inline
     return enqueue_ingestion_job
 
 

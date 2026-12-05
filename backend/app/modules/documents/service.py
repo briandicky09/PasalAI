@@ -341,8 +341,8 @@ class DocumentService:
             status=doc.status,
             attempt_count=new_job.attempt_count,
             max_attempts=new_job.max_attempts,
-            failure_code=None,
-            failure_message=None,
+            failure_code=doc.failure_code,
+            failure_message=doc.failure_message,
             updated_at=doc.updated_at,
         )
 

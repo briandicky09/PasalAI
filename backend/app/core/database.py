@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Any
@@ -58,11 +59,12 @@ def prepare_asyncpg_engine_config(raw_url: str) -> tuple[str, dict[str, Any]]:
 def build_async_engine() -> AsyncEngine:
     settings = get_settings()
     clean_url, connect_args = prepare_asyncpg_engine_config(settings.database_url)
+    is_serverless = bool(os.getenv("VERCEL"))
     return create_async_engine(
         clean_url,
         pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
+        pool_size=3 if is_serverless else 10,
+        max_overflow=5 if is_serverless else 20,
         connect_args=connect_args,
     )
 
