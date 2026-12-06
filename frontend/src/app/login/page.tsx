@@ -56,7 +56,7 @@ function LoginFormInner(): React.JSX.Element {
         />
 
         <div className="space-y-1">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="login-password"
               className="block text-xs font-medium text-brand-ink"
@@ -100,7 +100,7 @@ function LoginFormInner(): React.JSX.Element {
         </Button>
       </form>
 
-      <div className="mt-6 flex items-center justify-between border-t border-brand-border pt-4 text-xs text-brand-muted">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-brand-border pt-4 text-xs text-brand-muted">
         <span>
           Belum punya akun?{" "}
           <Link

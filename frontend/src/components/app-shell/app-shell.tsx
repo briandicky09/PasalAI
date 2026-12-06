@@ -115,14 +115,14 @@ export function AppShell({
   if (error && !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-surface px-4">
-        <div className="max-w-md rounded-2xl border border-brand-border border-l-2 border-l-[#9F1239] bg-white p-6 text-center shadow-sm">
+        <div className="w-full max-w-md rounded-2xl border border-brand-border border-l-2 border-l-[#9F1239] bg-white p-6 text-center shadow-sm">
           <h1 className="text-base font-semibold text-brand-ink">
             Tidak Bisa Terhubung ke Server
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-brand-muted">
+          <p className="mt-2 break-words text-xs leading-relaxed text-brand-muted">
             {error}
           </p>
-          <div className="mt-4 flex justify-center gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button variant="dark" onClick={() => void refreshSession()}>
               Coba Lagi
             </Button>
@@ -139,7 +139,7 @@ export function AppShell({
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-white px-4 py-5">
+    <div className="flex h-full flex-col justify-between gap-6 overflow-y-auto bg-white px-4 py-5">
       <div className="space-y-6">
         <div className="flex items-center justify-between px-1">
           <Link href="/" aria-label="PasalAI Halaman Utama">
@@ -244,11 +244,11 @@ export function AppShell({
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-navy text-xs font-semibold text-white">
               {(user?.full_name ?? "U").slice(0, 2).toUpperCase()}
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-brand-ink">
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-xs font-semibold leading-snug text-brand-ink">
                 {user?.full_name ?? "Pengguna"}
               </p>
-              <p className="truncate text-[11px] text-brand-muted">
+              <p className="break-all text-[11px] leading-snug text-brand-muted">
                 {user?.email ?? ""}
               </p>
             </div>
@@ -284,20 +284,23 @@ export function AppShell({
         {sidebarContent}
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-brand-border bg-white px-4 lg:hidden">
-        <Link href="/app" aria-label="Beranda PasalAI">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-brand-border bg-white px-3 sm:px-4 lg:hidden">
+        <Link href="/app" aria-label="Beranda PasalAI" className="shrink-0">
           <PasalAiLogo size="sm" />
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           {activeWorkspace && (
-            <span className="max-w-[140px] truncate rounded-md bg-brand-surface px-2 py-1 text-xs font-medium text-brand-ink">
+            <span
+              data-allow-truncate="true"
+              className="max-w-[110px] truncate rounded-md bg-brand-surface px-2 py-1 text-xs font-medium text-brand-ink sm:max-w-[180px]"
+            >
               {activeWorkspace.name}
             </span>
           )}
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
-            className="rounded-lg border border-brand-border p-1.5 text-brand-ink"
+            className="inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-lg border border-brand-border p-1.5 text-brand-ink"
             aria-label="Buka menu navigasi"
           >
             <Menu className="h-5 w-5" />
@@ -367,7 +370,7 @@ export function AppShell({
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <Button
               variant="secondary"
               onClick={() => setCreateModalOpen(false)}

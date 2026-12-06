@@ -119,7 +119,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <div className="border-b border-brand-border pb-5">
-        <h1 className="font-serif text-3xl font-normal tracking-tight text-brand-ink">
+        <h1 className="font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-3xl">
           Pengaturan Akun
         </h1>
         <p className="mt-1 text-sm text-brand-muted">
@@ -143,7 +143,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <div className="flex items-center gap-2 border-b border-brand-border pb-3">
             <User className="h-4 w-4 text-brand-muted" />
             <h2 className="text-sm font-semibold text-brand-ink">Profil Kamu</h2>
@@ -164,8 +164,8 @@ export default function AccountSettingsPage(): React.JSX.Element {
               minLength={2}
               required
             />
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-xs text-brand-muted">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="break-words text-xs text-brand-muted">
                 Jenis Akun: {formatPlatformRole(user?.platform_role ?? "USER")}
               </span>
               <Button type="submit" variant="dark" loading={savingProfile}>
@@ -175,7 +175,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
           </form>
         </Card>
 
-        <Card className="p-6">
+        <Card className="p-4 sm:p-6">
           <div className="flex items-center gap-2 border-b border-brand-border pb-3">
             <KeyRound className="h-4 w-4 text-brand-muted" />
             <h2 className="text-sm font-semibold text-brand-ink">
@@ -211,7 +211,7 @@ export default function AccountSettingsPage(): React.JSX.Element {
         </Card>
       </div>
 
-      <Card className="p-6">
+      <Card className="p-4 sm:p-6">
         <div className="flex flex-col justify-between gap-3 border-b border-brand-border pb-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <Laptop className="h-4 w-4 text-brand-muted" />
@@ -247,15 +247,15 @@ export default function AccountSettingsPage(): React.JSX.Element {
                 className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-xs font-medium text-brand-ink">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="break-words text-xs font-medium text-brand-ink">
                       {sess.user_agent ?? "Browser Web"}
                     </p>
                     {sess.is_current && (
                       <Badge tone="success">Perangkat Ini</Badge>
                     )}
                   </div>
-                  <p className="mt-1 text-[11px] text-brand-muted">
+                  <p className="mt-1 break-words text-[11px] text-brand-muted">
                     Alamat: {sess.ip_address ?? "-"} · Terakhir aktif:{" "}
                     {new Date(sess.last_seen_at).toLocaleString("id-ID")} ·
                     Berlaku hingga:{" "}

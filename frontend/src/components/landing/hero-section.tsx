@@ -121,7 +121,7 @@ export function HeroSection(): React.JSX.Element {
           className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-12"
         >
           <div className="lg:col-span-7">
-            <h1 className="font-serif text-4xl font-normal tracking-[-0.02em] text-brand-ink sm:text-5xl lg:text-[62px] lg:leading-[1.06]">
+            <h1 className="break-words font-serif text-[32px] leading-[1.12] font-normal tracking-[-0.02em] text-brand-ink sm:text-5xl lg:text-[62px] lg:leading-[1.06]">
               Pahami Setiap Dokumen.
               <br />
               <span className="text-brand-navy">Cek Setiap Jawaban.</span>
@@ -160,7 +160,7 @@ export function HeroSection(): React.JSX.Element {
           className="mt-10 sm:mt-12"
         >
           <div
-            className="overflow-hidden rounded-[12px] p-4 sm:p-8 lg:p-10"
+            className="overflow-hidden rounded-[12px] p-3 sm:p-8 lg:p-10"
             style={{
               backgroundColor: "#0F1E38",
               backgroundImage:
@@ -241,7 +241,7 @@ export function HeroSection(): React.JSX.Element {
               </aside>
 
               {/* Bright Main Canvas */}
-              <div className="min-w-0 flex-1 bg-[#F8FAFC] p-5 sm:p-7">
+              <div className="min-w-0 flex-1 bg-[#F8FAFC] p-4 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="font-serif text-xl tracking-tight text-brand-ink sm:text-2xl">
                     Asisten AI — Tim Kepatuhan
@@ -274,7 +274,7 @@ export function HeroSection(): React.JSX.Element {
                   className="mt-5 grid gap-4 lg:grid-cols-12"
                 >
                   {/* Left White Card: Question & Answer */}
-                  <div className="min-w-0 rounded-[8px] border border-brand-border bg-white p-5 sm:p-6 lg:col-span-7">
+                  <div className="min-w-0 rounded-[8px] border border-brand-border bg-white p-4 sm:p-6 lg:col-span-7">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-muted">
                         Pertanyaan
@@ -308,7 +308,7 @@ export function HeroSection(): React.JSX.Element {
                   </div>
 
                   {/* Right White Card: Original Page Source */}
-                  <div className="flex min-w-0 flex-col justify-between rounded-[8px] border border-brand-border bg-white p-5 sm:p-6 lg:col-span-5">
+                  <div className="flex min-w-0 flex-col justify-between rounded-[8px] border border-brand-border bg-white p-4 sm:p-6 lg:col-span-5">
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-semibold uppercase tracking-[0.1em] text-brand-muted">
@@ -321,9 +321,9 @@ export function HeroSection(): React.JSX.Element {
                         )}
                       </div>
 
-                      <div className="mt-3.5 flex items-center gap-2 text-sm font-semibold text-brand-ink">
-                        <FileText className="h-4 w-4 shrink-0 text-brand-muted" />
-                        <span className="truncate">
+                      <div className="mt-3.5 flex min-w-0 items-start gap-2 text-sm font-semibold text-brand-ink">
+                        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-brand-muted" />
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere] leading-snug">
                           {activeScenario.citation.docTitle}
                         </span>
                       </div>
@@ -377,7 +377,7 @@ export function HeroSection(): React.JSX.Element {
             {INSTITUTIONAL_DOMAINS.map((label) => (
               <div
                 key={label}
-                className="flex h-20 items-center justify-center border-b border-r border-brand-border px-3 text-center text-[11px] font-semibold tracking-[0.08em] text-brand-muted transition-colors hover:bg-brand-surface hover:text-brand-ink"
+                className="flex min-h-[5rem] items-center justify-center break-words border-b border-r border-brand-border px-3 py-3 text-center text-[11px] font-semibold tracking-[0.08em] text-brand-muted transition-colors hover:bg-brand-surface hover:text-brand-ink"
               >
                 {label}
               </div>

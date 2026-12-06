@@ -56,7 +56,7 @@ export function SolutionsSection(): React.JSX.Element {
         <div className="mt-12 grid gap-6 lg:grid-cols-2">
           {/* Left Card: Organizations */}
           <div
-            className="flex flex-col justify-between overflow-hidden rounded-[12px] px-6 pt-8 text-white sm:px-9 sm:pt-10"
+            className="flex min-w-0 flex-col justify-between overflow-hidden rounded-[12px] px-4 pt-6 text-white sm:px-9 sm:pt-10"
             style={{
               backgroundColor: "#0F1B2D",
               backgroundImage:
@@ -85,11 +85,11 @@ export function SolutionsSection(): React.JSX.Element {
             <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] bg-white text-brand-ink shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)] sm:bg-[#0B1426]">
               <MinimalDarkRail activeIdx={2} />
 
-              <div className="min-w-0 flex-1 bg-white p-5 sm:p-6">
+              <div className="min-w-0 flex-1 bg-white p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <PasalAiMark variant="dark" container="rounded" size={24} />
-                    <p className="truncate font-serif text-lg tracking-tight text-brand-ink sm:text-xl">
+                    <p className="min-w-0 break-words font-serif text-lg leading-snug tracking-tight text-brand-ink sm:text-xl">
                       Ruang Kerja Tim Kepatuhan
                     </p>
                   </div>
@@ -120,11 +120,11 @@ export function SolutionsSection(): React.JSX.Element {
                       key={doc.name}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-brand-border bg-[#F8FAFC] px-3.5 py-2.5"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-brand-ink">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words [overflow-wrap:anywhere] text-sm font-semibold leading-snug text-brand-ink">
                           {doc.name}
                         </p>
-                        <p className="mt-0.5 text-xs text-brand-muted">
+                        <p className="mt-0.5 break-words text-xs text-brand-muted">
                           {doc.access}
                         </p>
                       </div>
@@ -141,7 +141,7 @@ export function SolutionsSection(): React.JSX.Element {
 
           {/* Right Card: Individuals */}
           <div
-            className="flex flex-col justify-between overflow-hidden rounded-[12px] px-6 pt-8 text-white sm:px-9 sm:pt-10"
+            className="flex min-w-0 flex-col justify-between overflow-hidden rounded-[12px] px-4 pt-6 text-white sm:px-9 sm:pt-10"
             style={{
               backgroundColor: "#161B22",
               backgroundImage:
@@ -170,11 +170,11 @@ export function SolutionsSection(): React.JSX.Element {
             <div className="mt-8 flex min-w-0 overflow-hidden rounded-t-[10px] bg-white text-brand-ink shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)] sm:bg-[#0B1426]">
               <MinimalDarkRail activeIdx={0} />
 
-              <div className="min-w-0 flex-1 bg-white p-5 sm:p-6">
+              <div className="min-w-0 flex-1 bg-white p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <PasalAiMark variant="dark" container="rounded" size={24} />
-                    <p className="truncate font-serif text-lg tracking-tight text-brand-ink sm:text-xl">
+                    <p className="min-w-0 break-words font-serif text-lg leading-snug tracking-tight text-brand-ink sm:text-xl">
                       Ruang Kerja Pribadi
                     </p>
                   </div>
@@ -200,9 +200,9 @@ export function SolutionsSection(): React.JSX.Element {
                       key={file.name}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-brand-border px-3.5 py-2.5"
                     >
-                      <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-brand-ink sm:text-sm">
-                        <FileText className="h-3.5 w-3.5 shrink-0 text-brand-muted" />
-                        <span className="truncate">{file.name}</span>
+                      <span className="flex min-w-0 flex-1 items-start gap-2 text-xs font-medium text-brand-ink sm:items-center sm:text-sm">
+                        <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-muted sm:mt-0" />
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere] leading-snug">{file.name}</span>
                       </span>
                       <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-brand-ink">
                         <span className={`h-1.5 w-1.5 rounded-full ${file.dot}`} />
@@ -219,8 +219,8 @@ export function SolutionsSection(): React.JSX.Element {
                   <p className="mt-1.5 text-xs leading-relaxed text-brand-ink sm:text-sm">
                     Paling lambat 3×24 jam kepada pemilik data dan pengawas.
                   </p>
-                  <div className="mt-3 flex items-center justify-between border-t border-brand-border pt-2.5 text-xs text-brand-muted">
-                    <span className="truncate">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-brand-border pt-2.5 text-xs text-brand-muted">
+                    <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                       UU_Pelindungan_Data_Pribadi.pdf · Pasal 46
                     </span>
                     <span className="shrink-0 font-semibold text-brand-ink">

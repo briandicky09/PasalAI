@@ -299,11 +299,11 @@ export default function DocumentsPage(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 border-b border-brand-border pb-5 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-serif text-3xl font-normal tracking-tight text-brand-ink">
+        <div className="min-w-0">
+          <h1 className="break-words font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-3xl">
             {GLOSSARY.documentLibrary}
           </h1>
-          <p className="mt-1 text-sm text-brand-muted">
+          <p className="mt-1 break-words text-sm text-brand-muted">
             Unggah dan kelola file PDF di ruang kerja{" "}
             <strong className="text-brand-ink">
               {activeWorkspace?.name ?? "Aktif"}
@@ -313,7 +313,7 @@ export default function DocumentsPage(): React.JSX.Element {
         </div>
         <Link
           href="/app/chat"
-          className="inline-flex items-center justify-center rounded-lg bg-brand-navy px-4 py-2 text-xs font-medium text-white hover:bg-brand-navyDeep"
+          className="inline-flex w-full shrink-0 items-center justify-center rounded-lg bg-brand-navy px-4 py-2 text-xs font-medium text-white hover:bg-brand-navyDeep sm:w-auto"
         >
           Tanya Asisten AI →
         </Link>
@@ -351,7 +351,7 @@ export default function DocumentsPage(): React.JSX.Element {
         </motion.div>
       )}
 
-      <Card className="p-6">
+      <Card className="p-4 sm:p-6">
         <form onSubmit={handleUploadSubmit} className="space-y-4">
           <div
             onDragOver={(e) => {
@@ -365,14 +365,14 @@ export default function DocumentsPage(): React.JSX.Element {
               const file = e.dataTransfer.files?.[0] ?? null;
               handleSelectCandidateFile(file);
             }}
-            className={`rounded-xl border-2 border-dashed p-6 text-center transition-[border-color,background-color,box-shadow] duration-200 ease-out ${
+            className={`rounded-xl border-2 border-dashed p-4 text-center transition-[border-color,background-color,box-shadow] duration-200 ease-out sm:p-6 ${
               dragOver
                 ? "border-brand-navy bg-white shadow-sm ring-2 ring-brand-navy/10"
                 : "border-brand-border bg-brand-surface/60"
             }`}
           >
             <UploadCloud className="mx-auto h-7 w-7 text-brand-muted" />
-            <p className="mt-2 text-sm font-medium text-brand-ink">
+            <p className="mt-2 break-words [overflow-wrap:anywhere] text-sm font-medium text-brand-ink">
               {selectedFile
                 ? `File dipilih: ${selectedFile.name} (${formatBytes(selectedFile.size)})`
                 : "Seret file PDF ke sini, atau pilih langsung dari perangkat kamu"}
@@ -455,9 +455,9 @@ export default function DocumentsPage(): React.JSX.Element {
         </form>
       </Card>
 
-      <Card className="p-6">
+      <Card className="p-4 sm:p-6">
         <div className="flex flex-col gap-3 border-b border-brand-border pb-4 md:flex-row md:items-end md:justify-between">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-sm font-semibold text-brand-ink">
               Daftar Dokumen ({totalDocs})
             </h2>
@@ -466,16 +466,18 @@ export default function DocumentsPage(): React.JSX.Element {
             </p>
           </div>
 
-          <div className="grid gap-2 sm:grid-cols-3">
-            <div className="relative">
+          <div className="grid w-full gap-2 sm:grid-cols-3 md:w-auto">
+            <div className="relative min-w-0">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-brand-muted" />
               <input
+                id="doc-search"
+                name="doc_search"
                 type="text"
                 value={searchQ}
                 onChange={(e) => setSearchQ(e.target.value)}
                 placeholder="Cari judul atau nomor..."
                 aria-label="Cari dokumen"
-                className="w-full rounded-lg border border-brand-border bg-white py-2 pl-8 pr-3 text-xs text-brand-ink focus:border-brand-blue focus:outline-none"
+                className="w-full min-w-0 rounded-lg border border-brand-border bg-white py-2 pl-8 pr-3 text-xs text-brand-ink focus:border-brand-blue focus:outline-none"
               />
             </div>
             <Select
@@ -494,12 +496,14 @@ export default function DocumentsPage(): React.JSX.Element {
               <option value="FAILED">Gagal Diproses</option>
             </Select>
             <input
+              id="doc-category-filter"
+              name="doc_category"
               type="text"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               placeholder="Saring kategori..."
               aria-label="Saring berdasarkan kategori"
-              className="w-full rounded-lg border border-brand-border bg-white px-3 py-2 text-xs text-brand-ink focus:border-brand-blue focus:outline-none"
+              className="w-full min-w-0 rounded-lg border border-brand-border bg-white px-3 py-2 text-xs text-brand-ink focus:border-brand-blue focus:outline-none"
             />
           </div>
         </div>
@@ -535,7 +539,7 @@ export default function DocumentsPage(): React.JSX.Element {
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-brand-ink">
+                      <p className="min-w-0 break-words text-sm font-semibold leading-snug text-brand-ink">
                         {doc.title}
                       </p>
                       <Badge tone={statusBadgeTone(doc.status)}>
@@ -546,7 +550,7 @@ export default function DocumentsPage(): React.JSX.Element {
                       )}
                     </div>
 
-                    <p className="text-xs text-brand-muted">
+                    <p className="break-words [overflow-wrap:anywhere] text-xs text-brand-muted">
                       {doc.original_filename} · {formatBytes(doc.file_size_bytes)} ·{" "}
                       {doc.page_count} halaman
                       {doc.document_number ? ` · No. ${doc.document_number}` : ""}
@@ -554,9 +558,9 @@ export default function DocumentsPage(): React.JSX.Element {
                     </p>
 
                     {hasPartialScan && (
-                      <div className="inline-flex items-center gap-1.5 rounded-[4px] border border-brand-border border-l-2 border-l-[#8A6D3B] bg-brand-surface px-2.5 py-1 text-[11px] text-brand-ink">
-                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#8A6D3B]" />
-                        <span>
+                      <div className="flex items-start gap-1.5 rounded-[4px] border border-brand-border border-l-2 border-l-[#8A6D3B] bg-brand-surface px-2.5 py-1.5 text-[11px] text-brand-ink">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8A6D3B]" />
+                        <span className="min-w-0 break-words leading-relaxed">
                           Sebagian halaman (
                           {scannedPages.length > 0
                             ? `Halaman ${scannedPages.join(", ")}`
@@ -568,7 +572,7 @@ export default function DocumentsPage(): React.JSX.Element {
                     )}
 
                     {doc.status === "FAILED" && (
-                      <p className="text-xs text-[#9F1239]">
+                      <p className="break-words text-xs text-[#9F1239]">
                         {UI_COMMON.messages.ingestionFailed}{" "}
                         {doc.failure_message
                           ? `Keterangan: ${doc.failure_message}`
@@ -577,7 +581,7 @@ export default function DocumentsPage(): React.JSX.Element {
                     )}
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
                     <Button
                       size="sm"
                       variant="secondary"
@@ -648,7 +652,7 @@ export default function DocumentsPage(): React.JSX.Element {
             value={editCategory}
             onChange={(e) => setEditCategory(e.target.value)}
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
               id="edit-doc-num"
               label="Nomor Dokumen"
@@ -663,7 +667,7 @@ export default function DocumentsPage(): React.JSX.Element {
               onChange={(e) => setEditYear(e.target.value)}
             />
           </div>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setEditingDoc(null)}>
               Batal
             </Button>
@@ -684,7 +688,7 @@ export default function DocumentsPage(): React.JSX.Element {
           <p className="text-sm leading-relaxed text-brand-ink">
             {UI_COMMON.messages.confirmDeleteDocument}
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button
               variant="secondary"
               onClick={() => setDeletingTarget(null)}

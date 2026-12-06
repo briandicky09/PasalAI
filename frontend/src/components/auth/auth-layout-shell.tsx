@@ -45,9 +45,9 @@ export function AuthLayoutShell({
         </div>
       </div>
 
-      <div className="flex min-h-screen flex-col justify-center px-4 py-10 sm:px-8 lg:col-span-7">
+      <div className="flex min-h-screen flex-col justify-center px-3 py-8 sm:px-8 sm:py-10 lg:col-span-7">
         <div className="mx-auto w-full max-w-md">
-          <div className="mb-8 flex items-center justify-between lg:hidden">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 lg:hidden">
             <Link href="/" aria-label="Halaman utama PasalAI">
               <PasalAiLogo size="md" />
             </Link>
@@ -59,11 +59,11 @@ export function AuthLayoutShell({
             </Link>
           </div>
 
-          <PageTransition className="rounded-2xl border border-brand-border bg-white p-7 shadow-editorial sm:p-8">
-            <h1 className="font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-3xl">
+          <PageTransition className="rounded-2xl border border-brand-border bg-white p-5 shadow-editorial sm:p-8">
+            <h1 className="break-words font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-3xl">
               {title}
             </h1>
-            <p className="mt-1.5 text-sm text-brand-muted">{subtitle}</p>
+            <p className="mt-1.5 break-words text-sm text-brand-muted">{subtitle}</p>
             <div className="mt-6">{children}</div>
           </PageTransition>
         </div>

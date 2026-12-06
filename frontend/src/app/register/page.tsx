@@ -106,7 +106,7 @@ function RegisterFormInner(): React.JSX.Element {
         </Button>
       </form>
 
-      <div className="mt-6 flex items-center justify-between border-t border-brand-border pt-4 text-xs text-brand-muted">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-brand-border pt-4 text-xs text-brand-muted">
         <span>
           Sudah punya akun?{" "}
           <Link

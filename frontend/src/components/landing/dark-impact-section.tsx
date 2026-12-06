@@ -149,7 +149,7 @@ export function DarkImpactSection(): React.JSX.Element {
             variants={fadeIn}
             initial="hidden"
             animate="visible"
-            className="mt-5 rounded-[10px] bg-[#15284A] p-6 shadow-[0_20px_50px_-15px_rgba(4,10,24,0.6)] sm:p-8 lg:p-10"
+            className="mt-5 rounded-[10px] bg-[#15284A] p-4 shadow-[0_20px_50px_-15px_rgba(4,10,24,0.6)] sm:p-8 lg:p-10"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-300">
@@ -169,20 +169,20 @@ export function DarkImpactSection(): React.JSX.Element {
               {activeItem.headline}
             </h3>
 
-            <div className="mt-6 grid gap-6 rounded-[8px] bg-[#0C182E] p-5 sm:p-6 md:grid-cols-2">
-              <div className="md:border-r md:border-white/[0.08] md:pr-6">
+            <div className="mt-6 grid gap-6 rounded-[8px] bg-[#0C182E] p-4 sm:p-6 md:grid-cols-2">
+              <div className="min-w-0 md:border-r md:border-white/[0.08] md:pr-6">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Pertanyaan
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-slate-200">
+                <p className="mt-2 break-words text-sm leading-relaxed text-slate-200">
                   {activeItem.query}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                   Jawaban Asisten AI
                 </p>
-                <p className="mt-2 text-sm leading-relaxed text-white">
+                <p className="mt-2 break-words text-sm leading-relaxed text-white">
                   {activeItem.responseExcerpt}
                 </p>
               </div>
@@ -217,7 +217,7 @@ export function DarkImpactSection(): React.JSX.Element {
                   <p className="text-sm text-slate-300 sm:text-base">
                     {row.label}
                   </p>
-                  <p className="font-serif text-5xl font-normal tracking-tight text-white sm:text-6xl">
+                  <p className="font-serif text-4xl font-normal tracking-tight text-white sm:text-6xl">
                     {row.value}
                   </p>
                 </div>

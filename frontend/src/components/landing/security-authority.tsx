@@ -80,7 +80,7 @@ export function SecurityAuthority(): React.JSX.Element {
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
         <SectionReveal className="grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <h2 className="font-sans text-2xl font-medium tracking-tight text-white sm:text-3xl">
               Keamanan &amp; Privasi untuk Dokumen Penting Kamu
             </h2>
@@ -99,7 +99,7 @@ export function SecurityAuthority(): React.JSX.Element {
             </div>
           </div>
 
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <div className="divide-y divide-white/10 border-y border-white/10">
               {SECURITY_CONTROLS.map((item) => {
                 const Icon = item.icon;
@@ -116,12 +116,12 @@ export function SecurityAuthority(): React.JSX.Element {
                       aria-expanded={isOpen}
                       className="flex w-full items-center justify-between gap-4 text-left"
                     >
-                      <span className="flex items-center gap-3.5">
+                      <span className="flex min-w-0 items-center gap-3">
                         <Icon
                           className="h-4 w-4 shrink-0 text-slate-300"
                           aria-hidden="true"
                         />
-                        <span className="text-sm font-semibold text-white sm:text-base">
+                        <span className="min-w-0 break-words text-sm font-semibold leading-snug text-white sm:text-base">
                           {item.label}
                         </span>
                       </span>
@@ -142,7 +142,7 @@ export function SecurityAuthority(): React.JSX.Element {
                         variants={fadeIn}
                         initial="hidden"
                         animate="visible"
-                        className="mt-2.5 pl-7.5 text-xs leading-relaxed text-slate-300 sm:pl-8 sm:text-sm"
+                        className="mt-2.5 break-words pl-7 text-xs leading-relaxed text-slate-300 sm:pl-8 sm:text-sm"
                       >
                         {item.detail}
                       </motion.p>

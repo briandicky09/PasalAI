@@ -365,11 +365,11 @@ function ChatWorkspaceInner(): React.JSX.Element {
   return (
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-2 border-b border-brand-border pb-4 sm:flex-row sm:items-center">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-3xl">
             {GLOSSARY.aiAssistant}
           </h1>
-          <p className="text-xs text-brand-muted">
+          <p className="break-words text-xs text-brand-muted">
             Ruang kerja:{" "}
             <strong className="text-brand-ink">
               {activeWorkspace?.name ?? "-"}
@@ -381,6 +381,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
         <Button
           size="sm"
           variant="secondary"
+          className="w-full shrink-0 sm:w-auto"
           onClick={() => void handleCreateSession()}
         >
           <MessageSquarePlus className="h-3.5 w-3.5" />
@@ -398,7 +399,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
       )}
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <aside className="min-w-0 rounded-2xl border border-brand-border bg-white p-4 lg:col-span-3">
+        <aside className="min-w-0 rounded-2xl border border-brand-border bg-white p-3.5 sm:p-4 lg:col-span-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
             {GLOSSARY.chatHistory} ({sessions.length})
           </p>
@@ -419,12 +420,15 @@ function ChatWorkspaceInner(): React.JSX.Element {
                     }`}
                 >
                   {renamingId === s.id ? (
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1.5 sm:flex-nowrap">
                       <input
+                        id="rename-session-input"
+                        name="rename_session"
+                        aria-label="Judul baru percakapan"
                         type="text"
                         value={renameText}
                         onChange={(e) => setRenameText(e.target.value)}
-                        className="w-full rounded border border-brand-border px-2 py-1 text-xs"
+                        className="min-w-0 flex-1 rounded border border-brand-border px-2 py-1 text-xs"
                       />
                       <Button
                         size="sm"
@@ -435,11 +439,11 @@ function ChatWorkspaceInner(): React.JSX.Element {
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-start justify-between gap-1.5">
                       <button
                         type="button"
                         onClick={() => void handleSelectSession(s.id)}
-                        className="min-w-0 flex-1 truncate text-left font-medium text-brand-ink"
+                        className="min-w-0 flex-1 break-words text-left font-medium leading-snug text-brand-ink"
                       >
                         {s.title}
                       </button>
@@ -489,9 +493,12 @@ function ChatWorkspaceInner(): React.JSX.Element {
                   return (
                     <label
                       key={doc.id}
-                      className="flex cursor-pointer items-center gap-2 text-xs text-brand-ink"
+                      htmlFor={`chat-scope-${doc.id}`}
+                      className="flex cursor-pointer items-start gap-2 text-xs text-brand-ink"
                     >
                       <input
+                        id={`chat-scope-${doc.id}`}
+                        name={`chat_scope_${doc.id}`}
                         type="checkbox"
                         checked={checked}
                         onChange={(e) => {
@@ -501,9 +508,9 @@ function ChatWorkspaceInner(): React.JSX.Element {
                               : prev.filter((id) => id !== doc.id)
                           );
                         }}
-                        className="rounded border-brand-border text-brand-navy"
+                        className="mt-0.5 shrink-0 rounded border-brand-border text-brand-navy"
                       />
-                      <span className="truncate">{doc.title}</span>
+                      <span className="min-w-0 break-words leading-snug">{doc.title}</span>
                     </label>
                   );
                 })}
@@ -516,7 +523,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
           className={`flex min-w-0 flex-col rounded-2xl border border-brand-border bg-white ${selectedCitation ? "lg:col-span-9 xl:col-span-5" : "lg:col-span-9"
             }`}
         >
-          <div className="min-h-[420px] max-h-[600px] flex-1 space-y-4 overflow-y-auto p-5">
+          <div className="min-h-[340px] max-h-[60dvh] flex-1 space-y-4 overflow-y-auto p-3.5 sm:min-h-[420px] sm:max-h-[600px] sm:p-5">
             {messages.length === 0 ? (
               <EmptyState
                 icon={<MessageSquareText className="h-5 w-5" />}
@@ -534,13 +541,13 @@ function ChatWorkspaceInner(): React.JSX.Element {
                   variants={messageTransition}
                   initial="hidden"
                   animate="visible"
-                  className={`rounded-xl border p-4 ${msg.role === "USER"
-                    ? "ml-auto max-w-[90%] border-brand-navy/15 bg-brand-navy text-white"
+                  className={`min-w-0 rounded-xl border p-3.5 sm:p-4 ${msg.role === "USER"
+                    ? "ml-auto max-w-[92%] break-words [overflow-wrap:anywhere] border-brand-navy/15 bg-brand-navy text-white sm:max-w-[90%]"
                     : "border-brand-border bg-brand-surface/55"
                     }`}
                 >
                   {msg.role === "USER" ? (
-                    <p className="text-sm leading-relaxed">{msg.content}</p>
+                    <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{msg.content}</p>
                   ) : (
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -612,22 +619,22 @@ function ChatWorkspaceInner(): React.JSX.Element {
                                 key={`${cit.chunk_id}-${idx}`}
                                 type="button"
                                 onClick={() => void openCitationInViewer(cit)}
-                                className={`flex items-start justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy ${selectedCitation?.chunk_id === cit.chunk_id &&
+                                className={`flex w-full min-w-0 flex-col items-start justify-between gap-2 rounded-lg border p-2.5 text-left text-xs transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy sm:flex-row ${selectedCitation?.chunk_id === cit.chunk_id &&
                                   selectedCitation?.marker === cit.marker
                                   ? "border-brand-navy bg-white"
                                   : "border-brand-border bg-white hover:border-brand-navy/50"
                                   }`}
                               >
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5 font-semibold text-brand-navy">
-                                    <span className="rounded-[4px] border border-brand-border bg-brand-surface px-1.5 py-0.5 text-[10px] text-brand-ink">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-1.5 font-semibold text-brand-navy">
+                                    <span className="shrink-0 rounded-[4px] border border-brand-border bg-brand-surface px-1.5 py-0.5 text-[10px] text-brand-ink">
                                       {formatCitationLabel(cit.marker)}
                                     </span>
-                                    <span className="truncate">
+                                    <span className="min-w-0 break-words leading-snug">
                                       {cit.document_title ?? "Dokumen PDF"}
                                     </span>
                                   </div>
-                                  <p className="mt-1 line-clamp-2 text-[11px] text-brand-muted">
+                                  <p className="mt-1 break-words text-[11px] leading-relaxed text-brand-muted">
                                     {cit.source_excerpt}
                                   </p>
                                 </div>
@@ -652,6 +659,8 @@ function ChatWorkspaceInner(): React.JSX.Element {
             )}
             <form onSubmit={handleSendMessage} className="flex flex-col gap-2 sm:flex-row">
               <input
+                id="chat-question-input"
+                name="message"
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
@@ -675,7 +684,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
         </section>
 
         {selectedCitation && (
-          <aside className="hidden rounded-2xl border border-brand-border bg-white p-4 xl:col-span-4 xl:block">
+          <aside className="hidden min-w-0 rounded-2xl border border-brand-border bg-white p-4 xl:col-span-4 xl:block">
             <div className="mb-3 flex items-center justify-between border-b border-brand-border pb-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-brand-ink">
                 <FileText className="h-4 w-4 text-brand-muted" />

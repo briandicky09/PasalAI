@@ -239,7 +239,7 @@ export function PlatformShowcase(): React.JSX.Element {
           <SectionReveal delay={0.06} className="mt-12">
             <VerificationFlowPreview />
 
-            <div className="mt-8 grid divide-y divide-brand-border border-y border-brand-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+            <div className="mt-8 grid grid-cols-1 border-l border-t border-brand-border sm:grid-cols-2 lg:grid-cols-4">
               {[
                 {
                   step: "01",
@@ -268,7 +268,7 @@ export function PlatformShowcase(): React.JSX.Element {
               ].map((item) => {
                 const Icon = item.icon;
                 return (
-                  <div key={item.step} className="min-w-0 p-5 sm:p-6">
+                  <div key={item.step} className="min-w-0 border-b border-r border-brand-border p-5 sm:p-6">
                     <div className="flex items-center justify-between text-xs text-brand-muted">
                       <span className="font-serif text-xl text-brand-ink">
                         {item.step}
@@ -415,7 +415,7 @@ export function PlatformShowcase(): React.JSX.Element {
                             container="rounded"
                             size={28}
                           />
-                          <span className="truncate font-serif text-xl tracking-tight text-brand-ink sm:text-2xl">
+                          <span className="min-w-0 break-words font-serif text-xl leading-snug tracking-tight text-brand-ink sm:text-2xl">
                             {activeFeature.panelHeader}
                           </span>
                         </div>
@@ -429,13 +429,13 @@ export function PlatformShowcase(): React.JSX.Element {
                           <div
                             key={row.label}
                             className={cn(
-                              "flex items-center justify-between gap-4 rounded-[8px] border px-4 py-3.5 text-sm",
+                              "flex flex-wrap items-center justify-between gap-2 rounded-[8px] border px-4 py-3.5 text-sm",
                               row.highlight
                                 ? "border-brand-navy/30 bg-[#F8FAFC]"
                                 : "border-brand-border bg-white"
                             )}
                           >
-                            <span className="font-medium text-brand-ink">
+                            <span className="min-w-0 flex-1 break-words font-medium text-brand-ink">
                               {row.label}
                             </span>
                             <span className="shrink-0 text-xs font-semibold text-brand-navy sm:text-sm">
@@ -482,7 +482,7 @@ export function PlatformShowcase(): React.JSX.Element {
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <div
-                  className="mt-4 overflow-hidden rounded-[10px] p-4"
+                  className="mt-4 overflow-hidden rounded-[10px] p-3 sm:p-4"
                   style={{
                     backgroundColor: "#161B22",
                     backgroundImage:
@@ -492,8 +492,8 @@ export function PlatformShowcase(): React.JSX.Element {
                   }}
                 >
                   <div className="rounded-[8px] bg-white p-4 shadow-[0_16px_40px_-12px_rgba(7,15,30,0.45)]">
-                    <div className="flex items-center justify-between gap-2 border-b border-brand-border pb-2.5 text-xs font-semibold">
-                      <span className="truncate text-brand-navy">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-2.5 text-xs font-semibold">
+                      <span className="min-w-0 break-words text-brand-navy">
                         {feat.panelHeader}
                       </span>
                       <span className="shrink-0 text-brand-muted">
@@ -504,9 +504,9 @@ export function PlatformShowcase(): React.JSX.Element {
                       {feat.panelRows.map((row) => (
                         <div
                           key={row.label}
-                          className="flex items-center justify-between gap-2 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-1.5 text-xs"
                         >
-                          <span className="min-w-0 text-brand-ink">
+                          <span className="min-w-0 break-words text-brand-ink">
                             {row.label}
                           </span>
                           <span className="shrink-0 font-semibold text-brand-navy">

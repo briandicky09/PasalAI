@@ -45,18 +45,18 @@ export function SystemStatusCard(): React.JSX.Element {
   }, [loadHealth]);
 
   return (
-    <Card className="p-6">
+    <Card className="p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-brand-border pb-4">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-base font-semibold text-brand-navy">
             Status Layanan PasalAI
           </h2>
-          <p className="mt-1 text-sm text-brand-muted">
+          <p className="mt-1 break-words text-sm text-brand-muted">
             Pemeriksaan kondisi database, pencarian dokumen, antrean, tempat
             penyimpanan file, dan pemroses PDF.
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           {state.kind === "loading" && (
             <Badge tone="info">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

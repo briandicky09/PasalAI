@@ -29,7 +29,7 @@ const TOP_DOCS = [
 export function VerificationFlowPreview(): React.JSX.Element {
   return (
     <div
-      className="overflow-hidden rounded-[12px] p-4 sm:p-8 lg:p-10"
+      className="overflow-hidden rounded-[12px] p-3 sm:p-8 lg:p-10"
       style={{
         backgroundColor: "#0F1E38",
         backgroundImage:
@@ -107,7 +107,7 @@ export function VerificationFlowPreview(): React.JSX.Element {
         </aside>
 
         {/* Bright Main Canvas */}
-        <div className="min-w-0 flex-1 bg-[#F8FAFC] p-5 text-brand-ink sm:p-7">
+        <div className="min-w-0 flex-1 bg-[#F8FAFC] p-4 text-brand-ink sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-serif text-xl font-normal tracking-tight text-brand-ink sm:text-2xl">
               Ringkasan — Tim Kepatuhan
@@ -121,16 +121,16 @@ export function VerificationFlowPreview(): React.JSX.Element {
             </Link>
           </div>
 
-          <div className="mt-4 flex items-center gap-2.5 rounded-[8px] border border-brand-border bg-white px-4 py-2.5 text-xs text-brand-ink sm:text-sm">
+          <div className="mt-4 flex min-w-0 items-start gap-2.5 rounded-[8px] border border-brand-border bg-white px-3.5 py-2.5 text-xs text-brand-ink sm:items-center sm:px-4 sm:text-sm">
             <PasalAiMark variant="dark" container="rounded" size={18} />
-            <span className="truncate">
+            <span className="min-w-0 break-words leading-relaxed">
               Setiap jawaban otomatis dicek ke halaman asli sebelum ditampilkan.
             </span>
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {/* Card 1: Verified Answers Trend */}
-            <div className="rounded-[8px] border border-brand-border bg-white p-5">
+            <div className="min-w-0 rounded-[8px] border border-brand-border bg-white p-4 sm:p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-baseline gap-1.5">
@@ -179,7 +179,7 @@ export function VerificationFlowPreview(): React.JSX.Element {
             </div>
 
             {/* Card 2: Clear 3-Step Verification Flow */}
-            <div className="rounded-[8px] border border-brand-border bg-white p-5">
+            <div className="min-w-0 rounded-[8px] border border-brand-border bg-white p-4 sm:p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-semibold text-brand-ink">
@@ -216,7 +216,7 @@ export function VerificationFlowPreview(): React.JSX.Element {
             </div>
 
             {/* Card 3: Weekly Answered Trend */}
-            <div className="rounded-[8px] border border-brand-border bg-white p-5">
+            <div className="min-w-0 rounded-[8px] border border-brand-border bg-white p-4 sm:p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-baseline gap-1.5">
@@ -253,7 +253,7 @@ export function VerificationFlowPreview(): React.JSX.Element {
             </div>
 
             {/* Card 4: Top Referenced Documents */}
-            <div className="rounded-[8px] border border-brand-border bg-white p-5">
+            <div className="min-w-0 rounded-[8px] border border-brand-border bg-white p-4 sm:p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-semibold text-brand-ink">
@@ -272,23 +272,25 @@ export function VerificationFlowPreview(): React.JSX.Element {
                 {TOP_DOCS.map((doc, idx) => (
                   <div
                     key={doc.name}
-                    className="grid grid-cols-12 items-center gap-2.5 text-xs"
+                    className="flex flex-col gap-1.5 text-xs sm:grid sm:grid-cols-12 sm:items-center sm:gap-2.5"
                   >
-                    <span className="col-span-6 truncate font-medium text-brand-ink">
+                    <span className="min-w-0 break-words [overflow-wrap:anywhere] font-medium leading-snug text-brand-ink sm:col-span-6">
                       {doc.name}
                     </span>
-                    <div className="col-span-4 h-2 overflow-hidden rounded-[2px] bg-[#EEF2F6]">
-                      <div
-                        className="h-full rounded-[2px]"
-                        style={{
-                          width: doc.width,
-                          backgroundColor: idx < 2 ? "#172B4D" : "#475569",
-                        }}
-                      />
+                    <div className="flex items-center gap-2.5 sm:contents">
+                      <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-[2px] bg-[#EEF2F6] sm:col-span-4">
+                        <div
+                          className="h-full rounded-[2px]"
+                          style={{
+                            width: doc.width,
+                            backgroundColor: idx < 2 ? "#172B4D" : "#475569",
+                          }}
+                        />
+                      </div>
+                      <span className="shrink-0 text-right font-medium text-brand-muted sm:col-span-2">
+                        {doc.count}
+                      </span>
                     </div>
-                    <span className="col-span-2 text-right font-medium text-brand-muted">
-                      {doc.count}
-                    </span>
                   </div>
                 ))}
               </div>

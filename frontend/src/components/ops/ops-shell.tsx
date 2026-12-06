@@ -84,14 +84,14 @@ export function OpsShell({
   if (error && !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-surface px-4">
-        <div className="max-w-md rounded-2xl border border-brand-border border-l-2 border-l-[#9F1239] bg-white p-6 text-center shadow-sm">
+        <div className="w-full max-w-md rounded-2xl border border-brand-border border-l-2 border-l-[#9F1239] bg-white p-6 text-center shadow-sm">
           <h1 className="text-base font-semibold text-brand-ink">
             Gagal Terhubung ke Server
           </h1>
-          <p className="mt-2 text-xs leading-relaxed text-brand-muted">
+          <p className="mt-2 break-words text-xs leading-relaxed text-brand-muted">
             {error}
           </p>
-          <div className="mt-4 flex justify-center gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Button variant="dark" onClick={() => void refreshSession()}>
               Coba Lagi
             </Button>
@@ -114,7 +114,7 @@ export function OpsShell({
   if (!hasOpsAccess) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-surface px-4">
-        <div className="max-w-md rounded-2xl border border-brand-border bg-white p-7 text-center shadow-sm">
+        <div className="w-full max-w-md rounded-2xl border border-brand-border bg-white p-6 text-center shadow-sm sm:p-7">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-brand-border bg-brand-surface">
             <Lock className="h-5 w-5 text-brand-navy" />
           </div>
@@ -129,7 +129,7 @@ export function OpsShell({
             </strong>
             .
           </p>
-          <div className="mt-5 flex justify-center gap-2">
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link
               href="/app"
               className="inline-flex items-center gap-1.5 rounded-lg bg-brand-navy px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1E355E]"
@@ -148,7 +148,7 @@ export function OpsShell({
   );
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-white px-4 py-5">
+    <div className="flex h-full flex-col justify-between gap-6 overflow-y-auto bg-white px-4 py-5">
       <div className="space-y-6">
         <div className="flex items-center justify-between px-1">
           <Link href="/" aria-label="PasalAI Halaman Utama">
@@ -218,11 +218,11 @@ export function OpsShell({
       </div>
 
       <div className="space-y-3 border-t border-brand-border pt-4">
-        <div className="rounded-xl border border-brand-border bg-brand-surface/60 p-3">
-          <p className="truncate text-xs font-semibold text-brand-ink">
+        <div className="min-w-0 rounded-xl border border-brand-border bg-brand-surface/60 p-3">
+          <p className="break-words text-xs font-semibold leading-snug text-brand-ink">
             {user?.full_name ?? "Pengelola"}
           </p>
-          <p className="truncate text-[11px] text-brand-muted">
+          <p className="mt-0.5 break-all text-[11px] leading-snug text-brand-muted">
             {user?.email ?? ""}
           </p>
         </div>
@@ -246,18 +246,22 @@ export function OpsShell({
         {sidebarContent}
       </aside>
 
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-brand-border bg-white px-4 lg:hidden">
-        <Link href="/ops" aria-label="Pusat Operasional PasalAI">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-brand-border bg-white px-3 sm:px-4 lg:hidden">
+        <Link href="/ops" aria-label="Pusat Operasional PasalAI" className="shrink-0">
           <PasalAiLogo size="sm" />
         </Link>
-        <div className="flex items-center gap-2">
-          <Badge tone="info">
+        <div className="flex min-w-0 items-center gap-2">
+          <Badge
+            tone="info"
+            data-allow-truncate="true"
+            className="max-w-[125px] truncate whitespace-nowrap sm:max-w-none sm:whitespace-normal"
+          >
             {formatPlatformRole(user?.platform_role ?? "")}
           </Badge>
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
-            className="rounded-lg border border-brand-border p-1.5 text-brand-ink"
+            className="inline-flex min-h-[36px] min-w-[36px] shrink-0 items-center justify-center rounded-lg border border-brand-border p-1.5 text-brand-ink"
             aria-label="Buka menu operasional"
           >
             <Menu className="h-5 w-5" />
@@ -284,7 +288,7 @@ export function OpsShell({
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="fixed inset-y-0 left-0 z-50 w-72 border-r border-brand-border bg-white shadow-xl lg:hidden"
+            className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-brand-border bg-white shadow-xl lg:hidden"
             aria-label="Menu navigasi operasional mobile"
           >
             {sidebarContent}
@@ -292,7 +296,7 @@ export function OpsShell({
         )}
       </AnimatePresence>
 
-      <main className="flex-1 lg:pl-64">
+      <main className="min-w-0 flex-1 lg:pl-64">
         <PageTransition
           routeKey={pathname}
           className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8"

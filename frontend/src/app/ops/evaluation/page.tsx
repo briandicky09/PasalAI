@@ -202,9 +202,9 @@ export default function OpsEvaluationPage(): React.JSX.Element {
       ) : (
         <>
           {runs.length >= 2 && (
-            <div className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-brand-border bg-white p-4 shadow-sm sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-sm font-semibold text-brand-ink">
                     Perbandingan Antarversi
                   </h2>
@@ -213,12 +213,12 @@ export default function OpsEvaluationPage(): React.JSX.Element {
                     penurunan performa.
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                   <select
                     aria-label="Versi Dasar"
                     value={baseRunId}
                     onChange={(e) => setBaseRunId(e.target.value)}
-                    className="rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs text-brand-ink"
+                    className="w-full max-w-full rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs text-brand-ink sm:w-auto"
                   >
                     {runs.map((r) => (
                       <option key={`base-${r.id}`} value={r.id}>
@@ -230,7 +230,7 @@ export default function OpsEvaluationPage(): React.JSX.Element {
                     aria-label="Versi Pembanding"
                     value={targetRunId}
                     onChange={(e) => setTargetRunId(e.target.value)}
-                    className="rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs text-brand-ink"
+                    className="w-full max-w-full rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs text-brand-ink sm:w-auto"
                   >
                     {runs.map((r) => (
                       <option key={`target-${r.id}`} value={r.id}>
@@ -242,18 +242,18 @@ export default function OpsEvaluationPage(): React.JSX.Element {
               </div>
 
               {comparison && (
-                <div className="mt-4 overflow-x-auto">
+                <div className="mt-4 min-w-0 overflow-x-auto">
                   <table className="min-w-full divide-y divide-brand-border text-left text-xs">
                     <thead className="bg-brand-surface text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
                       <tr>
                         <th className="px-3 py-2">Metrik</th>
-                        <th className="px-3 py-2">
+                        <th className="whitespace-nowrap px-3 py-2">
                           {comparison.base_run.retrieval_mode}
                         </th>
-                        <th className="px-3 py-2">
+                        <th className="whitespace-nowrap px-3 py-2">
                           {comparison.target_run.retrieval_mode}
                         </th>
-                        <th className="px-3 py-2">Selisih</th>
+                        <th className="whitespace-nowrap px-3 py-2">Selisih</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-brand-border">
@@ -262,13 +262,13 @@ export default function OpsEvaluationPage(): React.JSX.Element {
                           <td className="px-3 py-2 font-medium text-brand-ink">
                             {row.label}
                           </td>
-                          <td className="px-3 py-2 text-brand-muted">
+                          <td className="whitespace-nowrap px-3 py-2 text-brand-muted">
                             {_fmtScore(row.base_value)}
                           </td>
-                          <td className="px-3 py-2 text-brand-ink">
+                          <td className="whitespace-nowrap px-3 py-2 text-brand-ink">
                             {_fmtScore(row.target_value)}
                           </td>
-                          <td className="px-3 py-2">
+                          <td className="whitespace-nowrap px-3 py-2">
                             {row.delta === null ? (
                               <span className="text-brand-muted">—</span>
                             ) : (
@@ -296,11 +296,11 @@ export default function OpsEvaluationPage(): React.JSX.Element {
                 onClick={() => setSelectedRunId(run.id)}
                 className={
                   selectedRunId === run.id
-                    ? "rounded-xl border border-brand-navy bg-white p-4 text-left shadow-sm"
-                    : "rounded-xl border border-brand-border bg-white p-4 text-left hover:border-brand-navy/40"
+                    ? "min-w-0 w-full rounded-xl border border-brand-navy bg-white p-4 text-left shadow-sm"
+                    : "min-w-0 w-full rounded-xl border border-brand-border bg-white p-4 text-left hover:border-brand-navy/40"
                 }
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge tone="info">
                     {formatRetrievalMode(run.retrieval_mode)}
                   </Badge>
@@ -308,10 +308,10 @@ export default function OpsEvaluationPage(): React.JSX.Element {
                     {run.case_count} kasus
                   </span>
                 </div>
-                <p className="mt-2 text-xs font-semibold text-brand-ink">
+                <p className="mt-2 break-words text-xs font-semibold text-brand-ink">
                   Dataset {run.dataset_version}
                 </p>
-                <div className="mt-2 grid grid-cols-2 gap-1 text-[11px] text-brand-muted">
+                <div className="mt-2 grid grid-cols-1 gap-1 text-[11px] text-brand-muted sm:grid-cols-2">
                   <span>
                     Recall@5: {_fmtScore(run.summary_metrics.recall_at_5)}
                   </span>
@@ -337,7 +337,7 @@ export default function OpsEvaluationPage(): React.JSX.Element {
                   aria-label="Saring kategori evaluasi"
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs text-brand-ink"
+                  className="w-full max-w-full rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs text-brand-ink sm:w-auto"
                 >
                   <option value="">Semua Kategori</option>
                   <option value="FACTUAL">Faktual</option>
@@ -348,31 +348,31 @@ export default function OpsEvaluationPage(): React.JSX.Element {
                 </select>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-brand-border bg-white shadow-sm">
+              <div className="min-w-0 overflow-x-auto rounded-xl border border-brand-border bg-white shadow-sm">
                 <table className="min-w-full divide-y divide-brand-border text-left text-xs">
                   <thead className="bg-brand-surface text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
                     <tr>
-                      <th className="px-3 py-2.5">ID</th>
-                      <th className="px-3 py-2.5">Kategori</th>
+                      <th className="whitespace-nowrap px-3 py-2.5">ID</th>
+                      <th className="whitespace-nowrap px-3 py-2.5">Kategori</th>
                       <th className="px-3 py-2.5">Pertanyaan</th>
-                      <th className="px-3 py-2.5">Target / Aktual</th>
-                      <th className="px-3 py-2.5">Recall@5</th>
-                      <th className="px-3 py-2.5">MRR</th>
+                      <th className="whitespace-nowrap px-3 py-2.5">Target / Aktual</th>
+                      <th className="whitespace-nowrap px-3 py-2.5">Recall@5</th>
+                      <th className="whitespace-nowrap px-3 py-2.5">MRR</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-brand-border">
                     {cases.map((c) => (
                       <tr key={c.id} className="hover:bg-brand-surface/50">
-                        <td className="px-3 py-2.5 font-mono text-[11px] font-semibold text-brand-ink">
+                        <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] font-semibold text-brand-ink">
                           {c.case_key}
                         </td>
-                        <td className="px-3 py-2.5 text-brand-muted">
+                        <td className="whitespace-nowrap px-3 py-2.5 text-brand-muted">
                           {formatEvalCategory(c.category)}
                         </td>
-                        <td className="max-w-md px-3 py-2.5 text-brand-ink">
+                        <td className="min-w-[200px] max-w-md whitespace-normal break-words px-3 py-2.5 text-brand-ink">
                           {c.query_text}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="whitespace-nowrap px-3 py-2.5">
                           <Badge
                             tone={
                               c.expected_behavior === c.actual_behavior
@@ -383,10 +383,10 @@ export default function OpsEvaluationPage(): React.JSX.Element {
                             {c.expected_behavior} / {c.actual_behavior}
                           </Badge>
                         </td>
-                        <td className="px-3 py-2.5 text-brand-ink">
+                        <td className="whitespace-nowrap px-3 py-2.5 text-brand-ink">
                           {_fmtScore(c.recall_at_5)}
                         </td>
-                        <td className="px-3 py-2.5 text-brand-ink">
+                        <td className="whitespace-nowrap px-3 py-2.5 text-brand-ink">
                           {_fmtScore(c.mrr)}
                         </td>
                       </tr>

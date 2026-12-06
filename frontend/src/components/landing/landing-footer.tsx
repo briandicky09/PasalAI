@@ -99,9 +99,9 @@ export function LandingFooter(): React.JSX.Element {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-9 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 sm:gap-8 lg:col-span-9 lg:grid-cols-5">
             {FOOTER_COLUMNS.map((col) => (
-              <div key={col.title}>
+              <div key={col.title} className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-400">
                   {col.title}
                 </p>
@@ -110,11 +110,11 @@ export function LandingFooter(): React.JSX.Element {
                     <li key={link.label}>
                       <Link
                         href={link.href}
-                        className="group/link inline-flex items-center gap-1 text-slate-300 transition-colors hover:text-white"
+                        className="group/link inline-flex max-w-full items-center gap-1 break-words text-slate-300 transition-colors hover:text-white"
                       >
-                        <span>{link.label}</span>
+                        <span className="min-w-0 break-words">{link.label}</span>
                         <ArrowRight
-                          className="h-3 w-3 opacity-0 transition-opacity group-hover/link:opacity-100"
+                          className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/link:opacity-100"
                           aria-hidden="true"
                         />
                       </Link>

@@ -147,23 +147,23 @@ export default function OpsOverviewPage(): React.JSX.Element {
           {(health?.services ?? []).map((svc) => (
             <div
               key={svc.key}
-              className="rounded-xl border border-brand-border bg-white p-4 shadow-sm"
+              className="min-w-0 rounded-xl border border-brand-border bg-white p-4 shadow-sm"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-brand-ink">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="break-words text-xs font-semibold text-brand-ink">
                   {svc.label}
                 </span>
                 <Badge tone={svc.healthy ? "success" : "warning"}>
                   {svc.healthy ? "Aktif" : "Belum Aktif"}
                 </Badge>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-brand-muted">
+              <p className="mt-2 break-words text-xs leading-relaxed text-brand-muted">
                 {svc.detail}
               </p>
             </div>
           ))}
           {health?.ai_providers && (
-            <div className="rounded-xl border border-brand-border bg-white p-4 shadow-sm sm:col-span-2 lg:col-span-3">
+            <div className="min-w-0 rounded-xl border border-brand-border bg-white p-4 shadow-sm sm:col-span-2 lg:col-span-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-brand-ink">
                   Penyedia Layanan AI Terkonfigurasi
@@ -181,17 +181,17 @@ export default function OpsOverviewPage(): React.JSX.Element {
                 </Badge>
               </div>
               <div className="mt-3 grid gap-2 text-xs text-brand-muted sm:grid-cols-3">
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="font-medium text-brand-ink">Embedding:</span>{" "}
                   {health.ai_providers.embedding_provider} (
                   {health.ai_providers.embedding_model})
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="font-medium text-brand-ink">Reranker:</span>{" "}
                   {health.ai_providers.reranker_provider} (
                   {health.ai_providers.reranker_model})
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <span className="font-medium text-brand-ink">Model Bahasa:</span>{" "}
                   {health.ai_providers.llm_provider} (
                   {health.ai_providers.llm_model})
@@ -234,14 +234,14 @@ export default function OpsOverviewPage(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-brand-border bg-white p-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="min-w-0 rounded-xl border border-brand-border bg-white p-4">
             <p className="text-[11px] font-medium text-brand-muted">Menunggu</p>
             <p className="mt-1 text-xl font-bold text-brand-ink">
               {counts.QUEUED ?? 0}
             </p>
           </div>
-          <div className="rounded-xl border border-brand-border bg-white p-4">
+          <div className="min-w-0 rounded-xl border border-brand-border bg-white p-4">
             <p className="text-[11px] font-medium text-brand-muted">
               Sedang Diproses
             </p>
@@ -251,7 +251,7 @@ export default function OpsOverviewPage(): React.JSX.Element {
                 (counts.EMBEDDING ?? 0)}
             </p>
           </div>
-          <div className="rounded-xl border border-brand-border bg-white p-4">
+          <div className="min-w-0 rounded-xl border border-brand-border bg-white p-4">
             <p className="text-[11px] font-medium text-brand-muted">
               Selesai Siap Pakai
             </p>
@@ -259,7 +259,7 @@ export default function OpsOverviewPage(): React.JSX.Element {
               {counts.INDEXED ?? 0}
             </p>
           </div>
-          <div className="rounded-xl border border-brand-border bg-white p-4">
+          <div className="min-w-0 rounded-xl border border-brand-border bg-white p-4">
             <p className="text-[11px] font-medium text-brand-muted">Gagal</p>
             <p className="mt-1 text-xl font-bold text-[#9F1239]">
               {counts.FAILED ?? 0}
@@ -295,28 +295,28 @@ export default function OpsOverviewPage(): React.JSX.Element {
               ) : (
                 jobs.map((job) => (
                   <tr key={job.id} className="hover:bg-brand-surface/50">
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap px-4 py-3">
                       <Badge tone={_statusTone(job.status)}>
                         {formatDocumentStatus(job.status)}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-brand-ink">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-brand-ink">
                       {job.id.slice(0, 8)}...
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-brand-muted">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-brand-muted">
                       {job.workspace_id.slice(0, 8)}...
                     </td>
-                    <td className="px-4 py-3 text-brand-ink">
+                    <td className="whitespace-nowrap px-4 py-3 text-brand-ink">
                       {job.attempt_count}/{job.max_attempts}
                     </td>
-                    <td className="max-w-xs px-4 py-3 text-brand-muted">
+                    <td className="min-w-[180px] max-w-xs px-4 py-3 text-brand-muted">
                       {job.error_code ? (
                         <div>
                           <span className="font-semibold text-[#9F1239]">
                             {job.error_code}
                           </span>
                           {job.error_detail_internal && (
-                            <p className="mt-0.5 truncate">
+                            <p className="mt-0.5 whitespace-normal break-words leading-relaxed">
                               {job.error_detail_internal}
                             </p>
                           )}
@@ -325,10 +325,10 @@ export default function OpsOverviewPage(): React.JSX.Element {
                         "—"
                       )}
                     </td>
-                    <td className="px-4 py-3 text-brand-muted">
+                    <td className="whitespace-nowrap px-4 py-3 text-brand-muted">
                       {new Date(job.updated_at).toLocaleString("id-ID")}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
                       {job.status === "FAILED" ? (
                         <Button
                           variant="secondary"

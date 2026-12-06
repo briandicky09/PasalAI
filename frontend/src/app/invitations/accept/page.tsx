@@ -156,7 +156,7 @@ function AcceptInvitationInner(): React.JSX.Element {
           )}
 
           {needsLogin ? (
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
+            <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
               <Link
                 href={`/login?next=${encodeURIComponent(nextTarget)}`}
                 className="flex items-center justify-center rounded-lg bg-brand-navy py-2.5 text-sm font-medium text-white hover:bg-brand-navyDeep"
@@ -171,7 +171,7 @@ function AcceptInvitationInner(): React.JSX.Element {
               </Link>
             </div>
           ) : (
-            <div className="flex gap-2.5">
+            <div className="flex flex-col gap-2.5 sm:flex-row">
               <Button
                 variant="dark"
                 loading={loading}

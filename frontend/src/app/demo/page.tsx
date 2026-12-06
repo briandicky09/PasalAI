@@ -207,26 +207,27 @@ export default function PublicDemoPage(): React.JSX.Element {
   return (
     <div className="min-h-screen bg-brand-surface text-brand-ink">
       <header className="sticky top-0 z-30 border-b border-brand-border bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <Link href="/" aria-label="Halaman Utama PasalAI">
-              <PasalAiLogo size="md" />
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <Link href="/" aria-label="Halaman Utama PasalAI" className="shrink-0">
+              <PasalAiLogo size="sm" className="sm:hidden" />
+              <PasalAiLogo size="md" className="hidden sm:inline-flex" />
             </Link>
             <Badge tone="info" className="hidden sm:inline-flex">
               Demo Gratis
             </Badge>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <Link
               href="/login"
-              className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium text-brand-ink hover:bg-brand-surface sm:px-3"
+              className="whitespace-nowrap rounded-lg px-2 py-1.5 text-xs font-medium text-brand-ink hover:bg-brand-surface sm:px-3 sm:text-sm"
             >
               Masuk
             </Link>
             <Link
               href="/register"
-              className="whitespace-nowrap rounded-lg bg-brand-navy px-3 py-2 text-sm font-medium text-white hover:bg-brand-navyDeep sm:px-4"
+              className="whitespace-nowrap rounded-lg bg-brand-navy px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-navyDeep sm:px-4 sm:py-2 sm:text-sm"
             >
               Daftar Sekarang
             </Link>
@@ -298,8 +299,13 @@ export default function PublicDemoPage(): React.JSX.Element {
                         key={doc.id}
                         className="rounded-xl border border-brand-border bg-brand-surface/60 p-3"
                       >
-                        <label className="flex cursor-pointer items-start gap-2.5">
+                        <label
+                          htmlFor={`demo-doc-${doc.id}`}
+                          className="flex cursor-pointer items-start gap-2.5"
+                        >
                           <input
+                            id={`demo-doc-${doc.id}`}
+                            name={`demo_doc_${doc.id}`}
                             type="checkbox"
                             checked={checked}
                             onChange={(e) =>
@@ -309,13 +315,13 @@ export default function PublicDemoPage(): React.JSX.Element {
                                   : prev.filter((id) => id !== doc.id)
                               )
                             }
-                            className="mt-0.5 rounded border-brand-border text-brand-navy"
+                            className="mt-0.5 shrink-0 rounded border-brand-border text-brand-navy"
                           />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-brand-ink">
+                            <p className="break-words text-xs font-semibold leading-snug text-brand-ink">
                               {doc.title}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-brand-muted">
+                            <p className="mt-0.5 break-words text-[11px] text-brand-muted">
                               {doc.page_count} halaman
                               {doc.document_number ? ` · ${doc.document_number}` : ""}
                               {doc.document_year ? ` (${doc.document_year})` : ""}
@@ -378,7 +384,7 @@ export default function PublicDemoPage(): React.JSX.Element {
                             : "Contoh Bisa Dijawab"}
                         </Badge>
                       </div>
-                      <p className="text-xs leading-relaxed text-brand-ink">
+                      <p className="break-words text-xs leading-relaxed text-brand-ink">
                         {prompt.question}
                       </p>
                     </button>
@@ -389,10 +395,10 @@ export default function PublicDemoPage(): React.JSX.Element {
           </aside>
 
           <section className="flex min-w-0 flex-col rounded-2xl border border-brand-border bg-white lg:col-span-8">
-            <div className="border-b border-brand-border px-6 py-4">
-              <div className="flex items-center justify-between">
+            <div className="border-b border-brand-border px-4 py-3.5 sm:px-6 sm:py-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-brand-navy">
-                  <MessageSquareText className="h-4 w-4 text-brand-muted" />
+                  <MessageSquareText className="h-4 w-4 shrink-0 text-brand-muted" />
                   {GLOSSARY.aiAssistant} (Mode Demo)
                 </div>
                 <span className="text-[11px] text-brand-muted">
@@ -406,13 +412,13 @@ export default function PublicDemoPage(): React.JSX.Element {
             {askError && (
               <div
                 role="alert"
-                className="mx-6 mt-4 rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-2.5 text-xs text-brand-ink"
+                className="mx-4 mt-4 break-words rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-2.5 text-xs text-brand-ink sm:mx-6"
               >
                 {askError}
               </div>
             )}
 
-            <div className="min-h-[420px] max-h-[600px] flex-1 space-y-4 overflow-y-auto p-6">
+            <div className="min-h-[320px] max-h-[65dvh] flex-1 space-y-4 overflow-y-auto p-4 sm:min-h-[420px] sm:max-h-[600px] sm:p-6">
               {exchanges.length === 0 ? (
                 <EmptyState
                   icon={<FileText className="h-5 w-5" />}
@@ -428,12 +434,12 @@ export default function PublicDemoPage(): React.JSX.Element {
                     animate="visible"
                     className="space-y-3"
                   >
-                    <div className="ml-auto max-w-[85%] rounded-xl bg-brand-navy px-4 py-3 text-sm text-white">
+                    <div className="ml-auto max-w-[92%] break-words [overflow-wrap:anywhere] rounded-xl bg-brand-navy px-4 py-3 text-sm text-white sm:max-w-[85%]">
                       {item.question}
                     </div>
 
-                    <div className="space-y-3 rounded-xl border border-brand-border bg-brand-surface/65 p-4">
-                      <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 space-y-3 rounded-xl border border-brand-border bg-brand-surface/65 p-3.5 sm:p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-brand-navy">
                           Jawaban {GLOSSARY.aiAssistant}
                         </span>
@@ -497,15 +503,15 @@ export default function PublicDemoPage(): React.JSX.Element {
                                     cit
                                   )
                                 }
-                                className="rounded-lg border border-brand-border bg-white p-2.5 text-left text-xs transition-[border-color,background-color,transform] duration-150 ease-out hover:border-brand-navy active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
+                                className="min-w-0 w-full rounded-lg border border-brand-border bg-white p-2.5 text-left text-xs transition-[border-color,background-color,transform] duration-150 ease-out hover:border-brand-navy active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
                               >
-                                <div className="flex items-center justify-between gap-2 font-semibold text-brand-navy">
+                                <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-brand-navy">
                                   <span>{formatCitationLabel(cit.marker)}</span>
                                   <span className="text-[10px] text-brand-ink">
                                     Hal. {cit.page_number}
                                   </span>
                                 </div>
-                                <p className="mt-1 line-clamp-2 text-[11px] text-brand-muted">
+                                <p className="mt-1 break-words text-[11px] leading-relaxed text-brand-muted">
                                   {cit.source_excerpt}
                                 </p>
                               </button>

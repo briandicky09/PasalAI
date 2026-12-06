@@ -206,7 +206,7 @@ export function LandingHeader(): React.JSX.Element {
             : "border-b border-brand-border/70 bg-white/90 text-brand-ink"
         )}
       >
-        <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between px-4 sm:px-8">
+        <div className="mx-auto flex h-[72px] max-w-[1440px] min-w-0 items-center justify-between gap-2 px-4 sm:px-8">
           <div className="flex items-center gap-8">
             <Link
               href="/"
@@ -378,15 +378,15 @@ export function LandingHeader(): React.JSX.Element {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute inset-x-0 top-[72px] z-50 hidden border-b border-brand-border bg-white shadow-editorial lg:block"
+            className="absolute inset-x-0 top-[72px] z-50 hidden max-h-[calc(100dvh-72px)] overflow-y-auto border-b border-brand-border bg-white shadow-editorial lg:block"
           >
-            <div className="mx-auto max-w-[1440px] px-8 py-8">
+            <div className="mx-auto max-w-[1440px] px-4 py-6 lg:px-6 xl:px-8 xl:py-8">
               {openMenu === "fitur" ? (
                 <div className="grid grid-cols-3 divide-x divide-brand-border">
                   {PLATFORM_COLUMNS.map((col, idx) => (
                     <div
                       key={col.heading}
-                      className={cn(idx > 0 && "pl-8", idx < 2 && "pr-8")}
+                      className={cn("min-w-0", idx > 0 && "pl-6 xl:pl-8", idx < 2 && "pr-6 xl:pr-8")}
                     >
                       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-muted">
                         {col.heading}
@@ -424,7 +424,7 @@ export function LandingHeader(): React.JSX.Element {
                   {SOLUTIONS_COLUMNS.map((col, idx) => (
                     <div
                       key={col.heading}
-                      className={cn(idx > 0 && "pl-7", "pr-7")}
+                      className={cn("min-w-0 pr-5 xl:pr-7", idx > 0 && "pl-5 xl:pl-7")}
                     >
                       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-muted">
                         {col.heading}
@@ -452,7 +452,7 @@ export function LandingHeader(): React.JSX.Element {
                     </div>
                   ))}
 
-                  <div className="pl-7">
+                  <div className="min-w-0 pl-5 xl:pl-7">
                     <div className="rounded-lg border border-brand-border bg-brand-surface p-5">
                       <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-muted">
                         Lihat Cara Kerjanya
@@ -489,9 +489,9 @@ export function LandingHeader(): React.JSX.Element {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="fixed inset-0 z-50 flex flex-col justify-between bg-white px-6 py-5 lg:hidden"
+            className="fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-white px-4 py-4 sm:px-6 sm:py-5 lg:hidden"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex shrink-0 items-center justify-between gap-2">
               <Link
                 href="/"
                 onClick={() => setMobileOpen(false)}
@@ -503,7 +503,7 @@ export function LandingHeader(): React.JSX.Element {
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Tutup menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[5px] text-brand-ink transition-colors duration-150 hover:bg-brand-surface"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[5px] text-brand-ink transition-colors duration-150 hover:bg-brand-surface"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -521,26 +521,26 @@ export function LandingHeader(): React.JSX.Element {
                   key={item.label}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-between border-b border-brand-border/70 py-3.5 font-serif text-3xl font-normal text-brand-ink transition-colors duration-150 hover:text-brand-navy"
+                  className="flex items-center justify-between gap-3 border-b border-brand-border/70 py-3 font-serif text-2xl font-normal text-brand-ink transition-colors duration-150 hover:text-brand-navy sm:text-3xl"
                 >
-                  <span>{item.label}</span>
-                  <ChevronRight className="h-5 w-5 text-brand-muted" />
+                  <span className="min-w-0 break-words">{item.label}</span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-brand-muted" />
                 </Link>
               ))}
             </nav>
 
-            <div className="grid grid-cols-2 gap-3 pt-4">
+            <div className="grid shrink-0 grid-cols-2 gap-2.5 pt-4">
               <Link
                 href="/demo"
                 onClick={() => setMobileOpen(false)}
-                className="flex h-11 items-center justify-center rounded-[5px] bg-brand-navy text-sm font-semibold text-white transition-[background-color,transform] duration-150 active:scale-[0.98]"
+                className="flex min-h-[44px] items-center justify-center rounded-[5px] bg-brand-navy px-2 text-center text-sm font-semibold text-white transition-[background-color,transform] duration-150 active:scale-[0.98]"
               >
                 Coba Demo
               </Link>
               <Link
                 href="/login"
                 onClick={() => setMobileOpen(false)}
-                className="flex h-11 items-center justify-center rounded-[5px] border border-brand-border bg-white text-sm font-medium text-brand-ink transition-[background-color,transform] duration-150 active:scale-[0.98]"
+                className="flex min-h-[44px] items-center justify-center rounded-[5px] border border-brand-border bg-white px-2 text-center text-sm font-medium text-brand-ink transition-[background-color,transform] duration-150 active:scale-[0.98]"
               >
                 Masuk
               </Link>

@@ -26,7 +26,7 @@ function CandidateColumn({
   items: RetrievalCandidateView[];
 }): React.JSX.Element {
   return (
-    <div className="rounded-xl border border-brand-border bg-white p-4">
+    <div className="min-w-0 rounded-xl border border-brand-border bg-white p-4">
       <h3 className="text-xs font-semibold text-brand-ink">{title}</h3>
       <p className="mt-0.5 text-[11px] text-brand-muted">{subtitle}</p>
       <div className="mt-3 space-y-2">
@@ -38,22 +38,22 @@ function CandidateColumn({
           items.slice(0, 6).map((item) => (
             <div
               key={`${title}-${item.chunk_id}-${item.rank}`}
-              className="rounded-lg border border-brand-border bg-brand-surface/50 p-2.5 text-[11px]"
+              className="min-w-0 rounded-lg border border-brand-border bg-brand-surface/50 p-2.5 text-[11px]"
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-brand-ink">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 break-words font-semibold text-brand-ink">
                   #{item.rank} · {item.document_title ?? "Dokumen"}
                 </span>
-                <span className="font-mono text-[10px] text-brand-muted">
+                <span className="shrink-0 font-mono text-[10px] text-brand-muted">
                   Skor: {item.score !== null ? item.score.toFixed(4) : "—"}
                 </span>
               </div>
-              <p className="mt-0.5 text-[10px] text-brand-muted">
+              <p className="mt-0.5 break-words text-[10px] text-brand-muted">
                 {item.page_start ? `Hal. ${item.page_start}` : "Halaman —"}
                 {item.article_label ? ` · ${item.article_label}` : ""}
               </p>
               {item.excerpt && (
-                <p className="mt-1 line-clamp-2 text-brand-ink/85">
+                <p className="mt-1 break-words [overflow-wrap:anywhere] leading-relaxed text-brand-ink/85">
                   {item.excerpt}
                 </p>
               )}
@@ -173,8 +173,8 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
       )}
 
       <div className="grid gap-5 lg:grid-cols-12">
-        <div className="space-y-3 lg:col-span-4">
-          <div className="flex gap-1.5">
+        <div className="min-w-0 space-y-3 lg:col-span-4">
+          <div className="flex flex-wrap gap-1.5">
             {[
               { value: null, label: "Semua" },
               { value: true, label: "Bukti Cukup" },
@@ -212,8 +212,8 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                       : "w-full rounded-xl border border-brand-border bg-white p-3.5 text-left hover:border-brand-navy/40"
                   }
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[11px] font-semibold text-brand-ink">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 break-words text-[11px] font-semibold text-brand-ink">
                       {t.workspace_name}
                     </span>
                     <Badge
@@ -222,10 +222,10 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                       {t.evidence_gate_passed ? "Lolos Bukti" : "Dihentikan"}
                     </Badge>
                   </div>
-                  <p className="mt-1.5 line-clamp-2 text-xs text-brand-ink">
+                  <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-brand-ink">
                     {t.original_query}
                   </p>
-                  <div className="mt-2 flex items-center justify-between text-[10px] text-brand-muted">
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-brand-muted">
                     <span>
                       {t.answer_status
                         ? formatAnswerStatus(t.answer_status)
@@ -241,7 +241,7 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="space-y-4 lg:col-span-8">
+        <div className="min-w-0 space-y-4 lg:col-span-8">
           {!detail ? (
             <div className="rounded-2xl border border-brand-border bg-white p-8 text-center text-xs text-brand-muted">
               Pilih salah satu pertanyaan di sisi kiri untuk memeriksa seluruh
@@ -249,7 +249,7 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
             </div>
           ) : (
             <>
-              <div className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm">
+              <div className="min-w-0 rounded-2xl border border-brand-border bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge tone="info">
                     {formatRetrievalMode(detail.retrieval_mode)}
@@ -258,18 +258,18 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                     {new Date(detail.created_at).toLocaleString("id-ID")}
                   </span>
                 </div>
-                <h2 className="mt-3 text-base font-semibold text-brand-ink">
+                <h2 className="mt-3 break-words [overflow-wrap:anywhere] text-base font-semibold text-brand-ink">
                   {detail.original_query}
                 </h2>
                 <div className="mt-3 flex items-start gap-2 rounded-lg border border-brand-border bg-brand-surface/70 p-3 text-[11px] text-brand-muted">
                   <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-navy" />
-                  <span>{detail.privacy_notice}</span>
+                  <span className="min-w-0 break-words">{detail.privacy_notice}</span>
                 </div>
               </div>
 
               {detail.final_answer && (
-                <div className="rounded-xl border border-brand-border bg-white p-4">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 rounded-xl border border-brand-border bg-white p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-semibold text-brand-ink">
                       Jawaban Akhir Dihasilkan
                     </h3>
@@ -280,15 +280,15 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                       </strong>
                     </span>
                   </div>
-                  <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-brand-ink/90">
+                  <p className="mt-2 whitespace-pre-line break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-brand-ink/90">
                     {detail.final_answer}
                   </p>
                 </div>
               )}
 
               <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-xl border border-brand-border bg-white p-4">
-                  <div className="flex items-center justify-between">
+                <div className="min-w-0 rounded-xl border border-brand-border bg-white p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-semibold text-brand-ink">
                       Gerbang Kecukupan Bukti
                     </h3>
@@ -304,7 +304,7 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                         : "Bukti Tidak Cukup"}
                     </Badge>
                   </div>
-                  <p className="mt-2 text-xs text-brand-muted">
+                  <p className="mt-2 break-words text-xs text-brand-muted">
                     Skor terbaik:{" "}
                     <strong className="text-brand-ink">
                       {detail.evidence_sufficiency.top_rerank_score ?? "—"}
@@ -313,14 +313,14 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                     {detail.evidence_sufficiency.min_score_threshold})
                   </p>
                   {detail.evidence_sufficiency.abstention_reason && (
-                    <p className="mt-1.5 text-[11px] text-brand-muted">
+                    <p className="mt-1.5 break-words text-[11px] text-brand-muted">
                       Alasan: {detail.evidence_sufficiency.abstention_reason}
                     </p>
                   )}
                 </div>
 
-                <div className="rounded-xl border border-brand-border bg-white p-4">
-                  <div className="flex items-center justify-between">
+                <div className="min-w-0 rounded-xl border border-brand-border bg-white p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-xs font-semibold text-brand-ink">
                       Hasil Verifikasi Kutipan (3 Lapis)
                     </h3>
@@ -342,7 +342,7 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                     Sebagian: {detail.citation_verification.partial_count} ·
                     Ditolak: {detail.citation_verification.unsupported_count}
                   </p>
-                  <p className="mt-1 text-[11px] text-brand-muted">
+                  <p className="mt-1 break-words text-[11px] text-brand-muted">
                     Model: {detail.model_name ?? "—"} · Waktu pencarian:{" "}
                     {detail.timings_ms.retrieval_ms ?? "—"} ms · Rerank:{" "}
                     {detail.timings_ms.rerank_ms ?? "—"} ms
@@ -384,7 +384,7 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                       className="rounded-lg border border-brand-border bg-brand-surface/50 p-3 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-brand-ink">
+                        <span className="min-w-0 break-words font-semibold text-brand-ink">
                           #{chunk.rank} · {chunk.document_title ?? "Dokumen"} (
                           {chunk.page_start ? `Hal. ${chunk.page_start}` : "—"}
                           {chunk.article_label
@@ -392,12 +392,12 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                             : ""}
                           )
                         </span>
-                        <span className="font-mono text-[11px] text-brand-muted">
+                        <span className="shrink-0 font-mono text-[11px] text-brand-muted">
                           Skor:{" "}
                           {chunk.score !== null ? chunk.score.toFixed(4) : "—"}
                         </span>
                       </div>
-                      <p className="mt-1.5 whitespace-pre-line leading-relaxed text-brand-ink/90">
+                      <p className="mt-1.5 whitespace-pre-line break-words [overflow-wrap:anywhere] leading-relaxed text-brand-ink/90">
                         {chunk.content}
                       </p>
                     </div>
@@ -416,8 +416,8 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                         key={cit.id}
                         className="rounded-lg border border-brand-border p-3 text-xs"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-brand-ink">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="min-w-0 break-words font-semibold text-brand-ink">
                             {formatCitationLabel(cit.marker)} ·{" "}
                             {cit.document_title} (Hal. {cit.page_number})
                           </span>
@@ -434,12 +434,12 @@ export default function OpsRetrievalInspectorPage(): React.JSX.Element {
                           </Badge>
                         </div>
                         {cit.claim_text && (
-                          <p className="mt-1 text-brand-ink">
+                          <p className="mt-1 break-words [overflow-wrap:anywhere] text-brand-ink">
                             Klaim: {cit.claim_text}
                           </p>
                         )}
                         {cit.source_excerpt && (
-                          <p className="mt-1 text-brand-muted">
+                          <p className="mt-1 break-words [overflow-wrap:anywhere] text-brand-muted">
                             Kutipan sumber: &ldquo;{cit.source_excerpt}&rdquo;
                           </p>
                         )}

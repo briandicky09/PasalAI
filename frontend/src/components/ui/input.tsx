@@ -21,7 +21,7 @@ export interface SelectProps
     FieldWrapperProps {}
 
 const BASE_CONTROL_CLASSES =
-  "w-full rounded-lg border border-brand-border bg-white px-3.5 py-2 text-sm text-brand-ink placeholder:text-brand-muted/70 transition-colors focus:border-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-navy/10 disabled:cursor-not-allowed disabled:bg-brand-surface disabled:opacity-70";
+  "min-w-0 max-w-full w-full rounded-lg border border-brand-border bg-white px-3.5 py-2 text-sm text-brand-ink placeholder:text-brand-muted/70 transition-colors focus:border-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-navy/10 disabled:cursor-not-allowed disabled:bg-brand-surface disabled:opacity-70";
 
 export function Input({
   label,
@@ -34,11 +34,11 @@ export function Input({
 }: InputProps): React.JSX.Element {
   const inputId = id ?? htmlFor;
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 w-full space-y-1.5">
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-xs font-medium text-brand-ink"
+          className="block break-words text-xs font-medium text-brand-ink"
         >
           {label}
         </label>
@@ -53,9 +53,9 @@ export function Input({
         {...props}
       />
       {error ? (
-        <p className="text-xs text-[#9F1239]">{error}</p>
+        <p className="break-words text-xs text-[#9F1239]">{error}</p>
       ) : hint ? (
-        <p className="text-xs text-brand-muted">{hint}</p>
+        <p className="break-words text-xs text-brand-muted">{hint}</p>
       ) : null}
     </div>
   );
@@ -72,11 +72,11 @@ export function Textarea({
 }: TextareaProps): React.JSX.Element {
   const inputId = id ?? htmlFor;
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 w-full space-y-1.5">
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-xs font-medium text-brand-ink"
+          className="block break-words text-xs font-medium text-brand-ink"
         >
           {label}
         </label>
@@ -92,9 +92,9 @@ export function Textarea({
         {...props}
       />
       {error ? (
-        <p className="text-xs text-[#9F1239]">{error}</p>
+        <p className="break-words text-xs text-[#9F1239]">{error}</p>
       ) : hint ? (
-        <p className="text-xs text-brand-muted">{hint}</p>
+        <p className="break-words text-xs text-brand-muted">{hint}</p>
       ) : null}
     </div>
   );
@@ -112,11 +112,11 @@ export function Select({
 }: SelectProps): React.JSX.Element {
   const inputId = id ?? htmlFor;
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 w-full space-y-1.5">
       {label && (
         <label
           htmlFor={inputId}
-          className="block text-xs font-medium text-brand-ink"
+          className="block break-words text-xs font-medium text-brand-ink"
         >
           {label}
         </label>
@@ -133,9 +133,9 @@ export function Select({
         {children}
       </select>
       {error ? (
-        <p className="text-xs text-[#9F1239]">{error}</p>
+        <p className="break-words text-xs text-[#9F1239]">{error}</p>
       ) : hint ? (
-        <p className="text-xs text-brand-muted">{hint}</p>
+        <p className="break-words text-xs text-brand-muted">{hint}</p>
       ) : null}
     </div>
   );

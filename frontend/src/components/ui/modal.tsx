@@ -56,7 +56,7 @@ export function Modal({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/45 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand-navy/45 p-2.5 backdrop-blur-[2px] sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-label={title}
@@ -73,17 +73,17 @@ export function Modal({
             animate="visible"
             exit="exit"
             className={cn(
-              "w-full overflow-hidden rounded-2xl border border-brand-border bg-white shadow-panel",
+              "flex max-h-[calc(100dvh-1.25rem)] w-full flex-col overflow-hidden rounded-2xl border border-brand-border bg-white shadow-panel sm:max-h-[calc(100dvh-2rem)]",
               SIZE_MAP[size]
             )}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-brand-border px-6 py-4">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-brand-border px-4 py-3.5 sm:px-6 sm:py-4">
               <div className="min-w-0">
-                <h2 className="truncate text-base font-semibold text-brand-ink">
+                <h2 className="break-words text-sm font-semibold leading-snug text-brand-ink sm:text-base">
                   {title}
                 </h2>
                 {description && (
-                  <p className="mt-0.5 text-xs text-brand-muted">
+                  <p className="mt-0.5 break-words text-xs text-brand-muted">
                     {description}
                   </p>
                 )}
@@ -92,12 +92,12 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup dialog"
-                className="rounded-lg p-1.5 text-brand-muted transition-colors duration-150 hover:bg-brand-surface hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-brand-muted transition-colors duration-150 hover:bg-brand-surface hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-navy"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="max-h-[85vh] overflow-y-auto px-6 py-5">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
               {children}
             </div>
           </motion.div>

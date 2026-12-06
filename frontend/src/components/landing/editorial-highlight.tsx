@@ -76,9 +76,9 @@ export function EditorialHighlight(): React.JSX.Element {
     <section id="sorotan" className="bg-brand-surface py-20 sm:py-24">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
         <SectionReveal className="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <div
-              className="overflow-hidden rounded-[12px] p-4 sm:p-6"
+              className="overflow-hidden rounded-[12px] p-3 sm:p-6"
               style={{
                 backgroundColor: "#0F1E38",
                 backgroundImage:
@@ -87,7 +87,7 @@ export function EditorialHighlight(): React.JSX.Element {
                 backgroundPosition: "center",
               }}
             >
-              <div className="overflow-hidden rounded-[8px] bg-white p-6 shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)] sm:p-8">
+              <div className="overflow-hidden rounded-[8px] bg-white p-4 shadow-[0_20px_50px_-15px_rgba(7,15,30,0.5)] sm:p-8">
                 <motion.div
                   key={`${activeSlide.id}-card`}
                   variants={fadeIn}
@@ -95,7 +95,7 @@ export function EditorialHighlight(): React.JSX.Element {
                   animate="visible"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-4">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-muted">
+                    <span className="break-words text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-muted">
                       {activeSlide.tag}
                     </span>
                     {activeSlide.statusTone === "verified" ? (
@@ -107,20 +107,20 @@ export function EditorialHighlight(): React.JSX.Element {
                     )}
                   </div>
 
-                  <div className="mt-6 rounded-[8px] border border-brand-border bg-[#F8FAFC] p-6">
-                    <p className="text-sm font-semibold text-brand-navy">
+                  <div className="mt-5 rounded-[8px] border border-brand-border bg-[#F8FAFC] p-4 sm:mt-6 sm:p-6">
+                    <p className="break-words text-sm font-semibold text-brand-navy">
                       {activeSlide.cardTitle}
                     </p>
-                    <p className="mt-1 text-xs text-brand-muted">
+                    <p className="mt-1 break-words text-xs text-brand-muted">
                       {activeSlide.cardMeta}
                     </p>
-                    <p className="mt-4 border-l-2 border-brand-navy pl-3.5 text-sm leading-relaxed text-brand-ink">
+                    <p className="mt-4 break-words border-l-2 border-brand-navy pl-3.5 text-sm leading-relaxed text-brand-ink">
                       {activeSlide.cardSnippet}
                     </p>
                   </div>
                 </motion.div>
 
-                <div className="mt-6 grid grid-cols-3 gap-3 text-center">
+                <div className="mt-5 grid grid-cols-1 gap-2 text-center sm:mt-6 sm:grid-cols-3 sm:gap-3">
                   {SLIDES.map((s, idx) => (
                     <button
                       key={s.id}
@@ -141,7 +141,7 @@ export function EditorialHighlight(): React.JSX.Element {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <motion.div
               key={`${activeSlide.id}-quote`}
               variants={fadeIn}

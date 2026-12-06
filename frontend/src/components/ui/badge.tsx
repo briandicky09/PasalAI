@@ -26,7 +26,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-[4px] border border-brand-border bg-brand-surface px-2 py-0.5 text-[11px] font-medium text-brand-ink",
+        "inline-flex max-w-full items-center gap-1.5 whitespace-normal break-words rounded-[4px] border border-brand-border bg-brand-surface px-2 py-0.5 text-left text-[11px] font-medium text-brand-ink",
         className
       )}
       {...props}

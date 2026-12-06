@@ -248,7 +248,7 @@ export default function OpsAdminPage(): React.JSX.Element {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-brand-border bg-white p-4 shadow-sm sm:p-5">
             <h2 className="text-sm font-semibold text-brand-ink">
               Kecepatan &amp; Penggunaan Token AI
             </h2>
@@ -257,8 +257,8 @@ export default function OpsAdminPage(): React.JSX.Element {
               data nyata penyedia AI (tidak dikarang bila belum tersedia).
             </p>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              <div className="rounded-lg border border-brand-border bg-brand-surface/60 p-3">
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="min-w-0 break-words rounded-lg border border-brand-border bg-brand-surface/60 p-3">
                 <p className="text-[11px] text-brand-muted">Pencarian</p>
                 <p className="mt-1 text-sm font-semibold text-brand-ink">
                   {usage.ai_telemetry.avg_retrieval_ms !== null
@@ -266,7 +266,7 @@ export default function OpsAdminPage(): React.JSX.Element {
                     : "Belum ada"}
                 </p>
               </div>
-              <div className="rounded-lg border border-brand-border bg-brand-surface/60 p-3">
+              <div className="min-w-0 break-words rounded-lg border border-brand-border bg-brand-surface/60 p-3">
                 <p className="text-[11px] text-brand-muted">Saring Ulang</p>
                 <p className="mt-1 text-sm font-semibold text-brand-ink">
                   {usage.ai_telemetry.avg_rerank_ms !== null
@@ -274,7 +274,7 @@ export default function OpsAdminPage(): React.JSX.Element {
                     : "Belum ada"}
                 </p>
               </div>
-              <div className="rounded-lg border border-brand-border bg-brand-surface/60 p-3">
+              <div className="min-w-0 break-words rounded-lg border border-brand-border bg-brand-surface/60 p-3">
                 <p className="text-[11px] text-brand-muted">Susun Jawaban</p>
                 <p className="mt-1 text-sm font-semibold text-brand-ink">
                   {usage.ai_telemetry.avg_generation_ms !== null
@@ -282,7 +282,7 @@ export default function OpsAdminPage(): React.JSX.Element {
                     : "Belum ada"}
                 </p>
               </div>
-              <div className="rounded-lg border border-brand-border bg-brand-surface/60 p-3">
+              <div className="min-w-0 break-words rounded-lg border border-brand-border bg-brand-surface/60 p-3">
                 <p className="text-[11px] text-brand-muted">Total Waktu (P50)</p>
                 <p className="mt-1 text-sm font-semibold text-brand-ink">
                   {usage.ai_telemetry.p50_latency_ms !== null
@@ -290,7 +290,7 @@ export default function OpsAdminPage(): React.JSX.Element {
                     : "Belum ada"}
                 </p>
               </div>
-              <div className="rounded-lg border border-brand-border bg-brand-surface/60 p-3">
+              <div className="min-w-0 break-words rounded-lg border border-brand-border bg-brand-surface/60 p-3">
                 <p className="text-[11px] text-brand-muted">
                   Token Masuk / Keluar
                 </p>
@@ -300,7 +300,7 @@ export default function OpsAdminPage(): React.JSX.Element {
                     : "Belum tersedia"}
                 </p>
               </div>
-              <div className="rounded-lg border border-brand-border bg-brand-surface/60 p-3">
+              <div className="min-w-0 break-words rounded-lg border border-brand-border bg-brand-surface/60 p-3">
                 <p className="text-[11px] text-brand-muted">Estimasi Biaya</p>
                 <p className="mt-1 text-sm font-semibold text-brand-ink">
                   {usage.ai_telemetry.total_estimated_cost_usd !== null
@@ -332,26 +332,26 @@ export default function OpsAdminPage(): React.JSX.Element {
             <tbody className="divide-y divide-brand-border">
               {users.map((item) => (
                 <tr key={item.id} className="hover:bg-brand-surface/50">
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-brand-ink">
+                  <td className="max-w-[240px] px-4 py-3">
+                    <p className="break-words font-semibold text-brand-ink">
                       {item.full_name}
                     </p>
-                    <p className="text-brand-muted">{item.email}</p>
+                    <p className="break-all text-brand-muted">{item.email}</p>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <Badge tone={item.platform_role === "USER" ? "neutral" : "info"}>
                       {formatPlatformRole(item.platform_role)}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-brand-ink">
+                  <td className="whitespace-nowrap px-4 py-3 text-brand-ink">
                     {item.workspace_count}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <Badge tone={item.is_active ? "success" : "danger"}>
                       {item.is_active ? "Aktif" : "Dinonaktifkan"}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
                     {item.id !== user?.id ? (
                       <Button
                         variant="secondary"
@@ -389,28 +389,28 @@ export default function OpsAdminPage(): React.JSX.Element {
             <tbody className="divide-y divide-brand-border">
               {workspaces.map((ws) => (
                 <tr key={ws.id} className="hover:bg-brand-surface/50">
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-brand-ink">{ws.name}</p>
-                    <p className="font-mono text-[11px] text-brand-muted">
+                  <td className="max-w-[240px] px-4 py-3">
+                    <p className="break-words font-semibold text-brand-ink">{ws.name}</p>
+                    <p className="break-all font-mono text-[11px] text-brand-muted">
                       {ws.slug}
                     </p>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <Badge tone={ws.type === "ORGANIZATION" ? "info" : "neutral"}>
                       {formatWorkspaceType(ws.type)}
                     </Badge>
                   </td>
-                  <td className="px-4 py-3 text-brand-muted">
+                  <td className="max-w-[220px] break-all px-4 py-3 text-brand-muted">
                     {ws.owner_email ?? "Sistem"}
                   </td>
-                  <td className="px-4 py-3 text-brand-ink">
+                  <td className="whitespace-nowrap px-4 py-3 text-brand-ink">
                     {ws.member_count} anggota · {ws.indexed_document_count}/
                     {ws.document_count} siap
                   </td>
-                  <td className="px-4 py-3 text-brand-ink">
+                  <td className="whitespace-nowrap px-4 py-3 text-brand-ink">
                     {ws.chat_session_count}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="whitespace-nowrap px-4 py-3 text-right">
                     {!ws.is_demo ? (
                       <Button
                         variant="secondary"
@@ -451,19 +451,19 @@ export default function OpsAdminPage(): React.JSX.Element {
             <tbody className="divide-y divide-brand-border">
               {auditLogs.map((log) => (
                 <tr key={log.id} className="hover:bg-brand-surface/50">
-                  <td className="px-4 py-3 text-brand-muted">
+                  <td className="whitespace-nowrap px-4 py-3 text-brand-muted">
                     {new Date(log.created_at).toLocaleString("id-ID")}
                   </td>
                   <td className="px-4 py-3 font-medium text-brand-ink">
                     {formatAuditAction(log.action)}
                   </td>
-                  <td className="px-4 py-3 text-brand-muted">
+                  <td className="max-w-[220px] break-all px-4 py-3 text-brand-muted">
                     {log.actor_email ?? "Sistem"}
                   </td>
-                  <td className="px-4 py-3 text-brand-muted">
+                  <td className="max-w-[200px] break-words px-4 py-3 text-brand-muted">
                     {log.workspace_name ?? "Lintas Platform"}
                   </td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-brand-muted">
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-brand-muted">
                     {log.resource_type}
                   </td>
                 </tr>
@@ -474,7 +474,7 @@ export default function OpsAdminPage(): React.JSX.Element {
       )}
 
       {tab === "config" && config && (
-        <div className="rounded-2xl border border-brand-border bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-brand-border bg-white p-4 shadow-sm sm:p-5">
           <h2 className="text-sm font-semibold text-brand-ink">
             Ringkasan Konfigurasi Aktif (Tanpa Kunci Rahasia)
           </h2>
@@ -483,43 +483,43 @@ export default function OpsAdminPage(): React.JSX.Element {
             dipakai server.
           </p>
           <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-lg border border-brand-border p-3">
+            <div className="min-w-0 rounded-lg border border-brand-border p-3">
               <dt className="text-brand-muted">Lingkungan &amp; Versi</dt>
-              <dd className="mt-1 font-semibold text-brand-ink">
+              <dd className="mt-1 break-words font-semibold text-brand-ink">
                 {config.app_env} · v{config.app_version}
               </dd>
             </div>
-            <div className="rounded-lg border border-brand-border p-3">
+            <div className="min-w-0 rounded-lg border border-brand-border p-3">
               <dt className="text-brand-muted">Batas Berkas PDF</dt>
-              <dd className="mt-1 font-semibold text-brand-ink">
+              <dd className="mt-1 break-words font-semibold text-brand-ink">
                 Maks {config.max_upload_size_mb} MB · {config.max_pdf_pages}{" "}
                 halaman
               </dd>
             </div>
-            <div className="rounded-lg border border-brand-border p-3">
+            <div className="min-w-0 rounded-lg border border-brand-border p-3">
               <dt className="text-brand-muted">Kandidat Pencarian (Vector / Kata Kunci)</dt>
-              <dd className="mt-1 font-semibold text-brand-ink">
+              <dd className="mt-1 break-words font-semibold text-brand-ink">
                 Top-{config.rag_vector_top_k} / Top-{config.rag_fts_top_k} · RRF
                 k={config.rag_rrf_k}
               </dd>
             </div>
-            <div className="rounded-lg border border-brand-border p-3">
+            <div className="min-w-0 rounded-lg border border-brand-border p-3">
               <dt className="text-brand-muted">Ambang Skor Bukti Minimal</dt>
-              <dd className="mt-1 font-semibold text-brand-ink">
+              <dd className="mt-1 break-words font-semibold text-brand-ink">
                 {config.reranker_min_score} (Top-{config.rag_rerank_top_k}{" "}
                 potongan)
               </dd>
             </div>
-            <div className="rounded-lg border border-brand-border p-3">
+            <div className="min-w-0 rounded-lg border border-brand-border p-3">
               <dt className="text-brand-muted">Penyedia Embedding &amp; Reranker</dt>
-              <dd className="mt-1 font-semibold text-brand-ink">
+              <dd className="mt-1 break-words font-semibold text-brand-ink">
                 {config.embedding_provider} ({config.embedding_dimension}d) ·{" "}
                 {config.reranker_provider}
               </dd>
             </div>
-            <div className="rounded-lg border border-brand-border p-3">
+            <div className="min-w-0 rounded-lg border border-brand-border p-3">
               <dt className="text-brand-muted">Penyedia LLM &amp; Tarif Token</dt>
-              <dd className="mt-1 font-semibold text-brand-ink">
+              <dd className="mt-1 break-words font-semibold text-brand-ink">
                 {config.llm_provider} ({config.llm_model}) ·{" "}
                 {config.llm_pricing_configured
                   ? "Tarif aktif"
@@ -538,18 +538,20 @@ export default function OpsAdminPage(): React.JSX.Element {
       >
         <form onSubmit={(e) => void handleSaveWorkspace(e)} className="space-y-4">
           <Input
+            id="admin-ws-name"
             label="Nama Ruang Kerja"
             value={wsName}
             onChange={(e) => setWsName(e.target.value)}
             required
           />
           <Textarea
+            id="admin-ws-desc"
             label="Deskripsi Singkat"
             value={wsDesc}
             onChange={(e) => setWsDesc(e.target.value)}
             rows={3}
           />
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button
               type="button"
               variant="secondary"

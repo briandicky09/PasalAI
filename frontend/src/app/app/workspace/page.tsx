@@ -262,8 +262,8 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 border-b border-brand-border pb-5 sm:flex-row sm:items-end">
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone={isOrg ? "info" : "neutral"}>
               {workspace
                 ? `Ruang Kerja ${formatWorkspaceType(workspace.type)}`
@@ -275,10 +275,10 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
               </Badge>
             )}
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-brand-ink">
+          <h1 className="mt-2 break-words font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-3xl">
             Ruang Kerja &amp; Anggota
           </h1>
-          <p className="mt-1 text-sm text-brand-muted">
+          <p className="mt-1 break-words text-sm text-brand-muted">
             {UI_COMMON.messages.manageMembersSubtitle}
           </p>
         </div>
@@ -323,7 +323,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
         </div>
       )}
 
-      <Card className="p-6">
+      <Card className="p-4 sm:p-6">
         <div className="flex items-center gap-2 border-b border-brand-border pb-3">
           <Shield className="h-4 w-4 text-brand-muted" />
           <h2 className="text-sm font-semibold text-brand-ink">
@@ -368,7 +368,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
 
       {isOrg ? (
         <div className="grid gap-6 lg:grid-cols-12">
-          <Card className="p-6 lg:col-span-7">
+          <Card className="p-4 sm:p-6 lg:col-span-7">
             <div className="flex items-center justify-between border-b border-brand-border pb-3">
               <div className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-brand-muted" />
@@ -389,18 +389,18 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
                     className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-brand-ink">
+                      <p className="break-words text-sm font-medium leading-snug text-brand-ink">
                         {member.full_name}{" "}
                         {isSelf && (
                           <span className="text-xs text-brand-muted">(Kamu)</span>
                         )}
                       </p>
-                      <p className="truncate text-xs text-brand-muted">
+                      <p className="break-all text-xs text-brand-muted">
                         {member.email}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {canModifyThisMember ? (
                         <>
                           <select
@@ -414,7 +414,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
                                   | "WORKSPACE_MEMBER"
                               )
                             }
-                            className="rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs font-medium text-brand-ink"
+                            className="max-w-full rounded-lg border border-brand-border bg-white px-2.5 py-1.5 text-xs font-medium text-brand-ink"
                           >
                             <option value="WORKSPACE_MEMBER">Anggota</option>
                             <option value="WORKSPACE_ADMIN">Admin</option>
@@ -441,7 +441,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
             </div>
           </Card>
 
-          <Card className="p-6 lg:col-span-5">
+          <Card className="p-4 sm:p-6 lg:col-span-5">
             <div className="flex items-center gap-2 border-b border-brand-border pb-3">
               <MailPlus className="h-4 w-4 text-brand-muted" />
               <h2 className="text-sm font-semibold text-brand-ink">
@@ -501,13 +501,13 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
                       {invitations.map((inv) => (
                         <div
                           key={inv.id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-brand-border bg-brand-surface/50 px-3 py-2.5"
+                          className="flex flex-col items-start justify-between gap-2 rounded-lg border border-brand-border bg-brand-surface/50 px-3 py-2.5 sm:flex-row sm:items-center"
                         >
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-medium text-brand-ink">
+                            <p className="break-all text-xs font-medium text-brand-ink">
                               {inv.invited_email}
                             </p>
-                            <p className="text-[11px] text-brand-muted">
+                            <p className="break-words text-[11px] text-brand-muted">
                               {formatWorkspaceRole(inv.role)} · Status:{" "}
                               {formatInvitationStatus(inv.status)}
                             </p>
@@ -544,15 +544,15 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
       )}
 
       {canAdmin && (
-        <Card className="p-6">
-          <div className="flex items-center justify-between border-b border-brand-border pb-3">
+        <Card className="p-4 sm:p-6">
+          <div className="flex flex-col gap-3 border-b border-brand-border pb-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <ScrollText className="h-4 w-4 text-brand-muted" />
+              <ScrollText className="h-4 w-4 shrink-0 text-brand-muted" />
               <h2 className="text-sm font-semibold text-brand-ink">
                 Catatan Aktivitas ({auditTotal})
               </h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
                 variant="secondary"
@@ -579,24 +579,24 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
             </p>
           ) : (
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="min-w-[440px] w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-brand-border text-brand-muted">
-                    <th className="pb-2 font-medium">Waktu</th>
-                    <th className="pb-2 font-medium">Aktivitas</th>
+                    <th className="pb-2 pr-4 font-medium">Waktu</th>
+                    <th className="pb-2 pr-4 font-medium">Aktivitas</th>
                     <th className="pb-2 font-medium">Alamat Perangkat</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand-border">
                   {auditLogs.map((log) => (
                     <tr key={log.id}>
-                      <td className="py-2.5 text-brand-muted">
+                      <td className="whitespace-nowrap py-2.5 pr-4 text-brand-muted">
                         {new Date(log.created_at).toLocaleString("id-ID")}
                       </td>
-                      <td className="py-2.5 font-medium text-brand-ink">
+                      <td className="py-2.5 pr-4 font-medium text-brand-ink">
                         {formatAuditAction(log.action)}
                       </td>
-                      <td className="py-2.5 font-mono text-[11px] text-brand-muted">
+                      <td className="whitespace-nowrap py-2.5 font-mono text-[11px] text-brand-muted">
                         {log.ip_address ?? "-"}
                       </td>
                     </tr>
@@ -609,7 +609,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
       )}
 
       {isOwner && isOrg && workspace && (
-        <Card className="border-brand-border border-l-2 border-l-[#9F1239] bg-white p-6">
+        <Card className="border-brand-border border-l-2 border-l-[#9F1239] bg-white p-4 sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <h2 className="flex items-center gap-2 text-sm font-semibold text-brand-ink">
@@ -642,7 +642,7 @@ export default function WorkspaceManagementPage(): React.JSX.Element {
             onChange={(e) => setConfirmName(e.target.value)}
             placeholder={workspace?.name ?? ""}
           />
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" onClick={() => setDeleteOpen(false)}>
               Batal
             </Button>

@@ -107,6 +107,8 @@ export function PdfCitationViewer({
     ? formatCitationLabel(citationMarker)
     : null;
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const scrollContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const autoScaledUrlRef = React.useRef<string | null>(null);
   const pdfDocRef = React.useRef<PdfDocumentProxyLike | null>(null);
 
   const [numPages, setNumPages] = React.useState(0);
@@ -159,9 +161,37 @@ export function PdfCitationViewer({
         }
         pdfDocRef.current = doc;
         setNumPages(doc.numPages);
+        const targetPage = Math.max(
+          1,
+          Math.min(doc.numPages, initialPage || 1)
+        );
         setPageNumber((prev) =>
           Math.max(1, Math.min(doc.numPages, initialPage || prev || 1))
         );
+
+        if (autoScaledUrlRef.current !== safePdfUrl) {
+          const firstPage = await doc.getPage(targetPage);
+          if (!cancelled) {
+            const baseViewport = firstPage.getViewport({ scale: 1 });
+            const containerWidth = scrollContainerRef.current?.clientWidth ?? 0;
+            const fallbackWidth =
+              typeof window !== "undefined"
+                ? Math.max(240, window.innerWidth - 56)
+                : 0;
+            const availableWidth = containerWidth > 0 ? containerWidth : fallbackWidth;
+            if (availableWidth > 0 && baseViewport.width > 0) {
+              const fitScale = Math.max(
+                0.45,
+                Math.min(
+                  1.1,
+                  Number(((availableWidth - 20) / baseViewport.width).toFixed(2))
+                )
+              );
+              setScale(fitScale);
+            }
+            autoScaledUrlRef.current = safePdfUrl;
+          }
+        }
       } catch {
         if (cancelled) return;
         setRenderError(
@@ -276,14 +306,18 @@ export function PdfCitationViewer({
   }, [bboxes, pageNumber]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-border bg-brand-surface px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <FileText className="h-4 w-4 shrink-0 text-brand-muted" />
-          <span className="truncate text-xs font-semibold text-brand-ink">
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-brand-border bg-brand-surface px-3 py-2.5 sm:px-3.5">
+        <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
+          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-brand-muted sm:mt-0" />
+          <span className="min-w-0 break-words text-xs font-semibold leading-snug text-brand-ink">
             {title}
           </span>
-          {displayMarker && <Badge tone="info">{displayMarker}</Badge>}
+          {displayMarker && (
+            <Badge tone="info" className="shrink-0">
+              {displayMarker}
+            </Badge>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -296,7 +330,7 @@ export function PdfCitationViewer({
           >
             <ChevronLeft className="h-3.5 w-3.5" />
           </Button>
-          <span className="px-2 text-xs font-medium text-brand-ink">
+          <span className="px-1.5 text-xs font-medium text-brand-ink sm:px-2">
             Hal. {numPages > 0 ? pageNumber : "-"} / {numPages || "-"}
           </span>
           <Button
@@ -309,11 +343,13 @@ export function PdfCitationViewer({
             <ChevronRight className="h-3.5 w-3.5" />
           </Button>
 
-          <div className="mx-1 h-4 w-px bg-brand-border" />
+          <div className="mx-1 hidden h-4 w-px bg-brand-border sm:block" />
           <Button
             size="sm"
             variant="secondary"
-            onClick={() => setScale((s) => Math.max(0.75, Number((s - 0.15).toFixed(2))))}
+            onClick={() =>
+              setScale((s) => Math.max(0.45, Number((s - 0.15).toFixed(2))))
+            }
             aria-label="Perkecil tampilan PDF"
           >
             <ZoomOut className="h-3.5 w-3.5" />
@@ -324,7 +360,9 @@ export function PdfCitationViewer({
           <Button
             size="sm"
             variant="secondary"
-            onClick={() => setScale((s) => Math.min(2.0, Number((s + 0.15).toFixed(2))))}
+            onClick={() =>
+              setScale((s) => Math.min(2.0, Number((s + 0.15).toFixed(2))))
+            }
             aria-label="Perbesar tampilan PDF"
           >
             <ZoomIn className="h-3.5 w-3.5" />
@@ -337,7 +375,7 @@ export function PdfCitationViewer({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 rounded-md border border-brand-border bg-white px-2.5 py-1.5 text-xs font-medium text-brand-ink hover:bg-brand-surface"
             >
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3 w-3 shrink-0" />
               Buka di Tab Baru
             </a>
           )}
@@ -348,9 +386,11 @@ export function PdfCitationViewer({
         onSubmit={handleTextSearch}
         className="flex flex-wrap items-center gap-2"
       >
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative min-w-0 w-full sm:min-w-[200px] sm:flex-1">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-brand-muted" />
           <input
+            id="pdf-text-search"
+            name="pdf_search"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -407,13 +447,16 @@ export function PdfCitationViewer({
               {sectionPath && <Badge tone="neutral">{sectionPath}</Badge>}
             </div>
           </div>
-          <blockquote className="mt-2 border-l-2 border-brand-navy pl-3 text-xs leading-relaxed text-brand-ink">
+          <blockquote className="mt-2 break-words border-l-2 border-brand-navy pl-3 text-xs leading-relaxed text-brand-ink">
             &ldquo;{sourceExcerpt}&rdquo;
           </blockquote>
         </motion.div>
       )}
 
-      <div className="relative min-h-[420px] overflow-auto rounded-xl border border-brand-border bg-slate-100 p-4">
+      <div
+        ref={scrollContainerRef}
+        className="relative min-h-[280px] overflow-auto rounded-xl border border-brand-border bg-slate-100 p-2 sm:min-h-[420px] sm:p-4"
+      >
         {loadingUrl || loadingDoc ? (
           <div className="flex h-80 flex-col items-center justify-center gap-2 text-xs text-brand-muted">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand-border border-t-brand-navy" />
@@ -440,9 +483,9 @@ export function PdfCitationViewer({
             Pilih dokumen atau klik nomor kutipan untuk melihat halaman PDF.
           </div>
         ) : (
-          <div className="flex justify-center">
+          <div className="w-max min-w-full">
             <div
-              className="relative inline-block bg-white shadow-md"
+              className="relative mx-auto bg-white shadow-md"
               style={
                 viewportDims
                   ? { width: viewportDims.width, height: viewportDims.height }

@@ -86,7 +86,7 @@ export default function AppDashboardPage(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 border-b border-brand-border pb-6 sm:flex-row sm:items-end">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={activeWorkspace?.type === "ORGANIZATION" ? "info" : "neutral"}>
               {activeWorkspace
@@ -99,10 +99,10 @@ export default function AppDashboardPage(): React.JSX.Element {
               </Badge>
             )}
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-normal tracking-tight text-brand-ink">
+          <h1 className="mt-2 break-words font-serif text-2xl font-normal tracking-tight text-brand-ink sm:text-3xl">
             {activeWorkspace?.name ?? "Beranda"}
           </h1>
-          <p className="mt-1 text-sm text-brand-muted">
+          <p className="mt-1 break-words text-sm text-brand-muted">
             Halo, {user?.full_name ?? "Pengguna"}. Unggah file PDF dokumen kamu
             atau tanyakan apa saja ke Asisten AI.
           </p>
@@ -209,8 +209,8 @@ export default function AppDashboardPage(): React.JSX.Element {
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="p-5 sm:p-6 lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-brand-border pb-3">
+        <Card className="p-4 sm:p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-3">
             <h2 className="text-sm font-semibold text-brand-ink">
               Dokumen Terbaru
             </h2>
@@ -249,17 +249,17 @@ export default function AppDashboardPage(): React.JSX.Element {
               {documents.slice(0, 5).map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex items-center justify-between gap-3 py-3"
+                  className="flex flex-col justify-between gap-2 py-3 sm:flex-row sm:items-center sm:gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-brand-ink">
+                    <p className="break-words text-sm font-medium leading-snug text-brand-ink">
                       {doc.title}
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-brand-muted">
+                    <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-xs text-brand-muted">
                       {doc.original_filename} · {doc.page_count} halaman
                     </p>
                   </div>
-                  <Badge tone={statusTone(doc.status)}>
+                  <Badge tone={statusTone(doc.status)} className="w-fit shrink-0">
                     {formatDocumentStatus(doc.status)}
                   </Badge>
                 </div>
@@ -268,8 +268,8 @@ export default function AppDashboardPage(): React.JSX.Element {
           )}
         </Card>
 
-        <Card className="p-5 sm:p-6 lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-brand-border pb-3">
+        <Card className="p-4 sm:p-6 lg:col-span-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-3">
             <h2 className="text-sm font-semibold text-brand-ink">
               Riwayat Percakapan Terakhir
             </h2>
@@ -311,7 +311,7 @@ export default function AppDashboardPage(): React.JSX.Element {
                   href={`/app/chat?session=${encodeURIComponent(session.id)}`}
                   className="block rounded-xl border border-brand-border bg-brand-surface/50 px-4 py-3 transition-[border-color,background-color] duration-150 ease-out hover:border-brand-navy/35 hover:bg-white"
                 >
-                  <p className="truncate text-sm font-medium text-brand-ink">
+                  <p className="break-words text-sm font-medium leading-snug text-brand-ink">
                     {session.title}
                   </p>
                   <p className="mt-1 text-[11px] text-brand-muted">
