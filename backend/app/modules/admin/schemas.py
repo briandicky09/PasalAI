@@ -363,3 +363,52 @@ class EvalRunComparisonResponse(BaseModel):
     target_run: EvalRunSummary
     deltas: list[EvalRunComparisonMetricDelta]
     changed_cases: list[EvalRunComparisonCaseDiff]
+
+
+# --- Super Admin SaaS Billing & Subscriptions ---
+
+
+class AdminBillingPlanBreakdown(BaseModel):
+    plan_code: str
+    active_count: int
+
+
+class AdminSubscriptionItem(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    workspace_name: str
+    plan_code: str
+    status: str
+    billing_cycle: str
+    payment_provider: str
+    cancel_at_period_end: bool
+    current_period_end: datetime | None
+    updated_at: datetime
+
+
+class AdminTransactionItem(BaseModel):
+    id: UUID
+    workspace_id: UUID
+    workspace_name: str
+    plan_code: str
+    billing_cycle: str
+    provider: str
+    invoice_number: str
+    external_reference: str
+    amount_idr: int
+    currency: str
+    status: str
+    payment_method: str | None
+    paid_at: datetime | None
+    created_at: datetime
+
+
+class AdminBillingOverviewResponse(BaseModel):
+    total_paid_revenue_idr: int
+    total_paid_transactions: int
+    active_paid_subscriptions: int
+    payment_provider: str
+    migration_pending: bool = False
+    plan_breakdown: list[AdminBillingPlanBreakdown]
+    subscriptions: list[AdminSubscriptionItem]
+    recent_transactions: list[AdminTransactionItem]

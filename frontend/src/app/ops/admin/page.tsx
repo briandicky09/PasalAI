@@ -10,6 +10,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import {
   fetchAdminAuditLogs,
+  fetchAdminBillingOverview,
   fetchAdminUsers,
   fetchAdminWorkspaces,
   fetchPlatformConfig,
@@ -17,6 +18,7 @@ import {
   updateAdminUserStatus,
   updateAdminWorkspace,
   type AdminAuditLogItem,
+  type AdminBillingOverviewResponse,
   type AdminUserItem,
   type AdminWorkspaceItem,
   type PlatformConfigSnapshotResponse,
@@ -28,7 +30,7 @@ import {
   formatWorkspaceType,
 } from "@/lib/i18n/id";
 
-type AdminTab = "users" | "workspaces" | "usage" | "audit" | "config";
+type AdminTab = "users" | "workspaces" | "usage" | "billing" | "audit" | "config";
 
 export default function OpsAdminPage(): React.JSX.Element {
   const { user } = useAuth();
@@ -42,6 +44,8 @@ export default function OpsAdminPage(): React.JSX.Element {
   const [auditLogs, setAuditLogs] = React.useState<AdminAuditLogItem[]>([]);
   const [config, setConfig] =
     React.useState<PlatformConfigSnapshotResponse | null>(null);
+  const [billingOverview, setBillingOverview] =
+    React.useState<AdminBillingOverviewResponse | null>(null);
 
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -59,18 +63,20 @@ export default function OpsAdminPage(): React.JSX.Element {
     setLoading(true);
     setError(null);
     try {
-      const [uRes, wRes, usgRes, aRes, cfgRes] = await Promise.all([
+      const [uRes, wRes, usgRes, aRes, cfgRes, bRes] = await Promise.all([
         fetchAdminUsers({ q: searchQ || undefined, pageSize: 50 }),
         fetchAdminWorkspaces({ q: searchQ || undefined, pageSize: 50 }),
         fetchPlatformUsageSummary(),
         fetchAdminAuditLogs({ pageSize: 40 }),
         fetchPlatformConfig(),
+        fetchAdminBillingOverview().catch(() => null),
       ]);
       setUsers(uRes.items);
       setWorkspaces(wRes.items);
       setUsage(usgRes);
       setAuditLogs(aRes.items);
       setConfig(cfgRes);
+      setBillingOverview(bRes);
     } catch (err) {
       setError(
         err instanceof Error
@@ -165,6 +171,7 @@ export default function OpsAdminPage(): React.JSX.Element {
         <div className="flex flex-wrap gap-1.5">
           {[
             { id: "usage" as const, label: "Penggunaan & Biaya AI" },
+            { id: "billing" as const, label: "Langganan & Tagihan" },
             { id: "users" as const, label: `Pengguna (${users.length})` },
             {
               id: "workspaces" as const,
@@ -313,6 +320,154 @@ export default function OpsAdminPage(): React.JSX.Element {
             <p className="mt-3 text-xs text-brand-muted">
               {usage.ai_telemetry.cost_note}
             </p>
+          </div>
+        </div>
+      )}
+
+      {tab === "billing" && billingOverview && (
+        <div className="space-y-6">
+          {billingOverview.migration_pending && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              Tabel langganan v1.0 belum dimigrasi pada database aktif (menunggu alembic upgrade head).
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-brand-border bg-white p-4">
+              <p className="text-[11px] text-brand-muted">Total Pendapatan Terbayar</p>
+              <p className="mt-1 text-2xl font-bold text-brand-ink">
+                {new Intl.NumberFormat("id-ID", {
+                  style: "currency",
+                  currency: "IDR",
+                  maximumFractionDigits: 0,
+                }).format(billingOverview.total_paid_revenue_idr)}
+              </p>
+            </div>
+            <div className="rounded-xl border border-brand-border bg-white p-4">
+              <p className="text-[11px] text-brand-muted">Langganan Berbayar Aktif</p>
+              <p className="mt-1 text-2xl font-bold text-brand-ink">
+                {billingOverview.active_paid_subscriptions}{" "}
+                <span className="text-xs font-normal text-brand-muted">
+                  ({billingOverview.total_paid_transactions} transaksi PAID)
+                </span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-brand-border bg-white p-4">
+              <p className="text-[11px] text-brand-muted">Provider Pembayaran Aktif</p>
+              <p className="mt-1 text-lg font-bold uppercase text-brand-ink">
+                {billingOverview.payment_provider}
+              </p>
+            </div>
+          </div>
+
+          {billingOverview.plan_breakdown.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {billingOverview.plan_breakdown.map((b) => (
+                <Badge key={b.plan_code} tone="info">
+                  {b.plan_code}: {b.active_count} workspace
+                </Badge>
+              ))}
+            </div>
+          )}
+
+          <div className="overflow-x-auto rounded-xl border border-brand-border bg-white shadow-sm">
+            <div className="border-b border-brand-border px-4 py-3 text-xs font-semibold text-brand-ink">
+              Daftar Langganan Workspace
+            </div>
+            <table className="min-w-full divide-y divide-brand-border text-left text-xs">
+              <thead className="bg-brand-surface text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
+                <tr>
+                  <th className="px-4 py-3">Workspace</th>
+                  <th className="px-4 py-3">Paket</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Siklus</th>
+                  <th className="px-4 py-3">Provider</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-brand-border">
+                {billingOverview.subscriptions.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-4 text-center text-brand-muted">
+                      Belum ada langganan berbayar tercatat.
+                    </td>
+                  </tr>
+                ) : (
+                  billingOverview.subscriptions.map((sub) => (
+                    <tr key={sub.id}>
+                      <td className="px-4 py-3 font-medium text-brand-ink">
+                        {sub.workspace_name}
+                      </td>
+                      <td className="px-4 py-3 font-semibold">{sub.plan_code}</td>
+                      <td className="px-4 py-3">
+                        <Badge tone={sub.status === "ACTIVE" ? "success" : "warning"}>
+                          {sub.status}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">{sub.billing_cycle}</td>
+                      <td className="px-4 py-3 uppercase">{sub.payment_provider}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-brand-border bg-white shadow-sm">
+            <div className="border-b border-brand-border px-4 py-3 text-xs font-semibold text-brand-ink">
+              Transaksi Pembayaran Terbaru
+            </div>
+            <table className="min-w-full divide-y divide-brand-border text-left text-xs">
+              <thead className="bg-brand-surface text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
+                <tr>
+                  <th className="px-4 py-3">Invoice</th>
+                  <th className="px-4 py-3">Workspace</th>
+                  <th className="px-4 py-3">Paket</th>
+                  <th className="px-4 py-3">Nominal</th>
+                  <th className="px-4 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-brand-border">
+                {billingOverview.recent_transactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-4 text-center text-brand-muted">
+                      Belum ada transaksi pembayaran tercatat.
+                    </td>
+                  </tr>
+                ) : (
+                  billingOverview.recent_transactions.map((tx) => (
+                    <tr key={tx.id}>
+                      <td className="px-4 py-3 font-mono text-[11px] font-medium">
+                        {tx.invoice_number}
+                      </td>
+                      <td className="px-4 py-3">{tx.workspace_name}</td>
+                      <td className="px-4 py-3">
+                        {tx.plan_code} ({tx.billing_cycle})
+                      </td>
+                      <td className="px-4 py-3 font-medium">
+                        {new Intl.NumberFormat("id-ID", {
+                          style: "currency",
+                          currency: "IDR",
+                          maximumFractionDigits: 0,
+                        }).format(tx.amount_idr)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          tone={
+                            tx.status === "PAID"
+                              ? "success"
+                              : tx.status === "PENDING"
+                                ? "warning"
+                                : "danger"
+                          }
+                        >
+                          {tx.status}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
