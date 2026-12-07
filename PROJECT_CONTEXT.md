@@ -17,7 +17,7 @@ Aturan produk yang dikunci sejak Phase 0 (`docs/README.md`):
 - **Target Pengguna & Workspace:** Hybrid **Personal Workspace** (dibuat otomatis saat registrasi dengan pengguna sebagai `WORKSPACE_OWNER`, single-member) dan **Organization Workspace** (mendukung undangan anggota & RBAC lintas workspace).
 - **Peran & RBAC:**
   - Peran workspace: `WORKSPACE_OWNER`, `WORKSPACE_ADMIN`, `WORKSPACE_MEMBER`. Ketiganya dapat mengunggah PDF (`max 25 MB`, `max 300 halaman` default); hanya `WORKSPACE_OWNER` dan `WORKSPACE_ADMIN` yang dapat menghapus dokumen atau mengelola member/undangan.
-  - Peran platform: operator (`PLATFORM_OPERATOR`) memantau kesehatan sistem, antrean job gagal, dan jejak retrieval (dengan redaksi konten privat) tanpa akses membongkar data dokumen tenant; admin (`PLATFORM_ADMIN`) mengelola pengguna/workspace dan konfigurasi non-rahasia.
+  - Peran platform: operator (`PLATFORM_OPERATOR`) memantau kesehatan sistem, antrean job gagal, dan jejak retrieval (dengan redaksi konten privat) tanpa akses membongkar data dokumen tenant; super admin (`SUPER_ADMIN`) mengelola pengguna/workspace dan konfigurasi non-rahasia.
 - **Penyimpanan PDF:** Biner PDF disimpan di private S3-compatible object storage (bukan BLOB besar PostgreSQL) dan dibuka melalui presigned URL berumur pendek (`120` detik default).
 - **Format Dokumen Awal:** PDF berbasis teks (tanpa OCR pada MVP). Deteksi dilakukan per halaman (`>= 30` karakter bermakna/halaman): PDF scan murni (`0` halaman berteks) ditolak bersih (`SCANNED_PDF_UNSUPPORTED`), sedangkan dokumen campuran tetap diindeks pada halaman berteks dengan peringatan `partial_scan_warning`.
 
@@ -105,13 +105,13 @@ PasalAI/
 - **Health (`core/health.py`):** `GET /live`, `GET /ready` (mengecek Postgres, `pgvector`, `pg_catalog.indonesian`, Redis, Storage S3, serta status heartbeat ARQ worker sebagai info non-pemblokir).
 - **Auth (`modules/auth/router.py`, `/auth/*`):** `/register`, `/login`, `/logout`, `/logout-all`, `/forgot-password`, `/reset-password`, `/me`, `/profile`, `/change-password`, `/sessions`, `DELETE /sessions/{session_id}`. Cookie `HttpOnly` (`SameSite=Lax`, `Secure` di staging/prod) + header `X-CSRF-Token` untuk mutasi.
 - **Workspaces & Invitations (`modules/workspaces/router.py`):** CRUD `/workspaces`, `/workspaces/{id}/members`, `/workspaces/{id}/invitations`, `/workspaces/{id}/audit-logs`, serta `/invitations/accept` dan `/invitations/reject`.
-- **Documents (`modules/documents/router.py`, `/workspaces/{id}/documents`):** `POST ""` (upload PDF), `GET ""`, `GET /{document_id}`, `PATCH /{document_id}`, `DELETE /{document_id}`, `GET /{document_id}/status`, `POST /{document_id}/retry`, `GET /{document_id}/view-url`, `GET /{document_id}/chunks/{chunk_id}`.
+- **Documents (`modules/documents/router.py`, `/workspaces/{id}/documents`):** `POST ""` (upload multipart), `POST /uploads/init`, `POST /uploads/complete`, `POST /uploads/abort` (direct presigned S3 PUT untuk file `> 3.5 MB` hingga `25 MB` dengan token HMAC-SHA256 & pembersihan objek yatim), `GET ""`, `GET /{document_id}`, `PATCH /{document_id}`, `DELETE /{document_id}`, `GET /{document_id}/status`, `POST /{document_id}/retry`, `GET /{document_id}/view-url`, `GET /{document_id}/chunks/{chunk_id}`.
 - **Chat & Search (`modules/chat/router.py`, `/workspaces/{id}`):** `POST /search`, CRUD `/chat/sessions`, `GET /chat/messages/{message_id}/citations`, dan `POST /chat/sessions/{session_id}/messages` (SSE streaming).
 - **Public Demo (`modules/demo/router.py`, `/demo/*`):** `GET /documents`, `GET /documents/{document_id}/view-url`, `GET /prompts`, `POST /ask` (SSE streaming terisolasi di workspace `DEMO` tanpa login, rate-limited per IP).
 - **Platform Ops & Admin (`modules/admin/router.py`, `/ops/*`):** `GET/POST /ingestion-jobs` (+ `/retry`), `GET /health-summary`, `GET/PATCH /users`, `GET/PATCH /workspaces`, `GET /usage-summary`, `GET /audit-logs`, `GET /config`, `GET /retrieval-traces`, `GET /eval-runs` (+ `/compare`, `/{run_id}`).
 
 ### Frontend (`frontend/src/app/`)
-- **Publik:** `/` (Landing page), `/demo` (Demo publik interaktif + PDF Viewer), `/login`, `/register`, `/forgot-password`, `/reset-password`, `/invitations/accept`.
+- **Publik:** `/` (Landing page), `/demo` (Demo publik interaktif + PDF Viewer), `/login`, `/register`, `/forgot-password`, `/reset-password`, `/invitations/accept`, `/terms`, `/privacy`, `/ai-disclaimer`, `/data-retention`.
 - **Workspace Pengguna:** `/app`, `/app/documents`, `/app/chat`, `/app/workspace`, `/app/settings`, `/console`.
 - **Operasional Platform:** `/ops`, `/ops/inspector`, `/ops/evaluation`, `/ops/admin`.
 - **Route Handler Next.js:** `/api/health`.
@@ -122,16 +122,17 @@ PasalAI/
 
 1. **Ingesti PDF (`backend/app/workers/ingestion_tasks.py`):**
    - State machine: `QUEUED → PARSING → CHUNKING → EMBEDDING → INDEXED / FAILED`.
-   - `parser.py` memvalidasi `%PDF-`, jumlah halaman, teks bermakna per halaman, mendeteksi PDF scan murni vs campuran, dan mengekstrak koordinat bounding box ternormalisasi (`0..1`).
-   - `chunker.py` memecah dokumen dengan kesadaran struktur legal Indonesia (`BAB`, `Pasal`, `Ayat`, `section_path`, `target=520`, `max=750`, `overlap=70` token default).
+   - `parser.py` memvalidasi `%PDF-`, jumlah halaman, teks bermakna per halaman, mendeteksi PDF scan murni vs campuran, memangkas blok header/footer berulang, dan mengekstrak koordinat bounding box ternormalisasi (`0..1`).
+   - `chunker.py` memecah dokumen dengan kesadaran struktur legal Indonesia (`BAB`, `Pasal`, `Ayat`, `section_path`, `target=520`, `max=750`, `overlap=70` token default) serta memetakan bounding box langsung per baris/blok pembentuk segmen (`_PageSegmentBuffer`, batas 24 bbox/chunk).
    - Indexing menulis vektor embedding (`1024`-dim) dan `tsvector` (`pg_catalog.indonesian` + fallback `simple`) secara atomik dalam transaksi DB.
 2. **Retrieval, Verifikasi & Abstention (`backend/app/ai/`):**
-   - Hybrid Retrieval menggabungkan pencarian semantik `pgvector` dan PostgreSQL FTS Indonesia, digabung dengan **Reciprocal Rank Fusion (RRF)**, lalu diurutkan ulang oleh **Cross-Encoder Reranker**.
-   - **Evidence Gate & Verifier (`verifier.py`):** Memeriksa kecukupan bukti; bila bukti kuat, jawaban di-stream lewat SSE dengan token sitasi terikat (`[c1]`, dst.) dan status verifikasi (`Didukung Dokumen`); bila tidak cukup bukti, sistem mengembalikan **honest abstention**.
-3. **Hasil Evaluasi Emas 40 Kasus (`eval/results/live_comparison.md` — `HYBRID_RRF_RERANK`, `live_ai_stack`):**
+   - Hybrid Retrieval mendukung `VECTOR_ONLY`, `FTS_ONLY`, `HYBRID_RRF`, dan `HYBRID_RRF_RERANK`; pada PostgreSQL menjalankan `embed_query()` (HTTP I/O) secara konkuren bersama FTS (`asyncio.gather`) dengan telemetri waktu rinci + `ttft_ms`.
+   - **Evidence Gate & Verifier (`verifier.py`):** Verifikasi **fail-closed** 3 lapis (kepemilikan chunk/doc, validasi `page_start <= page_number <= page_end`, entailment, serta rekonsiliasi marker `[cN]` yatim); bila verifikasi gagal atau parsial, jawaban ditandai `PARTIAL` (`verifier_degraded=True`) dan tidak pernah dinaikkan menjadi `ANSWERED`.
+3. **Baseline Evaluasi Emas 40 Kasus Sebelum Optimasi (`eval/results/live_comparison.md` — `HYBRID_RRF_RERANK`, `live_ai_stack`):**
    - Recall@5: **`1.0000`** | Precision@5: **`0.3638`** | MRR: **`0.9483`** | NDCG@5: **`0.9646`**
    - Evidence Sufficiency Rate: **`0.9250`** | Answer Correctness: **`0.8887`**
    - Faithfulness: **`0.9667`** | Citation Correctness: **`0.9655`** | Abstention Accuracy: **`0.9500`**
+   - P50 Latency baseline: **`21,364.5 ms`** | P95 Latency baseline: **`27,662.4 ms`** *(benchmark ulang live AI stack pasca-paralelisasi masih menunggu eksekusi dengan kredensial API & PG16 aktif).*
 
 ---
 
@@ -148,13 +149,12 @@ Definisi lengkap divalidasi di `backend/app/core/config.py` dan template ada di 
 
 ---
 
-## 8. Status Verifikasi Terakhir & Batasan Operasional Free Tier
+## 8. Status Verifikasi Terakhir & Batasan Operasional
 
-- **Backend Lokal:** `ruff check app tests` (`0` error), `ruff format --check app tests` (`94` berkas rapi), `mypy app` (`0` isu di 74 berkas), `pytest` (`50 passed` untuk `tests/unit`, `tests/security`, dan integrasi SQLite termasuk `test_inline_ingestion.py`).
-- **Frontend Lokal:** `npm run lint` (`0` warning/error), `npx tsc --noEmit` (`0` error), `vitest run` (`13` berkas / `23 passed`).
-- **GitHub Actions CI & Vercel Production (`715b799`):** CI run `47482226463` berstatus `completed / success`; deployment Vercel `dpl_B4J2TeeYJ7hqNojAyvZvzBpo48ar` berstatus `READY` di region `sin1`; `GET /api/v1/health/ready` mengembalikan `200 ready`.
-- **Verifikasi Live Chrome (`https://pasalai.vercel.app`):** `/` (`200 OK`, tanpa SSO wall), `/demo` (SSE streaming + sitasi + PDF Viewer membuka presigned PDF Neon Storage dengan header CORS valid & kotak sorotan tepat), `/register` → `/app` → reload → `/logout` berjalan tanpa error konsol maupun error `4xx/5xx`.
-- **Batasan & Catatan Minor yang Diketahui:**
-  1. Payload upload langsung via Vercel Functions dibatasi **4.5 MB** oleh platform Vercel; untuk dokumen hingga 25 MB, gunakan jalankan lokal via Docker Compose atau perluasan presigned PUT upload langsung ke S3 di masa depan.
-  2. Pada UI `/demo`, marker markdown `* **` dari teks streaming LLM masih tampil harfiah, dan ada 1 peringatan DevTools tentang input form tanpa atribut `id`/`name` (keduanya hanya polish kosmetik, bukan bug fungsional).
-  3. Di Neon DB masih ada 1 akun uji verifikasi (`liveverify+202612050506@example.com`) yang terisolasi pada personal workspace kosong miliknya sendiri.
+- **Backend Lokal (`main`):** `ruff check app tests` (`0` error), `ruff format --check app tests` (`95` berkas rapi), `mypy app` (`0` isu di 74 berkas), `pytest` (**`62 passed`** untuk `tests/unit`, `tests/security`, dan integrasi SQLite termasuk `test_direct_upload.py` & `test_inline_ingestion.py`).
+- **Frontend Lokal (`main`):** `npm run lint` (`0` warning/error), `npx tsc --noEmit` (`0` error), `vitest run` (**`14` berkas / `29 passed`**), `npm run build` (`26/26` halaman statis + standalone). Log detail tersimpan di `docs/DEVELOPMENT_PROGRESS.md`.
+- **Batasan & Konfigurasi Eksternal yang Masih Diperlukan (`NEEDS EXTERNAL CONFIGURATION`):**
+  1. Konfigurasi `APP_ENV=production` dan penyedia SMTP produksi (`EMAIL_DRIVER=smtp`) pada Vercel agar `/api/docs` nonaktif di publik dan email transaksional/reset kata sandi terkirim.
+  2. Konfigurasi aturan CORS `PUT` pada Neon Object Storage bucket agar browser dapat mengunggah file `> 3.5 MB` langsung via presigned S3 PUT secara live.
+  3. Verifikasi deployment produksi Vercel terbaru + uji *restore* non-produksi sesuai `docs/BACKUP_RESTORE.md`.
+  4. Pipeline OCR untuk PDF pindaian penuh (Phase 4) dan verifikasi email akun (`email_verified_at`).
