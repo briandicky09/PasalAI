@@ -6,7 +6,7 @@ from app.db.repository import WorkspaceScopedRepository
 from app.modules.documents.models import Document
 from sqlalchemy.dialects import postgresql
 
-EXPECTED_15_TABLES = {
+EXPECTED_21_TABLES = {
     "users",
     "sessions",
     "workspaces",
@@ -22,6 +22,12 @@ EXPECTED_15_TABLES = {
     "audit_logs",
     "eval_runs",
     "eval_case_results",
+    "regulations",
+    "regulation_changes",
+    "compliance_analyses",
+    "compliance_checklist_items",
+    "workspace_subscriptions",
+    "payment_transactions",
 }
 
 WORKSPACE_OWNED_TABLES = {
@@ -32,11 +38,15 @@ WORKSPACE_OWNED_TABLES = {
     "chat_messages",
     "citations",
     "retrieval_traces",
+    "compliance_analyses",
+    "compliance_checklist_items",
+    "workspace_subscriptions",
+    "payment_transactions",
 }
 
 
-def test_all_15_required_tables_registered() -> None:
-    assert set(Base.metadata.tables.keys()) == EXPECTED_15_TABLES
+def test_all_21_required_tables_registered() -> None:
+    assert set(Base.metadata.tables.keys()) == EXPECTED_21_TABLES
 
 
 def test_workspace_owned_tables_have_explicit_workspace_id() -> None:

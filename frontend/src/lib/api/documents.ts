@@ -163,6 +163,7 @@ const EXTENSION_MIME_MAP: Record<string, string> = {
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".xlsx":
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".txt": "text/plain",
 };
 
 export function resolveDocumentMimeType(file: File): string {

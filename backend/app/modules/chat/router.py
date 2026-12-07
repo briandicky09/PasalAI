@@ -12,6 +12,7 @@ from app.core.config import Settings, get_settings
 from app.core.database import get_db_session
 from app.core.exceptions import NotFoundError
 from app.core.rate_limit import enforce_rate_limit
+from app.modules.billing.service import enforce_ai_query_quota
 from app.modules.chat.schemas import (
     ChatSessionDetailResponse,
     ChatSessionListResponse,
@@ -348,6 +349,8 @@ async def send_chat_message_sse(
     session_obj = await service.repo.get_owned_session(session_id, ctx.user.id)
     if session_obj is None:
         raise NotFoundError("Sesi percakapan tidak ditemukan.")
+
+    await enforce_ai_query_quota(db, ctx.workspace.id, is_demo=ctx.workspace.is_demo)
 
     prior_msgs = await service.repo.list_messages(session_obj.id)
     history = [

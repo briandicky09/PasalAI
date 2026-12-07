@@ -148,7 +148,9 @@ export default function DocumentsPage(): React.JSX.Element {
     return () => window.clearInterval(timer);
   }, [documents, activeWorkspaceId, loadDocs]);
 
-  function getDocumentFormatLabel(doc: DocumentPublic): "PDF" | "DOCX" | "XLSX" {
+  function getDocumentFormatLabel(
+    doc: DocumentPublic
+  ): "PDF" | "DOCX" | "XLSX" | "TXT" {
     const fmt = String(doc.pdf_metadata?.source_format ?? "").toLowerCase();
     const lowerName = doc.original_filename.toLowerCase();
     if (fmt === "docx" || lowerName.endsWith(".docx") || doc.mime_type?.includes("wordprocessingml")) {
@@ -156,6 +158,9 @@ export default function DocumentsPage(): React.JSX.Element {
     }
     if (fmt === "xlsx" || lowerName.endsWith(".xlsx") || doc.mime_type?.includes("spreadsheetml")) {
       return "XLSX";
+    }
+    if (fmt === "txt" || lowerName.endsWith(".txt") || doc.mime_type === "text/plain") {
+      return "TXT";
     }
     return "PDF";
   }
@@ -168,15 +173,21 @@ export default function DocumentsPage(): React.JSX.Element {
     }
     const lower = file.name.toLowerCase();
     const isSupportedExt =
-      lower.endsWith(".pdf") || lower.endsWith(".docx") || lower.endsWith(".xlsx");
+      lower.endsWith(".pdf") ||
+      lower.endsWith(".docx") ||
+      lower.endsWith(".xlsx") ||
+      lower.endsWith(".txt");
     const isSupportedMime =
       file.type === "application/pdf" ||
       file.type ===
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
       file.type ===
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+      file.type === "text/plain";
     if (!isSupportedExt && !isSupportedMime) {
-      setError("Format yang didukung saat ini adalah PDF (.pdf), Word (.docx), dan Excel (.xlsx).");
+      setError(
+        "Format yang didukung saat ini adalah PDF (.pdf), Word (.docx), Excel (.xlsx), dan Teks (.txt)."
+      );
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
@@ -185,7 +196,7 @@ export default function DocumentsPage(): React.JSX.Element {
     }
     setSelectedFile(file);
     if (!uploadTitle.trim()) {
-      setUploadTitle(file.name.replace(/\.(pdf|docx|xlsx)$/i, ""));
+      setUploadTitle(file.name.replace(/\.(pdf|docx|xlsx|txt)$/i, ""));
     }
   }
 
@@ -336,7 +347,7 @@ export default function DocumentsPage(): React.JSX.Element {
             {GLOSSARY.documentLibrary}
           </h1>
           <p className="mt-1 break-words text-sm text-brand-muted">
-            Unggah dan kelola file PDF, DOCX, dan XLSX di ruang kerja{" "}
+            Unggah dan kelola file PDF, DOCX, XLSX, dan TXT di ruang kerja{" "}
             <strong className="text-brand-ink">
               {activeWorkspace?.name ?? "Aktif"}
             </strong>
@@ -407,16 +418,16 @@ export default function DocumentsPage(): React.JSX.Element {
             <p className="mt-2 break-words [overflow-wrap:anywhere] text-sm font-medium text-brand-ink">
               {selectedFile
                 ? `File dipilih: ${selectedFile.name} (${formatBytes(selectedFile.size)})`
-                : "Seret file PDF, DOCX, atau XLSX ke sini, atau pilih dari perangkat kamu"}
+                : "Seret file PDF, DOCX, XLSX, atau TXT ke sini, atau pilih dari perangkat kamu"}
             </p>
             <p className="mt-1 text-xs text-brand-muted">
-              Format PDF, DOCX, XLSX · Ukuran maksimal 25 MB · Maksimal 300 halaman PDF
+              Format PDF, DOCX, XLSX, TXT · Ukuran maksimal 25 MB · Maksimal 300 halaman PDF
             </p>
             <label className="mt-4 inline-flex cursor-pointer items-center rounded-lg border border-brand-border bg-white px-4 py-2 text-xs font-medium text-brand-ink hover:bg-brand-surface">
               Pilih File Dokumen
               <input
                 type="file"
-                accept=".pdf,.docx,.xlsx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                accept=".pdf,.docx,.xlsx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain"
                 className="sr-only"
                 onChange={(e) =>
                   handleSelectCandidateFile(e.target.files?.[0] ?? null)

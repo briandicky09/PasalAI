@@ -117,6 +117,13 @@ class Settings(BaseSettings):
     resend_api_key: str | None = None
     resend_base_url: str = "https://api.resend.com"
 
+    # --- SaaS Billing & Payment Gateways (Nonaktif by default) ---
+    payment_provider: Literal["disabled", "midtrans", "xendit"] = "disabled"
+    midtrans_server_key: str | None = None
+    midtrans_is_production: bool = False
+    xendit_secret_key: str | None = None
+    xendit_webhook_token: str | None = None
+
     @property
     def resolved_email_from(self) -> str:
         return (self.email_from_address or self.smtp_from_email).strip()
@@ -187,6 +194,13 @@ class Settings(BaseSettings):
             raise ValueError(
                 "RESEND_API_KEY wajib diisi ketika EMAIL_DRIVER='resend' pada staging/production."
             )
+        if self.app_env in {"staging", "production"}:
+            if self.payment_provider == "midtrans" and not (self.midtrans_server_key or "").strip():
+                raise ValueError(
+                    "MIDTRANS_SERVER_KEY wajib diisi ketika PAYMENT_PROVIDER='midtrans'."
+                )
+            if self.payment_provider == "xendit" and not (self.xendit_secret_key or "").strip():
+                raise ValueError("XENDIT_SECRET_KEY wajib diisi ketika PAYMENT_PROVIDER='xendit'.")
         return self
 
 

@@ -12,6 +12,7 @@ from app.modules.auth.dependencies import AuthContext, get_current_auth_context,
 from app.modules.auth.schemas import (
     AuthResponse,
     ChangePasswordRequest,
+    DeleteAccountRequest,
     ForgotPasswordRequest,
     GenericMessageResponse,
     LoginRequest,
@@ -360,4 +361,29 @@ async def revoke_session(
         session_id,
         ip_address=ip_address,
         request_id=request_id,
+    )
+
+
+@router.post("/account/delete", response_model=GenericMessageResponse)
+async def delete_account(
+    payload: DeleteAccountRequest,
+    request: Request,
+    response: Response,
+    auth: AuthContext = Depends(require_csrf),
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    email_provider: BaseEmailProvider = Depends(get_email_provider),
+) -> GenericMessageResponse:
+    _, ip_address, request_id = _request_meta(request)
+    service = AuthService(db, settings, email_provider)
+    await service.delete_account(
+        auth.user,
+        payload,
+        ip_address=ip_address,
+        request_id=request_id,
+    )
+    _clear_session_cookie(response, settings)
+    return GenericMessageResponse(
+        status="account_deleted",
+        message="Akun Anda berhasil dinonaktifkan dan data profil telah dianonimkan.",
     )

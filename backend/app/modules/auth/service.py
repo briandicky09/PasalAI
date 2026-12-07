@@ -2,7 +2,7 @@ import re
 import uuid
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +29,7 @@ from app.modules.auth.repository import AuthRepository
 from app.modules.auth.schemas import (
     AuthResponse,
     ChangePasswordRequest,
+    DeleteAccountRequest,
     LoginRequest,
     RegisterRequest,
     RegisterResponse,
@@ -596,4 +597,68 @@ class AuthService:
             ip_address=ip_address,
             request_id=request_id,
         )
+        await self.db.commit()
+
+    async def delete_account(
+        self,
+        user: User,
+        payload: DeleteAccountRequest,
+        *,
+        ip_address: str | None,
+        request_id: str | None,
+    ) -> None:
+        if not verify_password(payload.password, user.password_hash):
+            raise AppError(
+                code="INVALID_CURRENT_PASSWORD",
+                message="Kata sandi tidak sesuai. Konfirmasi kata sandi diperlukan.",
+                status_code=400,
+            )
+
+        owned_orgs = list(
+            (
+                await self.db.scalars(
+                    select(Workspace).where(
+                        Workspace.owner_user_id == user.id,
+                        Workspace.type == WorkspaceType.ORGANIZATION.value,
+                    )
+                )
+            ).all()
+        )
+        for org in owned_orgs:
+            other_count = int(
+                (
+                    await self.db.scalar(
+                        select(func.count(WorkspaceMember.id)).where(
+                            WorkspaceMember.workspace_id == org.id,
+                            WorkspaceMember.user_id != user.id,
+                        )
+                    )
+                )
+                or 0
+            )
+            if other_count > 0:
+                raise ConflictError(
+                    code="ORG_OWNERSHIP_TRANSFER_REQUIRED",
+                    message=(
+                        f"Workspace organisasi '{org.name}' masih memiliki {other_count} anggota "
+                        "lain. Keluarkan anggota atau hubungi admin sebelum menghapus akun."
+                    ),
+                )
+
+        await self.repo.revoke_all_user_sessions(user.id)
+        self._add_audit_log(
+            actor_user_id=user.id,
+            workspace_id=None,
+            action="ACCOUNT_DELETED",
+            resource_type="user",
+            resource_id=user.id,
+            metadata={"anonymized_email": f"deleted-{user.id.hex}@deleted.pasalai.invalid"},
+            ip_address=ip_address,
+            request_id=request_id,
+        )
+        user.is_active = False
+        user.email = f"deleted-{user.id.hex}@deleted.pasalai.invalid"
+        user.full_name = "Akun Dihapus"
+        user.password_reset_token_hash = None
+        user.password_reset_expires_at = None
         await self.db.commit()

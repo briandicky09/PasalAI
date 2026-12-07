@@ -2,7 +2,8 @@ import asyncio
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
-from sqlalchemy import text
+from sqlalchemy import desc, func, select, text
+from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -21,6 +22,10 @@ from app.modules.admin.repository import OpsRepository
 from app.modules.admin.schemas import (
     AdminAuditLogItem,
     AdminAuditLogListResponse,
+    AdminBillingOverviewResponse,
+    AdminBillingPlanBreakdown,
+    AdminSubscriptionItem,
+    AdminTransactionItem,
     AdminUserItem,
     AdminUserListResponse,
     AdminWorkspaceItem,
@@ -817,4 +822,137 @@ async def get_eval_run_detail(
             )
             for c in cases
         ],
+    )
+
+
+@ops_router.get("/billing-overview", response_model=AdminBillingOverviewResponse)
+async def get_admin_billing_overview(
+    _: AuthContext = Depends(require_platform_role(PlatformRole.SUPER_ADMIN)),
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+) -> AdminBillingOverviewResponse:
+    from app.modules.billing.models import PaymentTransaction, WorkspaceSubscription
+    from app.modules.workspaces.models import Workspace
+
+    try:
+        paid_revenue = int(
+            (
+                await db.scalar(
+                    select(func.coalesce(func.sum(PaymentTransaction.amount_idr), 0)).where(
+                        PaymentTransaction.status == "PAID"
+                    )
+                )
+            )
+            or 0
+        )
+        paid_tx_count = int(
+            (
+                await db.scalar(
+                    select(func.count(PaymentTransaction.id)).where(
+                        PaymentTransaction.status == "PAID"
+                    )
+                )
+            )
+            or 0
+        )
+        active_paid_subs = int(
+            (
+                await db.scalar(
+                    select(func.count(WorkspaceSubscription.id)).where(
+                        WorkspaceSubscription.plan_code != "FREE",
+                        WorkspaceSubscription.status.in_(["ACTIVE", "TRIALING", "PAST_DUE"]),
+                    )
+                )
+            )
+            or 0
+        )
+
+        breakdown_rows = (
+            await db.execute(
+                select(
+                    WorkspaceSubscription.plan_code,
+                    func.count(WorkspaceSubscription.id),
+                )
+                .group_by(WorkspaceSubscription.plan_code)
+                .order_by(WorkspaceSubscription.plan_code)
+            )
+        ).all()
+        plan_breakdown = [
+            AdminBillingPlanBreakdown(plan_code=str(row[0]), active_count=int(row[1]))
+            for row in breakdown_rows
+        ]
+
+        sub_rows = (
+            await db.execute(
+                select(WorkspaceSubscription, Workspace.name)
+                .join(Workspace, Workspace.id == WorkspaceSubscription.workspace_id)
+                .order_by(desc(WorkspaceSubscription.updated_at))
+                .limit(50)
+            )
+        ).all()
+        subscriptions = [
+            AdminSubscriptionItem(
+                id=sub.id,
+                workspace_id=sub.workspace_id,
+                workspace_name=ws_name,
+                plan_code=sub.plan_code,
+                status=sub.status,
+                billing_cycle=sub.billing_cycle,
+                payment_provider=sub.payment_provider,
+                cancel_at_period_end=sub.cancel_at_period_end,
+                current_period_end=sub.current_period_end,
+                updated_at=sub.updated_at,
+            )
+            for sub, ws_name in sub_rows
+        ]
+
+        tx_rows = (
+            await db.execute(
+                select(PaymentTransaction, Workspace.name)
+                .join(Workspace, Workspace.id == PaymentTransaction.workspace_id)
+                .order_by(desc(PaymentTransaction.created_at))
+                .limit(50)
+            )
+        ).all()
+        recent_transactions = [
+            AdminTransactionItem(
+                id=tx.id,
+                workspace_id=tx.workspace_id,
+                workspace_name=ws_name,
+                plan_code=tx.plan_code,
+                billing_cycle=tx.billing_cycle,
+                provider=tx.provider,
+                invoice_number=tx.invoice_number,
+                external_reference=tx.external_reference,
+                amount_idr=tx.amount_idr,
+                currency=tx.currency,
+                status=tx.status,
+                payment_method=tx.payment_method,
+                paid_at=tx.paid_at,
+                created_at=tx.created_at,
+            )
+            for tx, ws_name in tx_rows
+        ]
+    except (OperationalError, ProgrammingError):
+        await db.rollback()
+        return AdminBillingOverviewResponse(
+            total_paid_revenue_idr=0,
+            total_paid_transactions=0,
+            active_paid_subscriptions=0,
+            payment_provider=settings.payment_provider,
+            migration_pending=True,
+            plan_breakdown=[],
+            subscriptions=[],
+            recent_transactions=[],
+        )
+
+    return AdminBillingOverviewResponse(
+        total_paid_revenue_idr=paid_revenue,
+        total_paid_transactions=paid_tx_count,
+        active_paid_subscriptions=active_paid_subs,
+        payment_provider=settings.payment_provider,
+        migration_pending=False,
+        plan_breakdown=plan_breakdown,
+        subscriptions=subscriptions,
+        recent_transactions=recent_transactions,
     )

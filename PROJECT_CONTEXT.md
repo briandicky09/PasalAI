@@ -19,7 +19,7 @@ Aturan produk yang dikunci sejak Phase 0 (`docs/README.md`):
   - Peran workspace: `WORKSPACE_OWNER`, `WORKSPACE_ADMIN`, `WORKSPACE_MEMBER`. Ketiganya dapat mengunggah PDF (`max 25 MB`, `max 300 halaman` default); hanya `WORKSPACE_OWNER` dan `WORKSPACE_ADMIN` yang dapat menghapus dokumen atau mengelola member/undangan.
   - Peran platform: operator (`PLATFORM_OPERATOR`) memantau kesehatan sistem, antrean job gagal, dan jejak retrieval (dengan redaksi konten privat) tanpa akses membongkar data dokumen tenant; super admin (`SUPER_ADMIN`) mengelola pengguna/workspace dan konfigurasi non-rahasia.
 - **Penyimpanan PDF:** Biner PDF disimpan di private S3-compatible object storage (bukan BLOB besar PostgreSQL) dan dibuka melalui presigned URL berumur pendek (`120` detik default).
-- **Format Dokumen Awal:** PDF berbasis teks (tanpa OCR pada MVP). Deteksi dilakukan per halaman (`>= 30` karakter bermakna/halaman): PDF scan murni (`0` halaman berteks) ditolak bersih (`SCANNED_PDF_UNSUPPORTED`), sedangkan dokumen campuran tetap diindeks pada halaman berteks dengan peringatan `partial_scan_warning`.
+- **Format Dokumen:** Mendukung **PDF berbasis teks**, **DOCX** (heading, paragraf, daftar, tabel), dan **XLSX** (`read_only=True, data_only=True`, provenance per sheet/baris/header, memblokir makro VBA). Untuk PDF scan penuh (`0` halaman berteks), `OCR_PROVIDER` nonaktif secara default (`SCANNED_PDF_UNSUPPORTED`) dan menyediakan adapter OCR pluggable (`mistral`, `google_docai`, `paddle_local`).
 
 ---
 
@@ -106,7 +106,7 @@ PasalAI/
 - **Auth (`modules/auth/router.py`, `/auth/*`):** `/register`, `/login`, `/logout`, `/logout-all`, `/forgot-password`, `/reset-password`, `/me`, `/profile`, `/change-password`, `/sessions`, `DELETE /sessions/{session_id}`. Cookie `HttpOnly` (`SameSite=Lax`, `Secure` di staging/prod) + header `X-CSRF-Token` untuk mutasi.
 - **Workspaces & Invitations (`modules/workspaces/router.py`):** CRUD `/workspaces`, `/workspaces/{id}/members`, `/workspaces/{id}/invitations`, `/workspaces/{id}/audit-logs`, serta `/invitations/accept` dan `/invitations/reject`.
 - **Documents (`modules/documents/router.py`, `/workspaces/{id}/documents`):** `POST ""` (upload multipart), `POST /uploads/init`, `POST /uploads/complete`, `POST /uploads/abort` (direct presigned S3 PUT untuk file `> 3.5 MB` hingga `25 MB` dengan token HMAC-SHA256 & pembersihan objek yatim), `GET ""`, `GET /{document_id}`, `PATCH /{document_id}`, `DELETE /{document_id}`, `GET /{document_id}/status`, `POST /{document_id}/retry`, `GET /{document_id}/view-url`, `GET /{document_id}/chunks/{chunk_id}`.
-- **Chat & Search (`modules/chat/router.py`, `/workspaces/{id}`):** `POST /search`, CRUD `/chat/sessions`, `GET /chat/messages/{message_id}/citations`, dan `POST /chat/sessions/{session_id}/messages` (SSE streaming).
+- **Chat, Ekspor & Feedback (`modules/chat/router.py`, `/workspaces/{id}`):** `POST /search`, CRUD `/chat/sessions`, `GET /chat/sessions/{session_id}/export?format=pdf|docx`, `GET /chat/messages/{message_id}/citations`, `POST`/`GET /chat/messages/{message_id}/feedback`, dan `POST /chat/sessions/{session_id}/messages` (SSE streaming).
 - **Public Demo (`modules/demo/router.py`, `/demo/*`):** `GET /documents`, `GET /documents/{document_id}/view-url`, `GET /prompts`, `POST /ask` (SSE streaming terisolasi di workspace `DEMO` tanpa login, rate-limited per IP).
 - **Platform Ops & Admin (`modules/admin/router.py`, `/ops/*`):** `GET/POST /ingestion-jobs` (+ `/retry`), `GET /health-summary`, `GET/PATCH /users`, `GET/PATCH /workspaces`, `GET /usage-summary`, `GET /audit-logs`, `GET /config`, `GET /retrieval-traces`, `GET /eval-runs` (+ `/compare`, `/{run_id}`).
 
@@ -151,10 +151,10 @@ Definisi lengkap divalidasi di `backend/app/core/config.py` dan template ada di 
 
 ## 8. Status Verifikasi Terakhir & Batasan Operasional
 
-- **Backend Lokal (`main`):** `ruff check app tests` (`0` error), `ruff format --check app tests` (`95` berkas rapi), `mypy app` (`0` isu di 74 berkas), `pytest` (**`62 passed`** untuk `tests/unit`, `tests/security`, dan integrasi SQLite termasuk `test_direct_upload.py` & `test_inline_ingestion.py`).
-- **Frontend Lokal (`main`):** `npm run lint` (`0` warning/error), `npx tsc --noEmit` (`0` error), `vitest run` (**`14` berkas / `29 passed`**), `npm run build` (`26/26` halaman statis + standalone). Log detail tersimpan di `docs/DEVELOPMENT_PROGRESS.md`.
-- **Batasan & Konfigurasi Eksternal yang Masih Diperlukan (`NEEDS EXTERNAL CONFIGURATION`):**
-  1. Konfigurasi `APP_ENV=production` dan penyedia SMTP produksi (`EMAIL_DRIVER=smtp`) pada Vercel agar `/api/docs` nonaktif di publik dan email transaksional/reset kata sandi terkirim.
-  2. Konfigurasi aturan CORS `PUT` pada Neon Object Storage bucket agar browser dapat mengunggah file `> 3.5 MB` langsung via presigned S3 PUT secara live.
-  3. Verifikasi deployment produksi Vercel terbaru + uji *restore* non-produksi sesuai `docs/BACKUP_RESTORE.md`.
-  4. Pipeline OCR untuk PDF pindaian penuh (Phase 4) dan verifikasi email akun (`email_verified_at`).
+- **Backend Lokal (`main`):** `ruff check app tests` (`0` error), `ruff format --check app tests` (`104` berkas rapi), `mypy app` (`0` isu di 76 berkas), `pytest` (**`77 passed, 2 skipped`** untuk `tests/unit`, `tests/security`, dan integrasi SQLite termasuk direct upload, DOCX/XLSX, ekspor PDF/DOCX, feedback, backup/restore non-produksi, dan OCR fallback).
+- **Frontend Lokal (`main`):** `npm run lint` (`0` warning/error), `npx tsc --noEmit` (`0` error), `vitest run` (**`15` berkas / `31 passed`**), `npm run build` (`26/26` halaman statis + standalone).
+- **Branch Terisolasi (`feat/email-verification` @ `47045b8`):** Implementasi lengkap verifikasi email + migrasi Alembic reversible `0003` (`78 passed, 2 skipped` backend; `31 passed` frontend + `27/27` halaman statis termasuk `/verify-email`). Menunggu pemilik menjalankan `alembic upgrade head` di Neon sebelum di-merge ke `main`. Log & checklist lengkap ada di `docs/DEVELOPMENT_PROGRESS.md`, `docs/PRODUCTION_CUTOVER_CHECKLIST.md`, dan `docs/CUSTOMER_DISCOVERY_AND_PILOT.md`.
+- **Konfigurasi Eksternal & Validasi yang Masih Diperlukan:**
+  1. Konfigurasi `APP_ENV=production`, `EMAIL_DRIVER=resend|smtp`, dan aturan CORS `PUT` Neon Object Storage sesuai `docs/PRODUCTION_CUTOVER_CHECKLIST.md`.
+  2. Eksekusi benchmark live PG16 + Jina/Gemini serta `eval/ocr_benchmark.py` pada korpus >= 15 PDF scan legal.
+  3. Wawancara 8–10 pengguna target dan pilot 5 organisasi sesuai `docs/CUSTOMER_DISCOVERY_AND_PILOT.md` sebelum mengaktifkan billing (Phase 8) atau ekstraksi `pasal-kit` (Phase 9).

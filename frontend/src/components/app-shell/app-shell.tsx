@@ -6,7 +6,10 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
+  BookOpen,
   Building2,
+  ClipboardCheck,
+  CreditCard,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -43,7 +46,10 @@ const NAV_ITEMS = [
   { href: "/app", label: GLOSSARY.dashboard, icon: LayoutDashboard, exact: true },
   { href: "/app/documents", label: GLOSSARY.documentLibrary, icon: FileText, exact: false },
   { href: "/app/chat", label: GLOSSARY.aiAssistant, icon: MessageSquareText, exact: false },
+  { href: "/app/regulations", label: "Pustaka Regulasi", icon: BookOpen, exact: false },
+  { href: "/app/compliance", label: "Kepatuhan & SOP", icon: ClipboardCheck, exact: false },
   { href: "/app/workspace", label: "Ruang Kerja & Anggota", icon: Users, exact: false },
+  { href: "/app/billing", label: "Paket & Tagihan", icon: CreditCard, exact: false },
   { href: "/app/settings", label: GLOSSARY.settings, icon: Settings, exact: false },
 ];
 

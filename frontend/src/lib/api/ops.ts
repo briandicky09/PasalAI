@@ -442,3 +442,55 @@ export async function compareEvalRuns(
   const qs = new URLSearchParams({ base_id: baseId, target_id: targetId });
   return apiFetch(`/api/v1/ops/eval-runs/compare?${qs.toString()}`);
 }
+
+export interface AdminBillingPlanBreakdown {
+  plan_code: string;
+  active_count: number;
+}
+
+export interface AdminSubscriptionItem {
+  id: string;
+  workspace_id: string;
+  workspace_name: string;
+  plan_code: string;
+  status: string;
+  billing_cycle: string;
+  payment_provider: string;
+  cancel_at_period_end: boolean;
+  current_period_end: string | null;
+  updated_at: string;
+}
+
+export interface AdminTransactionItem {
+  id: string;
+  workspace_id: string;
+  workspace_name: string;
+  plan_code: string;
+  billing_cycle: string;
+  provider: string;
+  invoice_number: string;
+  external_reference: string;
+  amount_idr: number;
+  currency: string;
+  status: string;
+  payment_method: string | null;
+  paid_at: string | null;
+  created_at: string;
+}
+
+export interface AdminBillingOverviewResponse {
+  total_paid_revenue_idr: number;
+  total_paid_transactions: number;
+  active_paid_subscriptions: number;
+  payment_provider: string;
+  migration_pending: boolean;
+  plan_breakdown: AdminBillingPlanBreakdown[];
+  subscriptions: AdminSubscriptionItem[];
+  recent_transactions: AdminTransactionItem[];
+}
+
+export async function fetchAdminBillingOverview(): Promise<AdminBillingOverviewResponse> {
+  return apiFetch<AdminBillingOverviewResponse>(
+    "/api/v1/ops/billing-overview"
+  );
+}

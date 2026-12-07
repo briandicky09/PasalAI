@@ -1,16 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, Laptop, LogOut, Trash2, User } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, KeyRound, Laptop, LogOut, Trash2, User } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   changePassword,
+  deleteAccount,
   listSessions,
   revokeSession,
   updateProfile,
@@ -19,6 +22,7 @@ import {
 import { formatPlatformRole } from "@/lib/i18n/id";
 
 export default function AccountSettingsPage(): React.JSX.Element {
+  const router = useRouter();
   const { user, refreshSession, logoutAll } = useAuth();
 
   const [fullName, setFullName] = React.useState(user?.full_name ?? "");
@@ -30,6 +34,10 @@ export default function AccountSettingsPage(): React.JSX.Element {
 
   const [sessions, setSessions] = React.useState<SessionItemPublic[]>([]);
   const [loadingSessions, setLoadingSessions] = React.useState(true);
+
+  const [deleteModalOpen, setDeleteModalOpen] = React.useState(false);
+  const [deletePassword, setDeletePassword] = React.useState("");
+  const [deletingAccount, setDeletingAccount] = React.useState(false);
 
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -113,6 +121,26 @@ export default function AccountSettingsPage(): React.JSX.Element {
       setError(
         err instanceof Error ? err.message : "Gagal mengeluarkan perangkat."
       );
+    }
+  }
+
+  async function handleConfirmDeleteAccount(e: React.FormEvent): Promise<void> {
+    e.preventDefault();
+    if (!deletePassword || deletingAccount) return;
+    setDeletingAccount(true);
+    setError(null);
+    try {
+      await deleteAccount(deletePassword);
+      setDeleteModalOpen(false);
+      router.replace("/");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menghapus akun. Pastikan kata sandi benar."
+      );
+    } finally {
+      setDeletingAccount(false);
     }
   }
 
@@ -278,6 +306,65 @@ export default function AccountSettingsPage(): React.JSX.Element {
           </div>
         )}
       </Card>
+
+      <Card className="border-[#9F1239]/25 p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#9F1239]">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              Hapus Akun Permanen
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-brand-muted">
+              Menonaktifkan akun secara permanen, mencabut seluruh sesi aktif, dan
+              menganonimkan nama serta alamat email profil Anda. Jika Anda menjadi
+              Pemilik workspace organisasi yang masih memiliki anggota lain,
+              keluarkan anggota terlebih dahulu.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => {
+              setDeletePassword("");
+              setDeleteModalOpen(true);
+            }}
+            className="shrink-0 self-start sm:self-center"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Hapus Akun
+          </Button>
+        </div>
+      </Card>
+
+      <Modal
+        open={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        title="Konfirmasi Hapus Akun Permanen"
+        description="Tindakan ini tidak dapat dibatalkan setelah diproses."
+      >
+        <form onSubmit={handleConfirmDeleteAccount} className="space-y-4">
+          <Input
+            id="delete-account-password"
+            label="Masukkan Kata Sandi Akun Anda"
+            type="password"
+            required
+            value={deletePassword}
+            onChange={(e) => setDeletePassword(e.target.value)}
+            placeholder="Konfirmasi kata sandi saat ini"
+          />
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => setDeleteModalOpen(false)}
+            >
+              Batal
+            </Button>
+            <Button type="submit" variant="danger" loading={deletingAccount}>
+              Ya, Hapus Akun Saya
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

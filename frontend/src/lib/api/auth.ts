@@ -162,3 +162,14 @@ export async function revokeSession(sessionId: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+export async function deleteAccount(
+  password: string
+): Promise<StatusMessageResponse> {
+  const res = await apiFetch<StatusMessageResponse>("/api/v1/auth/account/delete", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+  setCsrfToken(null);
+  return res;
+}

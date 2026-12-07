@@ -10,6 +10,7 @@ from app.core.exceptions import AppError, ConflictError, ForbiddenError, NotFoun
 from app.core.security import generate_secure_token, hash_token_sha256
 from app.db.base import ensure_utc, utc_now
 from app.modules.auth.models import User
+from app.modules.billing.service import enforce_member_quota
 from app.modules.workspaces.models import Workspace, WorkspaceInvitation, WorkspaceMember
 from app.modules.workspaces.rbac import (
     WorkspaceRole,
@@ -318,6 +319,8 @@ class WorkspaceService:
                 )
             raise ForbiddenError("Anda tidak diizinkan mengundang anggota.")
 
+        await enforce_member_quota(self.db, ws.id, is_demo=ws.is_demo)
+
         normalized_email = payload.email.strip().lower()
         existing_member = await self.repo.get_member_by_email(ws.id, normalized_email)
         if existing_member is not None:
@@ -484,6 +487,7 @@ class WorkspaceService:
         invitation, ws = await self._validate_pending_invitation_for_user(token, user)
         existing = await self.repo.get_membership(ws.id, user.id)
         if existing is None:
+            await enforce_member_quota(self.db, ws.id, is_demo=ws.is_demo)
             self.db.add(
                 WorkspaceMember(
                     workspace_id=ws.id,
