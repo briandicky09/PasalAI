@@ -1,7 +1,7 @@
 """Add email verification columns and token hash index on users.
 
 Revision ID: 20261207_0003
-Revises: 20261128_0002
+Revises: 20261207_0003_v1
 Create Date: 2026-12-07 10:25:00+07:00
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "20261207_0003"
-down_revision: str | Sequence[str] | None = "20261128_0002"
+down_revision: str | Sequence[str] | None = "20261207_0003_v1"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
