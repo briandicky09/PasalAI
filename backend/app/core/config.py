@@ -200,21 +200,6 @@ class Settings(BaseSettings):
                 )
             if self.payment_provider == "xendit" and not (self.xendit_secret_key or "").strip():
                 raise ValueError("XENDIT_SECRET_KEY wajib diisi ketika PAYMENT_PROVIDER='xendit'.")
-        if self.app_env in {"staging", "production"}:
-            if (
-                self.payment_provider == "midtrans"
-                and not (self.midtrans_server_key or "").strip()
-            ):
-                raise ValueError(
-                    "MIDTRANS_SERVER_KEY wajib diisi ketika PAYMENT_PROVIDER='midtrans'."
-                )
-            if (
-                self.payment_provider == "xendit"
-                and not (self.xendit_secret_key or "").strip()
-            ):
-                raise ValueError(
-                    "XENDIT_SECRET_KEY wajib diisi ketika PAYMENT_PROVIDER='xendit'."
-                )
         return self
 
 
