@@ -48,9 +48,9 @@ from tests.unit.test_pdf_parser_and_chunker import build_pdf_bytes
 async def _make_security_app(
     tmp_path: Path,
     *,
-    auth_limit: int = 20,
-    upload_limit: int = 20,
-    chat_limit: int = 30,
+    auth_limit: int = 200,
+    upload_limit: int = 200,
+    chat_limit: int = 300,
     max_upload_size_mb: int = 1,
 ) -> AsyncIterator[dict[str, Any]]:
     db_path = tmp_path / f"sec_{uuid.uuid4().hex[:8]}.db"

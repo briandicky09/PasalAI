@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.core.email import BaseEmailProvider
+from app.core.email import BaseEmailProvider, render_transactional_email
 from app.core.exceptions import (
     AppError,
     ConflictError,
@@ -358,15 +358,22 @@ class AuthService:
         reset_url = (
             f"{self.settings.frontend_base_url.rstrip('/')}/reset-password?token={raw_token}"
         )
+        text_body, html_body = render_transactional_email(
+            title="Pemulihan Kata Sandi PasalAI",
+            intro="Anda meminta pengaturan ulang kata sandi untuk akun PasalAI Anda.",
+            cta_label="Atur Ulang Kata Sandi",
+            cta_url=reset_url,
+            footer_note=(
+                f"Tautan berlaku selama {self.settings.password_reset_ttl_minutes} menit. "
+                "Abaikan email ini jika Anda tidak mengajukan permintaan ini."
+            ),
+        )
         await self.email_provider.send_email(
             to_email=user.email,
             subject="Pemulihan Kata Sandi PasalAI",
-            body_text=(
-                "Gunakan tautan berikut untuk mengatur ulang kata sandi akun PasalAI Anda:\n"
-                f"{reset_url}\n\n"
-                f"Tautan berlaku selama {self.settings.password_reset_ttl_minutes} menit."
-            ),
+            body_text=text_body,
             action_url=reset_url,
+            html_body=html_body,
         )
 
     async def reset_password(

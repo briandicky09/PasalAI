@@ -5,7 +5,7 @@ from datetime import timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.core.email import BaseEmailProvider
+from app.core.email import BaseEmailProvider, render_transactional_email
 from app.core.exceptions import AppError, ConflictError, ForbiddenError, NotFoundError
 from app.core.security import generate_secure_token, hash_token_sha256
 from app.db.base import ensure_utc, utc_now
@@ -366,14 +366,24 @@ class WorkspaceService:
         accept_url = (
             f"{self.settings.frontend_base_url.rstrip('/')}/invitations/accept?token={raw_token}"
         )
+        text_body, html_body = render_transactional_email(
+            title=f"Undangan Bergabung ke {ws.name}",
+            intro=(
+                f"{actor.full_name} mengundang Anda bergabung ke workspace '{ws.name}' "
+                f"di PasalAI dengan peran {payload.role}."
+            ),
+            cta_label="Terima Undangan Workspace",
+            cta_url=accept_url,
+            footer_note=(
+                f"Tautan undangan berlaku selama {self.settings.invitation_ttl_hours} jam."
+            ),
+        )
         dispatch = await self.email_provider.send_email(
             to_email=normalized_email,
             subject=f"Undangan Bergabung ke Workspace {ws.name} — PasalAI",
-            body_text=(
-                f"{actor.full_name} mengundang Anda bergabung ke workspace '{ws.name}' "
-                f"sebagai {payload.role}.\n\nTautan undangan: {accept_url}"
-            ),
+            body_text=text_body,
             action_url=accept_url,
+            html_body=html_body,
         )
 
         dev_token = raw_token if self.settings.app_env in {"development", "test"} else None

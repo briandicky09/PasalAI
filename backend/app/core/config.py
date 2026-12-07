@@ -97,13 +97,20 @@ class Settings(BaseSettings):
     reranker_min_score: float = Field(default=0.25, ge=0.0, le=1.0)
 
     # --- Email Delivery ---
-    email_driver: Literal["dev", "smtp"] = "dev"
+    email_driver: Literal["dev", "smtp", "resend"] = "dev"
+    email_from_address: str | None = None
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_username: str = ""
     smtp_password: str = ""
     smtp_use_tls: bool = False
     smtp_from_email: str = "noreply@pasalai.local"
+    resend_api_key: str | None = None
+    resend_base_url: str = "https://api.resend.com"
+
+    @property
+    def resolved_email_from(self) -> str:
+        return (self.email_from_address or self.smtp_from_email).strip()
 
     # --- Web, CORS & Rate Limits ---
     cors_origins: str = "http://localhost:3000"
@@ -163,6 +170,14 @@ class Settings(BaseSettings):
                 )
         if self.app_env == "production" and self.email_driver == "dev":
             raise ValueError("EMAIL_DRIVER='dev' tidak diperbolehkan pada lingkungan production.")
+        if (
+            self.app_env in {"staging", "production"}
+            and self.email_driver == "resend"
+            and not (self.resend_api_key or "").strip()
+        ):
+            raise ValueError(
+                "RESEND_API_KEY wajib diisi ketika EMAIL_DRIVER='resend' pada staging/production."
+            )
         return self
 
 
