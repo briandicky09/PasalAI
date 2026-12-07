@@ -67,3 +67,13 @@
      cd backend && uv run alembic downgrade -1
      ```
    - Jika sudah ada penulisan data penting setelah migrasi, prioritaskan *forward hotfix* atau pemulihan dari snapshot/branch pra-migrasi dibanding `downgrade` paksa.
+
+---
+
+## 5. Bukti Verifikasi Otomatis Non-Produksi (2026-12-07)
+
+| Komponen / Lingkungan | Status | Detail Verifikasi |
+| :--- | :--- | :--- |
+| **Non-Production Backup & Restore Suite** | **VERIFIED (Automated)** | Uji integrasi `backend/tests/integration/test_backup_restore_integrity.py` memvalidasi *online database snapshot* (`sqlite3.Connection.backup`) + snapshot *object storage* + pemulihan ke DB & direktori bersih: jumlah baris 9 tabel inti, integritas FK/tenant `workspace_id`, ukuran berkas, dan checksum SHA-256 objek biner cocok 100%. |
+| **Neon Postgres PITR Restore (Cloud)** | **NEEDS OWNER EXECUTION** | Pembuatan cabang (*branch*) PITR dari Neon Console / CLI serta uji pemulihan ke branch staging memerlukan kredensial & otorisasi pemilik proyek. |
+| **Neon Object Storage / S3 Cross-Bucket Sync** | **NEEDS OWNER EXECUTION** | Verifikasi *bucket versioning* dan `aws s3 sync` / replikasi bucket produksi memerlukan kredensial bucket produksi. |
