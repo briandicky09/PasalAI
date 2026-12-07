@@ -138,16 +138,145 @@ export async function uploadPdfDocument(
   );
 }
 
-export function uploadPdfDocumentWithProgress(
+export const DIRECT_UPLOAD_THRESHOLD_BYTES = 3.5 * 1024 * 1024;
+
+export interface DirectUploadInitResponse {
+  upload_token: string;
+  upload_url: string;
+  method: string;
+  headers: Record<string, string>;
+  expires_in_seconds: number;
+  max_size_bytes: number;
+}
+
+export interface UploadDocumentPayload {
+  file: File;
+  title?: string;
+  category?: string;
+  document_number?: string;
+  document_year?: string;
+}
+
+export async function initDirectUpload(
+  workspaceId: string,
+  file: File
+): Promise<DirectUploadInitResponse> {
+  return apiFetch<DirectUploadInitResponse>(
+    `/api/v1/workspaces/${workspaceId}/documents/uploads/init`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        filename: file.name,
+        file_size_bytes: file.size,
+        content_type: file.type || "application/pdf",
+      }),
+    }
+  );
+}
+
+export async function completeDirectUpload(
   workspaceId: string,
   payload: {
-    file: File;
+    upload_token: string;
     title?: string;
     category?: string;
     document_number?: string;
-    document_year?: string;
-  },
-  onProgress?: (percent: number) => void
+    document_year?: number;
+  }
+): Promise<DocumentPublic> {
+  return apiFetch<DocumentPublic>(
+    `/api/v1/workspaces/${workspaceId}/documents/uploads/complete`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function abortDirectUpload(
+  workspaceId: string,
+  uploadToken: string
+): Promise<void> {
+  await apiFetch<void>(
+    `/api/v1/workspaces/${workspaceId}/documents/uploads/abort`,
+    {
+      method: "POST",
+      body: JSON.stringify({ upload_token: uploadToken }),
+    }
+  );
+}
+
+export function uploadToPresignedUrl(
+  uploadUrl: string,
+  file: File,
+  headers: Record<string, string>,
+  onProgress?: (percent: number) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", uploadUrl);
+    Object.entries(headers).forEach(([k, v]) => {
+      xhr.setRequestHeader(k, v);
+    });
+
+    const onAbort = (): void => {
+      xhr.abort();
+      reject(
+        new ApiRequestError("Unggahan dibatalkan oleh pengguna.", "UPLOAD_ABORTED", 0)
+      );
+    };
+    if (signal) {
+      if (signal.aborted) {
+        onAbort();
+        return;
+      }
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
+
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        const pct = Math.min(95, Math.round((event.loaded / event.total) * 95));
+        onProgress(pct);
+      }
+    };
+
+    xhr.onload = () => {
+      signal?.removeEventListener("abort", onAbort);
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(95);
+        resolve();
+        return;
+      }
+      reject(
+        new ApiRequestError(
+          "Gagal mengunggah file ke penyimpanan objek.",
+          "DIRECT_UPLOAD_PUT_FAILED",
+          xhr.status || 500
+        )
+      );
+    };
+
+    xhr.onerror = () => {
+      signal?.removeEventListener("abort", onAbort);
+      reject(
+        new ApiRequestError(
+          "Koneksi terputus saat mengunggah ke penyimpanan objek.",
+          "NETWORK_ERROR",
+          0
+        )
+      );
+    };
+
+    xhr.send(file);
+  });
+}
+
+export function uploadPdfDocumentWithProgress(
+  workspaceId: string,
+  payload: UploadDocumentPayload,
+  onProgress?: (percent: number) => void,
+  signal?: AbortSignal
 ): Promise<DocumentPublic> {
   const form = new FormData();
   form.append("file", payload.file);
@@ -170,6 +299,20 @@ export function uploadPdfDocumentWithProgress(
       xhr.setRequestHeader("X-CSRF-Token", csrf);
     }
 
+    const onAbort = (): void => {
+      xhr.abort();
+      reject(
+        new ApiRequestError("Unggahan dibatalkan oleh pengguna.", "UPLOAD_ABORTED", 0)
+      );
+    };
+    if (signal) {
+      if (signal.aborted) {
+        onAbort();
+        return;
+      }
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
+
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && onProgress) {
         const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
@@ -178,6 +321,7 @@ export function uploadPdfDocumentWithProgress(
     };
 
     xhr.onload = () => {
+      signal?.removeEventListener("abort", onAbort);
       try {
         const parsed = JSON.parse(xhr.responseText || "{}");
         if (xhr.status >= 200 && xhr.status < 300) {
@@ -210,6 +354,7 @@ export function uploadPdfDocumentWithProgress(
     };
 
     xhr.onerror = () => {
+      signal?.removeEventListener("abort", onAbort);
       reject(
         new ApiRequestError(
           "Koneksi terputus saat mengunggah file PDF. Silakan coba lagi.",
@@ -221,6 +366,58 @@ export function uploadPdfDocumentWithProgress(
 
     xhr.send(form);
   });
+}
+
+export async function uploadPdfSmart(
+  workspaceId: string,
+  payload: UploadDocumentPayload,
+  options?: {
+    onProgress?: (percent: number) => void;
+    onStageChange?: (stageLabel: string) => void;
+    signal?: AbortSignal;
+  }
+): Promise<DocumentPublic> {
+  if (payload.file.size <= DIRECT_UPLOAD_THRESHOLD_BYTES) {
+    options?.onStageChange?.("Mengunggah dokumen...");
+    return uploadPdfDocumentWithProgress(
+      workspaceId,
+      payload,
+      options?.onProgress,
+      options?.signal
+    );
+  }
+
+  options?.onStageChange?.("Menyiapkan unggahan langsung...");
+  const initRes = await initDirectUpload(workspaceId, payload.file);
+
+  try {
+    options?.onStageChange?.("Mengunggah file besar ke penyimpanan...");
+    await uploadToPresignedUrl(
+      initRes.upload_url,
+      payload.file,
+      initRes.headers,
+      options?.onProgress,
+      options?.signal
+    );
+
+    options?.onStageChange?.("Memverifikasi keaslian PDF...");
+    const parsedYear = payload.document_year?.trim()
+      ? Number(payload.document_year.trim())
+      : undefined;
+    const completed = await completeDirectUpload(workspaceId, {
+      upload_token: initRes.upload_token,
+      title: payload.title?.trim() || undefined,
+      category: payload.category?.trim() || undefined,
+      document_number: payload.document_number?.trim() || undefined,
+      document_year:
+        parsedYear && !Number.isNaN(parsedYear) ? parsedYear : undefined,
+    });
+    options?.onProgress?.(100);
+    return completed;
+  } catch (err) {
+    await abortDirectUpload(workspaceId, initRes.upload_token).catch(() => {});
+    throw err;
+  }
 }
 
 export async function updateDocumentMetadata(

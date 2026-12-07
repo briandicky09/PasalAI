@@ -125,6 +125,16 @@ class LocalFilesystemStorage(BaseStorageService):
         ttl = ttl_seconds or 120
         return f"https://storage.local/signed/{storage_key}?ttl={ttl}"
 
+    async def generate_presigned_upload_url(
+        self,
+        storage_key: str,
+        *,
+        content_type: str = "application/pdf",
+        ttl_seconds: int = 300,
+    ) -> str:
+        _ = content_type
+        return f"https://storage.local/upload/{storage_key}?ttl={ttl_seconds}"
+
 
 def _build_sqlite_metadata() -> MetaData:
     """Menyalin Base.metadata untuk SQLite lokal tanpa mengubah metadata PostgreSQL global."""

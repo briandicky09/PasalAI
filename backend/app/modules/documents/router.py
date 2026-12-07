@@ -6,9 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_session
 from app.core.exceptions import PayloadTooLargeError
-from app.core.rate_limit import enforce_rate_limit
+from app.core.rate_limit import enforce_rate_limit, extract_client_ip
 from app.core.storage import BaseStorageService, StorageService
 from app.modules.documents.schemas import (
+    DirectUploadAbortRequest,
+    DirectUploadCompleteRequest,
+    DirectUploadInitRequest,
+    DirectUploadInitResponse,
     DocumentChunkDetailResponse,
     DocumentListResponse,
     DocumentPublic,
@@ -48,9 +52,122 @@ def get_job_enqueuer(
 
 
 def _req_meta(request: Request) -> tuple[str | None, str | None]:
-    ip_address = request.client.host if request.client else None
+    ip_address = extract_client_ip(request)
     request_id = getattr(request.state, "request_id", None)
     return ip_address, request_id
+
+
+@router.post("/uploads/init", response_model=DirectUploadInitResponse)
+async def init_direct_upload(
+    payload: DirectUploadInitRequest,
+    request: Request,
+    response: Response,
+    ctx: WorkspaceAccessContext = Depends(
+        require_workspace_role(
+            WorkspaceRole.WORKSPACE_OWNER,
+            WorkspaceRole.WORKSPACE_ADMIN,
+            WorkspaceRole.WORKSPACE_MEMBER,
+            csrf_required=True,
+        )
+    ),
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    storage: BaseStorageService = Depends(get_storage_service),
+    enqueuer: JobEnqueuerFn = Depends(get_job_enqueuer),
+) -> DirectUploadInitResponse:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="document-upload",
+        limit=settings.upload_rate_limit_per_minute,
+    )
+    service = DocumentService(
+        db=db,
+        workspace_id=ctx.workspace.id,
+        storage=storage,
+        settings=settings,
+        enqueuer=enqueuer,
+    )
+    return await service.init_direct_upload(
+        workspace=ctx.workspace,
+        actor=ctx.user,
+        payload=payload,
+    )
+
+
+@router.post(
+    "/uploads/complete",
+    response_model=DocumentPublic,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def complete_direct_upload(
+    payload: DirectUploadCompleteRequest,
+    request: Request,
+    response: Response,
+    ctx: WorkspaceAccessContext = Depends(
+        require_workspace_role(
+            WorkspaceRole.WORKSPACE_OWNER,
+            WorkspaceRole.WORKSPACE_ADMIN,
+            WorkspaceRole.WORKSPACE_MEMBER,
+            csrf_required=True,
+        )
+    ),
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    storage: BaseStorageService = Depends(get_storage_service),
+    enqueuer: JobEnqueuerFn = Depends(get_job_enqueuer),
+) -> DocumentPublic:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="document-upload",
+        limit=settings.upload_rate_limit_per_minute,
+    )
+    ip_address, request_id = _req_meta(request)
+    service = DocumentService(
+        db=db,
+        workspace_id=ctx.workspace.id,
+        storage=storage,
+        settings=settings,
+        enqueuer=enqueuer,
+    )
+    return await service.complete_direct_upload(
+        workspace=ctx.workspace,
+        actor=ctx.user,
+        payload=payload,
+        ip_address=ip_address,
+        request_id=request_id,
+    )
+
+
+@router.post("/uploads/abort", status_code=status.HTTP_204_NO_CONTENT)
+async def abort_direct_upload(
+    payload: DirectUploadAbortRequest,
+    ctx: WorkspaceAccessContext = Depends(
+        require_workspace_role(
+            WorkspaceRole.WORKSPACE_OWNER,
+            WorkspaceRole.WORKSPACE_ADMIN,
+            WorkspaceRole.WORKSPACE_MEMBER,
+            csrf_required=True,
+        )
+    ),
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    storage: BaseStorageService = Depends(get_storage_service),
+    enqueuer: JobEnqueuerFn = Depends(get_job_enqueuer),
+) -> None:
+    service = DocumentService(
+        db=db,
+        workspace_id=ctx.workspace.id,
+        storage=storage,
+        settings=settings,
+        enqueuer=enqueuer,
+    )
+    await service.abort_direct_upload(
+        workspace=ctx.workspace,
+        actor=ctx.user,
+        upload_token=payload.upload_token,
+    )
 
 
 @router.post("", response_model=DocumentPublic, status_code=status.HTTP_202_ACCEPTED)

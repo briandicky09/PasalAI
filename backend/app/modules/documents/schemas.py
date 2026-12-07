@@ -69,3 +69,31 @@ class DocumentChunkDetailResponse(BaseModel):
     article_label: str | None
     content: str
     bboxes: list[dict[str, Any]]
+
+
+class DirectUploadInitRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+    file_size_bytes: int = Field(ge=1)
+    content_type: str = Field(default="application/pdf", max_length=120)
+    sha256_hash: str | None = Field(default=None, min_length=64, max_length=64)
+
+
+class DirectUploadInitResponse(BaseModel):
+    upload_token: str
+    upload_url: str
+    method: str = "PUT"
+    headers: dict[str, str]
+    expires_in_seconds: int
+    max_size_bytes: int
+
+
+class DirectUploadCompleteRequest(BaseModel):
+    upload_token: str = Field(min_length=16, max_length=4096)
+    title: str | None = Field(default=None, max_length=255)
+    category: str | None = Field(default=None, max_length=64)
+    document_number: str | None = Field(default=None, max_length=120)
+    document_year: int | None = Field(default=None, ge=1900, le=2100)
+
+
+class DirectUploadAbortRequest(BaseModel):
+    upload_token: str = Field(min_length=16, max_length=4096)

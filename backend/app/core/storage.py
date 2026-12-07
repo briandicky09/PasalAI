@@ -42,6 +42,14 @@ class BaseStorageService(Protocol):
         ttl_seconds: int | None = None,
     ) -> str: ...
 
+    async def generate_presigned_upload_url(
+        self,
+        storage_key: str,
+        *,
+        content_type: str = "application/pdf",
+        ttl_seconds: int = 300,
+    ) -> str: ...
+
 
 class StorageService:
     """Layanan private object storage (MinIO/S3-compatible) untuk file PDF terisolasi."""
@@ -156,3 +164,34 @@ class StorageService:
     ) -> str:
         ttl = ttl_seconds or self._settings.presigned_url_ttl_seconds
         return await asyncio.to_thread(self._generate_presigned_get_sync, storage_key, ttl)
+
+    def _generate_presigned_put_sync(
+        self,
+        storage_key: str,
+        content_type: str,
+        ttl_seconds: int,
+    ) -> str:
+        client = self._create_client(use_public_endpoint=True)
+        return client.generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": self._settings.s3_bucket_name,
+                "Key": storage_key,
+                "ContentType": content_type,
+            },
+            ExpiresIn=ttl_seconds,
+        )
+
+    async def generate_presigned_upload_url(
+        self,
+        storage_key: str,
+        *,
+        content_type: str = "application/pdf",
+        ttl_seconds: int = 300,
+    ) -> str:
+        return await asyncio.to_thread(
+            self._generate_presigned_put_sync,
+            storage_key,
+            content_type,
+            ttl_seconds,
+        )

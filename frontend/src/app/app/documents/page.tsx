@@ -29,7 +29,7 @@ import {
   listDocumentsPaginated,
   retryDocument,
   updateDocumentMetadata,
-  uploadPdfDocumentWithProgress,
+  uploadPdfSmart,
   type DocumentPublic,
 } from "@/lib/api/documents";
 import { formatDocumentStatus, GLOSSARY, UI_COMMON } from "@/lib/i18n/id";
@@ -83,6 +83,8 @@ export default function DocumentsPage(): React.JSX.Element {
   const [uploadDocYear, setUploadDocYear] = React.useState("");
   const [uploading, setUploading] = React.useState(false);
   const [uploadProgress, setUploadProgress] = React.useState(0);
+  const [uploadStage, setUploadStage] = React.useState("Sedang mengunggah file...");
+  const uploadAbortRef = React.useRef<AbortController | null>(null);
 
   const [editingDoc, setEditingDoc] = React.useState<DocumentPublic | null>(null);
   const [editTitle, setEditTitle] = React.useState("");
@@ -171,15 +173,18 @@ export default function DocumentsPage(): React.JSX.Element {
 
   async function handleUploadSubmit(e: React.FormEvent): Promise<void> {
     e.preventDefault();
-    if (!activeWorkspaceId || !selectedFile) return;
+    if (!activeWorkspaceId || !selectedFile || uploading) return;
 
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
     setUploading(true);
     setUploadProgress(0);
+    setUploadStage("Menyiapkan unggahan...");
     setError(null);
     setNotice(null);
 
     try {
-      const created = await uploadPdfDocumentWithProgress(
+      const created = await uploadPdfSmart(
         activeWorkspaceId,
         {
           file: selectedFile,
@@ -188,7 +193,11 @@ export default function DocumentsPage(): React.JSX.Element {
           document_number: uploadDocNumber,
           document_year: uploadDocYear,
         },
-        (pct) => setUploadProgress(pct)
+        {
+          onProgress: (pct) => setUploadProgress(pct),
+          onStageChange: (label) => setUploadStage(label),
+          signal: controller.signal,
+        }
       );
       setNotice(
         `Dokumen "${created.title}" berhasil diterima. ${UI_COMMON.messages.processingInfo}`
@@ -206,8 +215,13 @@ export default function DocumentsPage(): React.JSX.Element {
           : "Gagal mengunggah file PDF. Silakan coba lagi."
       );
     } finally {
+      uploadAbortRef.current = null;
       setUploading(false);
     }
+  }
+
+  function handleCancelUpload(): void {
+    uploadAbortRef.current?.abort();
   }
 
   async function handleOpenViewer(doc: DocumentPublic): Promise<void> {
@@ -429,8 +443,8 @@ export default function DocumentsPage(): React.JSX.Element {
 
           {uploading && (
             <div className="space-y-1.5">
-              <div className="flex justify-between text-xs font-medium text-brand-ink">
-                <span>Sedang mengunggah file...</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-brand-ink">
+                <span className="min-w-0 break-words">{uploadStage}</span>
                 <span>{uploadProgress}%</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-brand-surface">
@@ -442,7 +456,16 @@ export default function DocumentsPage(): React.JSX.Element {
             </div>
           )}
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
+            {uploading && (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleCancelUpload}
+              >
+                Batalkan Unggahan
+              </Button>
+            )}
             <Button
               type="submit"
               variant="dark"

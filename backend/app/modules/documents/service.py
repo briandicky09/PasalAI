@@ -1,19 +1,36 @@
+import base64
+import hashlib
+import hmac
+import json
+import os
+import time
 import uuid
 from collections.abc import Awaitable, Callable
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.exceptions import (
+    AppError,
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    PayloadTooLargeError,
+)
 from app.core.logging import sanitize_error_string
+from app.core.security import constant_time_compare
 from app.core.storage import BaseStorageService, StorageService
 from app.db.base import utc_now
 from app.modules.auth.models import User
 from app.modules.documents.models import Document, IngestionJob
 from app.modules.documents.repository import DocumentRepository
 from app.modules.documents.schemas import (
+    DirectUploadCompleteRequest,
+    DirectUploadInitRequest,
+    DirectUploadInitResponse,
     DocumentChunkDetailResponse,
     DocumentListResponse,
     DocumentPublic,
@@ -21,11 +38,74 @@ from app.modules.documents.schemas import (
     DocumentViewUrlResponse,
     UpdateDocumentMetadataRequest,
 )
-from app.modules.documents.validator import sanitize_pdf_filename, validate_pdf_bytes
+from app.modules.documents.validator import (
+    ValidatedPdfFile,
+    sanitize_pdf_filename,
+    validate_pdf_bytes,
+)
 from app.modules.workspaces.models import Workspace
 from app.modules.workspaces.rbac import WorkspaceRole, can_delete_document
 from app.modules.workspaces.repository import record_audit_log
 from app.modules.workspaces.schemas import PaginationMeta
+
+_DIRECT_UPLOAD_TOKEN_TTL_SECONDS = 300
+
+
+def _encode_signed_upload_token(payload: dict[str, Any], secret_key: str) -> str:
+    raw_json = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    encoded_payload = base64.urlsafe_b64encode(raw_json).decode("ascii").rstrip("=")
+    sig = hmac.new(
+        secret_key.encode("utf-8"),
+        encoded_payload.encode("ascii"),
+        hashlib.sha256,
+    ).hexdigest()
+    return f"{encoded_payload}.{sig}"
+
+
+def _decode_signed_upload_token(token: str, secret_key: str) -> dict[str, Any]:
+    parts = token.strip().split(".")
+    if len(parts) != 2 or not parts[0] or not parts[1]:
+        raise AppError(
+            code="INVALID_UPLOAD_TOKEN",
+            message="Token unggahan tidak valid.",
+            status_code=400,
+        )
+    encoded_payload, provided_sig = parts
+    expected_sig = hmac.new(
+        secret_key.encode("utf-8"),
+        encoded_payload.encode("ascii"),
+        hashlib.sha256,
+    ).hexdigest()
+    if not constant_time_compare(provided_sig, expected_sig):
+        raise AppError(
+            code="INVALID_UPLOAD_TOKEN",
+            message="Tanda tangan token unggahan tidak valid.",
+            status_code=400,
+        )
+    padded = encoded_payload + ("=" * ((4 - len(encoded_payload) % 4) % 4))
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+    except Exception as exc:
+        raise AppError(
+            code="INVALID_UPLOAD_TOKEN",
+            message="Payload token unggahan rusak.",
+            status_code=400,
+        ) from exc
+    if not isinstance(payload, dict):
+        raise AppError(
+            code="INVALID_UPLOAD_TOKEN",
+            message="Payload token unggahan tidak valid.",
+            status_code=400,
+        )
+    exp = int(payload.get("exp") or 0)
+    if exp < int(time.time()):
+        raise AppError(
+            code="UPLOAD_TOKEN_EXPIRED",
+            message="Sesi unggahan telah kedaluwarsa. Silakan ulangi proses unggah.",
+            status_code=400,
+        )
+    return payload
+
 
 JobEnqueuerFn = Callable[[UUID], Awaitable[str | None]]
 
@@ -114,13 +194,47 @@ class DocumentService:
         )
 
         safe_filename = sanitize_pdf_filename(filename)
+        await self.storage.upload_bytes(storage_key, file_bytes, content_type="application/pdf")
+
+        doc = await self._persist_validated_document(
+            workspace=workspace,
+            actor=actor,
+            document_id=document_id,
+            storage_key=storage_key,
+            safe_filename=safe_filename,
+            validated=validated,
+            title=title,
+            category=category,
+            document_number=document_number,
+            document_year=document_year,
+            ip_address=ip_address,
+            request_id=request_id,
+            cleanup_on_conflict=True,
+        )
+        return _to_document_public(doc)
+
+    async def _persist_validated_document(
+        self,
+        *,
+        workspace: Workspace,
+        actor: User,
+        document_id: UUID,
+        storage_key: str,
+        safe_filename: str,
+        validated: ValidatedPdfFile,
+        title: str | None,
+        category: str | None,
+        document_number: str | None,
+        document_year: int | None,
+        ip_address: str | None,
+        request_id: str | None,
+        cleanup_on_conflict: bool,
+    ) -> Document:
         resolved_title = (
             title.strip()
             if title and title.strip()
             else validated.pdf_metadata.get("title") or safe_filename.rsplit(".", 1)[0]
         )[:255]
-
-        await self.storage.upload_bytes(storage_key, file_bytes, content_type="application/pdf")
 
         doc = Document(
             id=document_id,
@@ -168,7 +282,8 @@ class DocumentService:
             await self.db.commit()
         except IntegrityError as exc:
             await self.db.rollback()
-            await self.storage.delete_object(storage_key)
+            if cleanup_on_conflict:
+                await self.storage.delete_object(storage_key)
             raise ConflictError(
                 code="DOCUMENT_DUPLICATE",
                 message="Dokumen PDF yang identik sudah ada di workspace ini.",
@@ -192,7 +307,180 @@ class DocumentService:
             await self.db.commit()
 
         await self.db.refresh(doc)
+        return doc
+
+    async def init_direct_upload(
+        self,
+        *,
+        workspace: Workspace,
+        actor: User,
+        payload: DirectUploadInitRequest,
+    ) -> DirectUploadInitResponse:
+        raw_base = os.path.basename(payload.filename.replace("\\", "/")).strip()
+        if "." not in raw_base or not raw_base.lower().endswith(".pdf"):
+            raise AppError(
+                code="INVALID_FILE_EXTENSION",
+                message="Hanya berkas berekstensi .pdf yang diperbolehkan.",
+                status_code=400,
+            )
+        if payload.content_type not in {"application/pdf", "application/octet-stream"}:
+            raise AppError(
+                code="INVALID_MIME_TYPE",
+                message="Hanya berkas berformat PDF yang didukung.",
+                status_code=400,
+            )
+        if payload.file_size_bytes > self.settings.max_upload_size_bytes:
+            raise PayloadTooLargeError(
+                message=(
+                    f"Ukuran berkas melebihi batas maksimal {self.settings.max_upload_size_mb} MB."
+                ),
+                details={
+                    "max_size_mb": self.settings.max_upload_size_mb,
+                    "actual_bytes": payload.file_size_bytes,
+                },
+            )
+
+        if payload.sha256_hash:
+            existing = await self.repo.get_active_by_sha256(payload.sha256_hash.lower())
+            if existing is not None:
+                raise ConflictError(
+                    code="DOCUMENT_DUPLICATE",
+                    message="Dokumen PDF yang identik sudah ada di workspace ini.",
+                    details={"existing_document_id": str(existing.id)},
+                )
+
+        document_id = uuid.uuid4()
+        safe_filename = sanitize_pdf_filename(payload.filename)
+        upload_nonce = uuid.uuid4().hex
+        prefix = "demo/" if workspace.is_demo else ""
+        pending_key = f"{prefix}workspaces/{workspace.id}/uploads/{document_id}/{upload_nonce}.pdf"
+        expires_in = _DIRECT_UPLOAD_TOKEN_TTL_SECONDS
+        token = _encode_signed_upload_token(
+            {
+                "document_id": str(document_id),
+                "workspace_id": str(workspace.id),
+                "actor_user_id": str(actor.id),
+                "storage_key": pending_key,
+                "filename": safe_filename,
+                "content_type": payload.content_type,
+                "file_size_bytes": payload.file_size_bytes,
+                "exp": int(time.time()) + expires_in,
+            },
+            self.settings.secret_key,
+        )
+        presigned_put_url = await self.storage.generate_presigned_upload_url(
+            pending_key,
+            content_type="application/pdf",
+            ttl_seconds=expires_in,
+        )
+        return DirectUploadInitResponse(
+            upload_token=token,
+            upload_url=presigned_put_url,
+            method="PUT",
+            headers={"Content-Type": "application/pdf"},
+            expires_in_seconds=expires_in,
+            max_size_bytes=self.settings.max_upload_size_bytes,
+        )
+
+    def _verify_upload_token_ownership(
+        self,
+        *,
+        token: str,
+        workspace: Workspace,
+        actor: User,
+    ) -> dict[str, Any]:
+        payload = _decode_signed_upload_token(token, self.settings.secret_key)
+        if str(payload.get("workspace_id")) != str(workspace.id):
+            raise ForbiddenError("Token unggahan tidak cocok dengan workspace aktif.")
+        if str(payload.get("actor_user_id")) != str(actor.id):
+            raise ForbiddenError("Token unggahan hanya dapat digunakan oleh pengunggah asli.")
+        return payload
+
+    async def complete_direct_upload(
+        self,
+        *,
+        workspace: Workspace,
+        actor: User,
+        payload: DirectUploadCompleteRequest,
+        ip_address: str | None,
+        request_id: str | None,
+    ) -> DocumentPublic:
+        token_data = self._verify_upload_token_ownership(
+            token=payload.upload_token,
+            workspace=workspace,
+            actor=actor,
+        )
+        storage_key = str(token_data["storage_key"])
+        document_id = UUID(str(token_data["document_id"]))
+        safe_filename = sanitize_pdf_filename(str(token_data["filename"]))
+
+        try:
+            file_bytes = await self.storage.download_bytes(storage_key)
+        except Exception as exc:
+            raise NotFoundError(
+                "Berkas unggahan tidak ditemukan di penyimpanan. Silakan unggah ulang."
+            ) from exc
+
+        try:
+            validated = validate_pdf_bytes(
+                data=file_bytes,
+                content_type="application/pdf",
+                settings=self.settings,
+                filename=safe_filename,
+            )
+            existing = await self.repo.get_active_by_sha256(validated.sha256_hash)
+            if existing is not None:
+                raise ConflictError(
+                    code="DOCUMENT_DUPLICATE",
+                    message="Dokumen PDF yang identik sudah ada di workspace ini.",
+                    details={"existing_document_id": str(existing.id)},
+                )
+        except Exception:
+            await self.storage.delete_object(storage_key)
+            raise
+
+        final_key = (
+            StorageService.build_demo_document_key(workspace.id, document_id, validated.sha256_hash)
+            if workspace.is_demo
+            else StorageService.build_workspace_document_key(
+                workspace.id, document_id, validated.sha256_hash
+            )
+        )
+        try:
+            await self.storage.upload_bytes(final_key, file_bytes, content_type="application/pdf")
+        finally:
+            await self.storage.delete_object(storage_key)
+
+        doc = await self._persist_validated_document(
+            workspace=workspace,
+            actor=actor,
+            document_id=document_id,
+            storage_key=final_key,
+            safe_filename=safe_filename,
+            validated=validated,
+            title=payload.title,
+            category=payload.category,
+            document_number=payload.document_number,
+            document_year=payload.document_year,
+            ip_address=ip_address,
+            request_id=request_id,
+            cleanup_on_conflict=True,
+        )
         return _to_document_public(doc)
+
+    async def abort_direct_upload(
+        self,
+        *,
+        workspace: Workspace,
+        actor: User,
+        upload_token: str,
+    ) -> None:
+        token_data = self._verify_upload_token_ownership(
+            token=upload_token,
+            workspace=workspace,
+            actor=actor,
+        )
+        await self.storage.delete_object(str(token_data["storage_key"]))
 
     async def list_documents(
         self,
