@@ -46,7 +46,8 @@ Aplikasi ini memungkinkan pengguna menyimpan dokumen PDF peraturan, SOP, dan keb
       <h3>Workspace, Ingesti &amp; Grounded AI</h3>
       <ul>
         <li><b>Auth &amp; Multi-Workspace</b>: Personal Workspace otomatis saat registrasi, Organization Workspace, undangan email + link penerimaan UI, sesi cookie <code>HttpOnly</code> + CSRF HMAC-SHA256, serta password hashing Argon2id.</li>
-        <li><b>Pipeline Ingesti PDF</b>: State machine <code>QUEUED → PARSING → CHUNKING → EMBEDDING → INDEXED / FAILED</code> via ARQ worker, validasi magic bytes <code>%PDF-</code>, chunking sadar struktur <code>BAB</code>/<code>Pasal</code>/<code>Ayat</code>, dan deteksi PDF scan murni vs campuran per halaman.</li>
+        <li><b>Pipeline Ingesti Multi-Format</b>: Mendukung PDF berbasis teks, DOCX, XLSX, dan TXT UTF-8; validasi magic bytes &amp; anti-makro VBA; chunking sadar struktur <code>BAB</code>/<code>Pasal</code>/<code>Ayat</code>; serta adapter OCR pluggable.</li>
+        <li><b>Pustaka Regulasi &amp; Compliance SOP</b>: Katalog regulasi Indonesia (<code>/app/regulations</code>), pemantauan dampak perubahan terhadap SOP, analisis kesenjangan + <i>human review</i> + checklist + ekspor laporan PDF/DOCX (<code>/app/compliance</code>).</li>
         <li><b>Hybrid RAG + Citation Verifier</b>: Pencarian <code>pgvector</code> + PostgreSQL FTS dual-config (<code>pg_catalog.indonesian</code> &amp; <code>pg_catalog.simple</code>) + RRF + Cross-Encoder Reranker + gerbang kecukupan bukti &amp; verifikasi klaim.</li>
         <li><b>Interactive PDF Citation Viewer</b>: Klik badge sitasi <code>[c1]</code> untuk membuka dokumen dari presigned URL privat berumur singkat dan langsung menuju halaman PDF terkait.</li>
       </ul>
@@ -55,8 +56,8 @@ Aplikasi ini memungkinkan pengguna menyimpan dokumen PDF peraturan, SOP, dan keb
       <h3>Keamanan, Demo Publik &amp; Ops Console</h3>
       <ul>
         <li><b>Isolasi Multi-Tenant &amp; RBAC</b>: Penegakan peran <code>WORKSPACE_OWNER</code>, <code>WORKSPACE_ADMIN</code>, dan <code>WORKSPACE_MEMBER</code> di backend serta suite uji anti-IDOR lintas workspace.</li>
-        <li><b>Public Interactive Demo</b>: Ruang demo publik terisolasi (<code>/demo</code>) tanpa login dengan rate limit berbasis IP agar pengunjung dapat menguji alur tanya-jawab bersitasi secara aman.</li>
-        <li><b>Ops Console &amp; Retrieval Inspector</b>: Pemantauan kesehatan sistem, antrean ingesti gagal/retry, jejak kandidat Hybrid RAG (<code>VECTOR</code>, <code>RRF</code>, <code>RERANK</code>) dengan redaksi konten privat untuk operator.</li>
+        <li><b>Public Demo, SaaS Plans &amp; Billing Gateway</b>: Ruang demo terisolasi (<code>/demo</code>), paket transparan (<code>/pricing</code>), kuota backend, serta integrasi checkout/webhook Midtrans &amp; Xendit (<code>/app/billing</code>).</li>
+        <li><b>Ops Console, Billing Admin &amp; Inspector</b>: Pemantauan kesehatan, ringkasan langganan Super Admin, antrean gagal/retry, dan jejak kandidat Hybrid RAG dengan redaksi konten privat.</li>
         <li><b>Golden Evaluation Suite</b>: 40 kasus evaluasi emas (<code>eval/</code>) yang membandingkan mode <code>VECTOR_ONLY</code>, <code>HYBRID_RRF</code>, dan <code>HYBRID_RRF_RERANK</code> secara repeatable.</li>
       </ul>
     </td>
@@ -98,7 +99,7 @@ PasalAI/
 │   ├── app/
 │   │   ├── ai/                  # Provider abstractions, PDF parser, legal chunker, retrieval, verifier
 │   │   ├── core/                # Config, DB, Redis, Storage S3/MinIO, Security, Rate limit, Logging
-│   │   ├── modules/             # auth, workspaces, documents, chat, demo, evaluation, admin
+│   │   ├── modules/             # auth, workspaces, documents, chat, demo, regulations, compliance, billing, evaluation, admin
 │   │   └── workers/             # ARQ WorkerSettings & ingestion_tasks
 │   ├── scripts/                 # Local E2E server runner & utilitas
 │   └── tests/                   # unit/, integration/, security/
@@ -155,8 +156,8 @@ docker compose up -d --build
 ## Hasil Verifikasi QA
 
 - **GitHub Actions CI (`5/5` jobs passing):** Terverifikasi di runner Ubuntu dengan PostgreSQL 16 + `pgvector`, FTS `pg_catalog.indonesian`, Redis 7 + uji live daemon **ARQ worker** (`worker_health_ping` &amp; heartbeat), MinIO, Mailpit SMTP, Playwright Chromium E2E, serta validasi `docker compose` &amp; build 3 image non-root (`backend`, `worker`, `frontend`).
-- **Backend Static, Audit &amp; Test Suite (`/backend`):** `ruff format --check .` &amp; `ruff check .` (`0` masalah), `mypy app` (`0` error di 74 berkas), serta `pytest` (`50 passed` untuk unit, security &amp; integration SQLite termasuk uji `INGESTION_MODE=inline`; suite penuh PG16/Redis/MinIO/Mailpit di [ci.yml](.github/workflows/ci.yml)).
-- **Frontend Build, Audit &amp; Test Suite (`/frontend`):** ESLint (`0` warnings/errors), `tsc --noEmit` (`0` error), Vitest `5.1.2` (`13 files / 23 tests passed`), `next build` (`22/22` static pages), serta `npm audit --omit=dev` &amp; `npm audit` penuh (`0 vulnerabilities`).
+- **Backend Static, Audit &amp; Test Suite (`/backend`):** `ruff format --check .` &amp; `ruff check .` (`0` masalah), `mypy app` (`0` error di 95 berkas), `uv export --frozen --no-hashes --no-dev`, serta `pytest` (`83 passed, 2 skipped` untuk unit, security &amp; integrasi lokal; suite PG16/Redis/MinIO/Mailpit di [ci.yml](.github/workflows/ci.yml)).
+- **Frontend Build, Audit &amp; Test Suite (`/frontend`):** ESLint (`0` warnings/errors), `tsc --noEmit` (`0` error), Vitest `5.1.2` (`15 files / 31 tests passed`), serta `next build` (`30/30` route/halaman).
 - **Playwright Chromium E2E:** Skenario penuh registrasi → unggah PDF 2 halaman → tunggu `INDEXED` → chat bersitasi → navigasi PDF Viewer ke Halaman 2 → verifikasi batas akses `/ops` (`1 passed`).
 - **Live-AI Golden Evaluation (40 Kasus, `HYBRID_RRF_RERANK`):** Terverifikasi pada `live_ai_stack` (`jina-embeddings-v3`, `jina-reranker-v2-base-multilingual`, `gemini-3.5-flash-lite`) dengan Recall@5 **`1.0000`**, MRR **`0.9483`**, NDCG@5 **`0.9646`**, Faithfulness **`0.9667`**, Citation Correctness **`0.9655`**, dan Abstention Accuracy **`0.9500`** ([eval/results/live_comparison.md](eval/results/live_comparison.md)).
 
@@ -167,6 +168,9 @@ docker compose up -d --build
 - [docs/README.md](docs/README.md) — Indeks dokumentasi Phase 0–7, keputusan produk terkunci &amp; assumptions register.
 - [docs/02-system-architecture.md](docs/02-system-architecture.md) — Arsitektur Modular Monolith, ARQ Worker &amp; isolasi multi-tenant.
 - [docs/07-ai-rag-pipeline.md](docs/07-ai-rag-pipeline.md) — Arsitektur Hybrid RAG, RRF, Evidence Gate &amp; Citation Verification.
+- [docs/PRODUCT_AUDIT.md](docs/PRODUCT_AUDIT.md) &amp; [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) — Audit v1.0 &amp; matriks status implementasi aktual.
+- [docs/PRODUCTION_CUTOVER_CHECKLIST.md](docs/PRODUCTION_CUTOVER_CHECKLIST.md) — Checklist migrasi DB, cutover produksi Vercel/Neon/Resend, dan aktivasi billing.
+- [CHANGELOG.md](CHANGELOG.md) — Catatan perubahan rilis PasalAI v1.0.0.
 - [eval/README.md](eval/README.md) — Metodologi &amp; runner evaluasi 40 kasus golden dataset.
 
 <div align="center">

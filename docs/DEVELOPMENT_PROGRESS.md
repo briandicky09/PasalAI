@@ -204,6 +204,47 @@ Log ini mencatat seluruh perubahan engineering inkremental yang telah diimplemen
 ---
 
 ## Pekerjaan Tersisa / Membutuhkan Aksi Pemilik & Konfigurasi Eksternal
-1. **Production Cutover di Vercel & Neon (`NEEDS OWNER ACTION`):** Ikuti `docs/PRODUCTION_CUTOVER_CHECKLIST.md` (`APP_ENV=production`, `EMAIL_DRIVER=resend|smtp`, aturan CORS `PUT` Neon Storage, `alembic upgrade head`, lalu merge `feat/email-verification` ke `main`).
+1. **Production Cutover di Vercel & Neon (`NEEDS OWNER ACTION`):** Ikuti `docs/PRODUCTION_CUTOVER_CHECKLIST.md` (`alembic upgrade head` di Neon `20261128_0002 -> 20261207_0003_v1 -> 20261207_0003`, merge `feat/email-verification`, `APP_ENV=production`, `EMAIL_DRIVER=resend|smtp`, aturan CORS `PUT` Neon Storage, serta kredensial live Midtrans/Xendit).
 2. **Live RAG Benchmark & OCR Corpus (`NEEDS EXTERNAL CONFIGURATION / DATASET`):** Jalankan ulang benchmark RAG pada PG16 + Jina/Gemini aktif serta `eval/ocr_benchmark.py` pada >= 15 dokumen scan Indonesia legal.
-3. **Customer Discovery & 5-Org Pilot (`NEEDS FOUNDER ACTION`):** Jalankan 8–10 wawancara dan pilot 5 organisasi sesuai `docs/CUSTOMER_DISCOVERY_AND_PILOT.md` sebelum masuk ke Phase 8 & 9.
+3. **Customer Discovery & 5-Org Pilot (`NEEDS FOUNDER ACTION`):** Jalankan 8–10 wawancara dan pilot 5 organisasi sesuai `docs/CUSTOMER_DISCOVERY_AND_PILOT.md` serta review hukum formal halaman kepercayaan.
+
+---
+
+## Ringkasan Sesi Rilis v1.0 — 7 Desember 2026
+
+### 16. v1.0 Product Audit, Architecture & Roadmap (`docs/audit`)
+- **Commit:** `93a7810` (`docs(audit): add v1.0 product audit, roadmap, technical architecture, and status matrix`)
+- **Berkas Baru:** `docs/PRODUCT_AUDIT.md`, `docs/ROADMAP_V1.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/IMPLEMENTATION_STATUS.md`.
+
+### 17. Self-Service Account Deletion, TXT Ingestion & Frontend Error Boundaries
+- **Status:** `VERIFIED`
+- **Commit:** `63f2082` (`feat(core): add account deletion, TXT document ingestion, and frontend error boundaries`)
+- **Ringkasan:** `POST /api/v1/auth/account/delete` (verifikasi sandi, transfer kepemilikan org, anonimisasi PII, revoke sesi) + UI `/app/settings`; dukungan dokumen `.txt` UTF-8 di validator, parser, storage, dan UI `/app/documents`; error boundaries `frontend/src/app/error.tsx` & `app/error.tsx`; `test_account_deletion_and_txt_ingestion.py`.
+- **Verifikasi:** Backend `79 passed, 2 skipped` (`ruff` & `mypy` 0 errors in 76 files); Frontend `15 files / 31 passed`, `next build` `26/26`, `tsc` `0`.
+
+### 18. Regulation Library, Change Tracking & SOP Impact Monitor (`20261207_0003_v1`)
+- **Status:** `VERIFIED`
+- **Commit:** `a230a49` (`feat(regulations): add regulation library, change tracking, and SOP impact monitor`)
+- **Ringkasan:** Penambahan 6 tabel v1.0 (`regulations`, `regulation_changes`, `compliance_analyses`, `compliance_checklist_items`, `workspace_subscriptions`, `payment_transactions` → 21 tabel total) melalui migrasi aditif `20261207_0003_v1` tanpa mengubah 15 tabel lama; katalog awal 6 regulasi inti + endpoint/UI `/app/regulations` + **Pantau Dampak SOP** (`/workspaces/{id}/regulations/impact`); `test_regulations_and_tracking.py`.
+- **Verifikasi:** Backend `80 passed, 2 skipped` (`ruff` & `mypy` 0 errors in 86 files); Frontend `15 files / 31 passed`, `next build` `27/27`, `tsc` `0`.
+
+### 19. SOP & Compliance Intelligence Workspace + Export PDF/DOCX
+- **Status:** `VERIFIED`
+- **Commit:** `d8deab3` (`feat(compliance): add SOP compliance analysis, checklists, and PDF/DOCX report export`)
+- **Ringkasan:** Modul `compliance` (`models`, `schemas`, `service`, `exporter`, `router`), analisis kesenjangan SOP vs regulasi + alur *human review*, checklist kepatuhan lengkap, ekspor PDF/DOCX ber-disclaimer AI, halaman `/app/compliance`, dan `test_compliance_workspace.py`.
+- **Verifikasi:** Backend `81 passed, 2 skipped` (`ruff` & `mypy` 0 errors in 90 files); Frontend `15 files / 31 passed`, `next build` `28/28`, `tsc` `0`.
+
+### 20. SaaS Plans, Quotas, Midtrans/Xendit Billing & Super Admin Billing Console
+- **Status:** `VERIFIED` (Sandbox & cryptographic webhook checks; live gateway activation requires owner keys)
+- **Commits:** `14cea5d` (`feat(billing): add SaaS plans, quota enforcement, and Midtrans/Xendit webhook billing`), `4bb1726` (`feat(admin): add Super Admin subscription and billing overview console`), `891b6ce` (`chore(config): remove duplicate payment provider validation block`)
+- **Ringkasan:**
+  - Paket `FREE`, `PRO`, `TEAM`, `ENTERPRISE` (`GET /api/v1/billing/plans`), penegakan kuota backend `402 QUOTA_EXCEEDED` (dokumen, kueri AI bulanan, anggota workspace), checkout idempoten + verifikasi webhook Midtrans (`SHA-512`) & Xendit (`x-callback-token`), detail invoice, halaman `/pricing` & `/app/billing`.
+  - Endpoint `GET /api/v1/ops/billing-overview` (strict `SUPER_ADMIN`) & tab `Langganan & Tagihan` di `/ops/admin`.
+  - Pengujian terintegrasi: `test_billing_subscriptions_and_webhooks.py`, `test_ops_admin_billing.py`.
+- **Verifikasi:** Backend `83 passed, 2 skipped` (`ruff` & `mypy` 0 errors in 95 files); Frontend `15 files / 31 passed`, `next build` `30/30`, `tsc` `0`.
+
+### 21. Linearisasi Rantai Migrasi Branch `feat/email-verification`
+- **Status:** `VERIFIED ON ISOLATED BRANCH`
+- **Branch & Commit:** `feat/email-verification` @ `031a4c8` (`chore(db): chain email verification migration cleanly after v1.0 schema`)
+- **Ringkasan:** Menggabungkan `main` ke `feat/email-verification` dan menyambungkan `down_revision` migrasi `20261207_0003` ke `"20261207_0003_v1"` sehingga `uv run alembic heads` menghasilkan tepat 1 head linier (`20261207_0003`).
+- **Verifikasi di Branch:** Backend `84 passed, 2 skipped` (`ruff` 133 files & `mypy` 95 files 0 errors); Frontend `15 files / 31 passed`, `next build` `31/31` (termasuk `/verify-email`), `tsc` `0`.
