@@ -24,6 +24,7 @@ from app.core.security import constant_time_compare
 from app.core.storage import BaseStorageService, StorageService
 from app.db.base import utc_now
 from app.modules.auth.models import User
+from app.modules.billing.service import enforce_document_quota
 from app.modules.documents.models import Document, IngestionJob
 from app.modules.documents.repository import DocumentRepository
 from app.modules.documents.schemas import (
@@ -183,6 +184,8 @@ class DocumentService:
                 message="Dokumen yang identik sudah ada di workspace ini.",
                 details={"existing_document_id": str(existing.id)},
             )
+
+        await enforce_document_quota(self.db, workspace.id, is_demo=workspace.is_demo)
 
         ext = f".{validated.source_format}"
         document_id = uuid.uuid4()
@@ -347,6 +350,8 @@ class DocumentService:
                     details={"existing_document_id": str(existing.id)},
                 )
 
+        await enforce_document_quota(self.db, workspace.id, is_demo=workspace.is_demo)
+
         document_id = uuid.uuid4()
         safe_filename = sanitize_document_filename(payload.filename, default_ext=ext)
         upload_nonce = uuid.uuid4().hex
@@ -435,6 +440,7 @@ class DocumentService:
                     message="Dokumen yang identik sudah ada di workspace ini.",
                     details={"existing_document_id": str(existing.id)},
                 )
+            await enforce_document_quota(self.db, workspace.id, is_demo=workspace.is_demo)
         except Exception:
             await self.storage.delete_object(storage_key)
             raise

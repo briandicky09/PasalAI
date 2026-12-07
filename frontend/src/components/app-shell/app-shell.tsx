@@ -9,6 +9,7 @@ import {
   BookOpen,
   Building2,
   ClipboardCheck,
+  CreditCard,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -47,6 +48,7 @@ const NAV_ITEMS = [
   { href: "/app/regulations", label: "Pustaka Regulasi", icon: BookOpen, exact: false },
   { href: "/app/compliance", label: "Kepatuhan & SOP", icon: ClipboardCheck, exact: false },
   { href: "/app/workspace", label: "Ruang Kerja & Anggota", icon: Users, exact: false },
+  { href: "/app/billing", label: "Paket & Tagihan", icon: CreditCard, exact: false },
   { href: "/app/settings", label: GLOSSARY.settings, icon: Settings, exact: false },
 ];
 

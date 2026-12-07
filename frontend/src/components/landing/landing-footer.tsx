@@ -45,6 +45,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     title: "Informasi & Legal",
     links: [
       { label: "Cara Kerja PasalAI", href: "#fitur" },
+      { label: "Paket & Harga", href: "/pricing" },
       { label: "Batas Ukuran & Halaman", href: "#dark-zone-start" },
       { label: "Cek Status Layanan", href: "/api/health" },
       { label: "Ketentuan Layanan", href: "/terms" },
