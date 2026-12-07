@@ -115,9 +115,95 @@ Log ini mencatat seluruh perubahan engineering inkremental yang telah diimplemen
 
 ---
 
-## Pekerjaan Tersisa / Membutuhkan Konfigurasi Eksternal
-1. **Production Environment di Vercel (`NEEDS EXTERNAL CONFIGURATION`):** Konfigurasikan penyedia SMTP produksi (`EMAIL_DRIVER=smtp` + domain terverifikasi), ubah `APP_ENV=production` pada Vercel untuk mematikan `/api/docs`, konfigurasikan CORS `PUT` pada Neon Object Storage untuk direct presigned PUT dari browser, dan sinkronkan deployment produksi terbaru ke commit `main`.
-2. **Email Verification & Account Security (`NOT IMPLEMENTED / NEXT`):** Migrasi `email_verified_at`, token verifikasi email satu kali pakai, serta flow konfirmasi pendaftaran.
-3. **OCR Scanned PDFs & Multi-Format DOCX/XLSX (`DEFERRED TO PHASE 4`):** Benchmark PaddleOCR vs Google Document AI vs Mistral OCR dengan 15 dokumen legal/SOP hasil scan Indonesia yang sah, lalu worker OCR + ingestion `.docx`/`.xlsx`.
-4. **Live RAG Benchmark & `golden-v2.0` (`NEEDS LIVE API KEYS / PG16`):** Re-benchmark latency & ablation (`VECTOR_ONLY`, `FTS_ONLY`, `HYBRID_RRF`, `HYBRID_RRF_RERANK`) pada PostgreSQL 16 + live AI stack untuk memverifikasi penurunan P50 dari baseline 21.36s menuju target `< 8s`.
-5. **Customer Discovery & Pilot (`NEEDS FOUNDER ACTION`):** 8–10 wawancara tim HR/konsultan legal & uji pilot minimal 5 organisasi sebelum membangun sistem billing/subscription.
+### 7. Resend Transactional Email Provider & HTML/Text Templates
+- **Status:** `VERIFIED`
+- **Commit:** `9bcc448` (`feat(email): add Resend transactional email provider and HTML/text templates`)
+- **Berkas Diubah:** `backend/app/core/config.py`, `backend/app/core/email.py`, `backend/app/modules/{auth,workspaces}/service.py`, `.env.example`, `backend/tests/unit/test_email_providers.py`, `backend/tests/security/test_phase7_security_hardening.py`
+- **Ringkasan Perubahan:**
+  - Menambahkan `ResendEmailProvider` (`POST /emails` via `httpx.AsyncClient` dengan retry `429/5xx`, logging terstruktur tanpa bocor rahasia), `render_transactional_email()` (HTML aman + teks biasa) untuk reset sandi dan undangan, serta validasi `RESEND_API_KEY` pada mode staging/production.
+  - Menyelaraskan default `auth_limit=200` pada `_make_security_app` agar suite integrasi+security tidak bentrok kuota Redis lokal pada jendela 60 detik yang sama.
+- **Pengujian & Hasil Aktual:** `ruff` (`0` errors), `mypy app` (`0` errors), `uv export --frozen --no-hashes --no-dev` (exit `0`), `pytest` → **67 passed, 2 skipped**.
+
+---
+
+### 8. Unified DOCX & XLSX Structured Ingestion Pipeline
+- **Status:** `VERIFIED`
+- **Commit:** `f2b6e5d` (`feat(documents): add unified DOCX and XLSX structured ingestion pipeline`)
+- **Berkas Diubah:** `backend/pyproject.toml`, `backend/uv.lock`, `backend/app/ai/parser.py`, `backend/app/core/storage.py`, `backend/app/modules/documents/{validator.py,service.py}`, `backend/app/workers/ingestion_tasks.py`, `frontend/src/lib/api/documents.ts`, `frontend/src/app/app/{documents,chat}/page.tsx`, `backend/tests/{unit/test_multiformat_ingestion.py,integration/test_multiformat_upload.py}`
+- **Ringkasan Perubahan:**
+  - Menambahkan `python-docx` (`1.2.0`) dan `openpyxl` (`3.1.5`) beserta lockfile `uv.lock`.
+  - Validasi aman DOCX & XLSX (magic bytes `PK\x03\x04`, pemeriksaan struktur XML, penolakan makro VBA/ekstensi `.xlsm`/`.docm`/`.doc`/`.xls`, batas zip-bomb 50 MB), parser DOCX (heading, paragraf, daftar, tabel) dan parser XLSX (`read_only=True, data_only=True`, provenance per sheet/baris/header), dukungan UI upload/filter format + fallback aman sitasi non-PDF.
+- **Pengujian & Hasil Aktual:** Backend `pytest` → **70 passed, 2 skipped** (`ruff` & `mypy` 0 error); Frontend `lint` (`0`), `tsc` (`0`), `vitest` (**14 files / 29 passed**), `next build` (`26/26` halaman).
+
+---
+
+### 9. Citation-Backed PDF & DOCX Chat Session Report Export
+- **Status:** `VERIFIED`
+- **Commit:** `16d2208` (`feat(export): add citation-backed PDF and DOCX session report export`)
+- **Berkas Diubah:** `backend/app/modules/chat/{exporter.py,service.py,router.py}`, `frontend/src/lib/api/chat.ts`, `frontend/src/app/app/chat/page.tsx`, `backend/tests/integration/test_chat_export_and_feedback.py`
+- **Ringkasan Perubahan:**
+  - Menambahkan `GET /workspaces/{workspace_id}/chat/sessions/{session_id}/export?format=pdf|docx` terisolasi workspace & pemilik sesi, lengkap dengan riwayat tanya jawab, sitasi bernomor, kutipan sumber, catatan abstention, serta kotak **Disclaimer Batasan AI**, plus tombol `Ekspor PDF` / `Ekspor DOCX` di `/app/chat`.
+- **Pengujian & Hasil Aktual:** Backend `pytest` → **71 passed, 2 skipped** (`ruff` & `mypy` 0 error); Frontend `lint` (`0`), `tsc` (`0`), `vitest` (**14 files / 29 passed**), `next build` (`26/26`).
+
+---
+
+### 10. Tenant-Isolated Citation & Answer Feedback API + UI
+- **Status:** `VERIFIED`
+- **Commit:** `4ded10b` (`feat(feedback): add tenant-isolated citation and answer feedback API and UI`)
+- **Berkas Diubah:** `backend/app/modules/chat/{schemas.py,service.py,router.py}`, `frontend/src/lib/api/chat.ts`, `frontend/src/app/app/chat/page.tsx`, `backend/tests/integration/test_chat_export_and_feedback.py`
+- **Ringkasan Perubahan:**
+  - Menambahkan `POST` & `GET /workspaces/{workspace_id}/chat/messages/{message_id}/feedback` (zero-migration live-safe persistence pada tabel `audit_logs` ber-`workspace_id`, memvalidasi kepemilikan pesan & `citation_id`, rate-limited) beserta tombol umpan balik ringkas (`Membantu`, `Kurang Tepat`, `Sitasi Salah`, `Bukti Kurang`).
+- **Pengujian & Hasil Aktual:** Backend `pytest` → **72 passed, 2 skipped** (`ruff` & `mypy` 0 error); Frontend `vitest` (**14 files / 29 passed**), `next build` (`26/26`).
+
+---
+
+### 11. First-Run Workspace Onboarding Guide
+- **Status:** `VERIFIED`
+- **Commit:** `c60583c` (`feat(ux): add first-run workspace onboarding guide on /app`)
+- **Berkas Diubah:** `frontend/src/components/app-shell/workspace-onboarding-card.tsx`, `frontend/src/app/app/page.tsx`, `frontend/tests/workspace-onboarding.test.tsx`
+- **Ringkasan Perubahan:**
+  - Menambahkan panduan 4 langkah dapat ditutup (`localStorage`) pada dashboard `/app` saat jumlah dokumen workspace `0`, beserta tautan langsung ke upload, chat AI, `/ai-disclaimer`, dan `/demo`.
+- **Pengujian & Hasil Aktual:** Frontend `lint` (`0`), `tsc` (`0`), `vitest` → **15 files / 31 passed**, `next build` (`26/26`).
+
+---
+
+### 12. Automated Non-Production Backup & Restore Integrity Verification
+- **Status:** `VERIFIED (Non-Production)`
+- **Commit:** `f58d205` (`test(ops): add non-production backup and restore integrity verification`)
+- **Berkas Diubah:** `backend/tests/integration/test_backup_restore_integrity.py`, `docs/BACKUP_RESTORE.md`
+- **Ringkasan Perubahan:**
+  - Menambahkan uji integrasi snapshot online SQLite + direktori object storage + manifest SHA-256 ke lingkungan terpisah, memverifikasi kecocokan 100% jumlah baris 9 tabel inti, integritas FK `workspace_id`, dan checksum biner dokumen.
+- **Pengujian & Hasil Aktual:** Backend `pytest` → **73 passed, 2 skipped** (`ruff` & `mypy` 0 error).
+
+---
+
+### 13. Pluggable OCR Adapter Architecture & Benchmark Harness
+- **Status:** `VERIFIED (Adapter & Fallback Engine)` / `NEEDS CORPUS + CREDENTIALS` (untuk benchmark 15 PDF scan nyata)
+- **Commit:** `02b0faa` (`feat(ocr): add pluggable OCR adapter interface and benchmark harness`)
+- **Berkas Diubah:** `backend/app/core/config.py`, `backend/app/ai/ocr.py`, `backend/app/workers/ingestion_tasks.py`, `eval/ocr_benchmark.py`, `.env.example`, `backend/tests/unit/test_ocr_pipeline.py`
+- **Ringkasan Perubahan:**
+  - Menambahkan kontrak `BaseOCRProvider` (`DisabledOCRProvider` default, `MistralOCRProvider`, `GoogleDocumentAIOCRProvider`, `PaddleLocalOCRProvider`), integrasi fallback OCR terisolasi pada `IngestionProcessor` dengan provenance `doc.pdf_metadata["ocr"]` + sanitasi teks tidak tepercaya, serta harness CLI `eval/ocr_benchmark.py` (CER/WER Levenshtein, p50/p95 latensi, estimasi biaya).
+- **Pengujian & Hasil Aktual:** Backend `pytest` → **77 passed, 2 skipped** (`ruff` & `mypy` 0 error di 76 file sumber).
+
+---
+
+### 14. Email Verification Workflow & Reversible Alembic Migration `0003` *(Branch `feat/email-verification`)*
+- **Status:** `VERIFIED ON ISOLATED BRANCH — READY TO MERGE AFTER ALEMBIC UPGRADE HEAD`
+- **Branch & Commit:** `feat/email-verification` @ **`47045b8`** (`feat(auth): implement email verification workflow with reversible Alembic migration`)
+- **Alasan Pemisahan Branch:** Vercel melakukan auto-deploy setiap push ke `main` terhadap Neon Postgres produksi tanpa menjalankan `alembic upgrade head`. Memisahkan migrasi ke `feat/email-verification` mencegah error `UndefinedColumnError` pada layanan live sebelum migrasi DB dijalankan oleh pemilik.
+- **Berkas Diubah:** `backend/alembic/versions/20261207_0003_add_email_verification.py`, `backend/app/core/config.py`, `backend/app/modules/auth/{models,schemas,repository,service,router}.py`, `backend/tests/integration/{test_email_verification.py,test_phase2_auth_workspace.py}`, `frontend/src/lib/api/auth.ts`, `frontend/src/app/verify-email/page.tsx`, `frontend/src/components/app-shell/app-shell.tsx`
+- **Pengujian & Hasil Aktual di `feat/email-verification`:** Backend `ruff`, `mypy app` (`0` errors in 76 files), `uv export --frozen`, `pytest` → **78 passed, 2 skipped**; Frontend `lint` (`0`), `tsc` (`0`), `vitest` → **15 files / 31 passed**, `next build` → **27/27** halaman statis (termasuk `/verify-email`).
+
+---
+
+### 15. Customer Discovery Kit & Production Cutover Checklist
+- **Status:** `VERIFIED (Documentation Ready)`
+- **Berkas Baru:** `docs/CUSTOMER_DISCOVERY_AND_PILOT.md`, `docs/PRODUCTION_CUTOVER_CHECKLIST.md`
+- **Catatan Jujur:** `0` wawancara pelanggan dilakukan, `0` pilot organisasi aktif, benchmark live PG16 RAG dan benchmark OCR 15 dokumen scan tetap berstatus `NEEDS EXTERNAL CONFIGURATION / CORPUS`, dan Phase 8 (Billing) + Phase 9 (`pasal-kit` OSS extraction) tetap `DEFERRED` menunggu validasi *willingness-to-pay*.
+
+---
+
+## Pekerjaan Tersisa / Membutuhkan Aksi Pemilik & Konfigurasi Eksternal
+1. **Production Cutover di Vercel & Neon (`NEEDS OWNER ACTION`):** Ikuti `docs/PRODUCTION_CUTOVER_CHECKLIST.md` (`APP_ENV=production`, `EMAIL_DRIVER=resend|smtp`, aturan CORS `PUT` Neon Storage, `alembic upgrade head`, lalu merge `feat/email-verification` ke `main`).
+2. **Live RAG Benchmark & OCR Corpus (`NEEDS EXTERNAL CONFIGURATION / DATASET`):** Jalankan ulang benchmark RAG pada PG16 + Jina/Gemini aktif serta `eval/ocr_benchmark.py` pada >= 15 dokumen scan Indonesia legal.
+3. **Customer Discovery & 5-Org Pilot (`NEEDS FOUNDER ACTION`):** Jalankan 8–10 wawancara dan pilot 5 organisasi sesuai `docs/CUSTOMER_DISCOVERY_AND_PILOT.md` sebelum masuk ke Phase 8 & 9.
