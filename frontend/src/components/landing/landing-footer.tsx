@@ -42,11 +42,15 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     ],
   },
   {
-    title: "Informasi",
+    title: "Informasi & Legal",
     links: [
       { label: "Cara Kerja PasalAI", href: "#fitur" },
       { label: "Batas Ukuran & Halaman", href: "#dark-zone-start" },
       { label: "Cek Status Layanan", href: "/api/health" },
+      { label: "Ketentuan Layanan", href: "/terms" },
+      { label: "Kebijakan Privasi", href: "/privacy" },
+      { label: "Penafian AI", href: "/ai-disclaimer" },
+      { label: "Retensi Data", href: "/data-retention" },
     ],
   },
   {
