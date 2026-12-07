@@ -157,6 +157,9 @@ class StorageService:
         elif lowered.endswith(".xlsx"):
             content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             disposition = "attachment"
+        elif lowered.endswith(".txt"):
+            content_type = "text/plain; charset=utf-8"
+            disposition = "attachment"
         else:
             content_type = "application/pdf"
             disposition = "inline"

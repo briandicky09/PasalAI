@@ -72,6 +72,10 @@ class ChangePasswordRequest(BaseModel):
         return _validate_password_strength(value)
 
 
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
 class UserPublic(BaseModel):
     id: UUID
     email: str

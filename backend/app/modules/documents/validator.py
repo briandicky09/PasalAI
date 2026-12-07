@@ -16,17 +16,20 @@ from app.core.exceptions import AppError, PayloadTooLargeError, ValidationAppErr
 PDF_MIME = "application/pdf"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+TXT_MIME = "text/plain"
 
 SUPPORTED_EXTENSIONS: dict[str, tuple[str, str]] = {
     ".pdf": ("pdf", PDF_MIME),
     ".docx": ("docx", DOCX_MIME),
     ".xlsx": ("xlsx", XLSX_MIME),
+    ".txt": ("txt", TXT_MIME),
 }
 
 SUPPORTED_MIME_MAP: dict[str, tuple[str, str]] = {
     PDF_MIME: ("pdf", ".pdf"),
     DOCX_MIME: ("docx", ".docx"),
     XLSX_MIME: ("xlsx", ".xlsx"),
+    TXT_MIME: ("txt", ".txt"),
 }
 
 BLOCKED_MACRO_OR_LEGACY_EXTENSIONS = {".xlsm", ".docm", ".pptm", ".doc", ".xls"}
@@ -86,7 +89,9 @@ def resolve_document_format(
         if ext not in SUPPORTED_EXTENSIONS:
             raise AppError(
                 code="INVALID_FILE_EXTENSION",
-                message="Hanya berkas berekstensi .pdf, .docx, atau .xlsx yang diperbolehkan.",
+                message=(
+                    "Hanya berkas berekstensi .pdf, .docx, .xlsx, atau .txt yang diperbolehkan."
+                ),
                 status_code=400,
             )
         source_format, canonical_mime = SUPPORTED_EXTENSIONS[ext]
@@ -324,6 +329,43 @@ def validate_document_bytes(
             },
             mime_type=canonical_mime,
             source_format="docx",
+        )
+
+    if source_format == "txt":
+        if b"\x00" in data:
+            raise AppError(
+                code="INVALID_TXT",
+                message="Berkas TXT mengandung data biner yang tidak valid.",
+                status_code=400,
+            )
+        try:
+            decoded_txt = data.decode("utf-8-sig")
+        except UnicodeDecodeError as exc:
+            raise AppError(
+                code="INVALID_TXT",
+                message="Berkas TXT wajib menggunakan encoding UTF-8 yang valid.",
+                status_code=400,
+            ) from exc
+        stripped_txt = decoded_txt.strip()
+        if not stripped_txt:
+            raise AppError(
+                code="EMPTY_FILE",
+                message="Berkas TXT kosong dan tidak dapat diproses.",
+                status_code=400,
+            )
+        line_count = len(stripped_txt.splitlines())
+        virtual_pages = max(1, (len(stripped_txt) // 2600) + 1)
+        return ValidatedPdfFile(
+            sha256_hash=sha256_hash,
+            file_size_bytes=len(data),
+            page_count=virtual_pages,
+            pdf_metadata={
+                "source_format": "txt",
+                "line_count": line_count,
+                "char_count": len(stripped_txt),
+            },
+            mime_type=canonical_mime,
+            source_format="txt",
         )
 
     # source_format == "xlsx"

@@ -443,6 +443,87 @@ def parse_xlsx_document(
     )
 
 
+def parse_txt_document(
+    data: bytes,
+    *,
+    max_extracted_chars: int = 2_000_000,
+    chars_per_virtual_page: int = 2600,
+) -> ParsedPdfDocument:
+    """Mengekstrak dokumen teks UTF-8 polos menjadi halaman virtual terstruktur."""
+    if b"\x00" in data:
+        raise PdfParseError(
+            code="INVALID_TXT",
+            user_message="Berkas TXT mengandung byte biner tidak valid.",
+            internal_detail="TXT contained NUL byte.",
+        )
+    try:
+        decoded = data.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise PdfParseError(
+            code="INVALID_TXT_ENCODING",
+            user_message="Berkas TXT wajib menggunakan encoding UTF-8 yang valid.",
+            internal_detail=f"TXT UTF-8 decode failed: {exc}",
+        ) from exc
+
+    text = decoded.replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not text or _clean_meaningful_chars(text) == 0:
+        raise PdfParseError(
+            code="EMPTY_TEXT_CONTENT",
+            user_message="Berkas TXT kosong dan tidak memiliki teks yang dapat diproses.",
+            internal_detail="TXT contained 0 meaningful characters.",
+        )
+    if len(text) > max_extracted_chars:
+        raise PdfParseError(
+            code="DOCUMENT_TEXT_LIMIT_EXCEEDED",
+            user_message="Jumlah teks di dalam dokumen TXT melebihi batas pemrosesan aman.",
+            internal_detail=f"TXT length {len(text)} exceeded {max_extracted_chars} chars.",
+        )
+
+    pages: list[ParsedPage] = []
+    current_lines: list[str] = []
+    current_chars = 0
+
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if current_lines and current_chars + len(line) > chars_per_virtual_page:
+            joined = "\n".join(current_lines)
+            pages.append(
+                ParsedPage(
+                    page_number=len(pages) + 1,
+                    text=joined,
+                    meaningful_char_count=_clean_meaningful_chars(joined),
+                    is_scanned=False,
+                    blocks=[],
+                )
+            )
+            current_lines = []
+            current_chars = 0
+        current_lines.append(line)
+        current_chars += len(line) + 1
+
+    if current_lines:
+        joined = "\n".join(current_lines)
+        pages.append(
+            ParsedPage(
+                page_number=len(pages) + 1,
+                text=joined,
+                meaningful_char_count=_clean_meaningful_chars(joined),
+                is_scanned=False,
+                blocks=[],
+            )
+        )
+
+    return ParsedPdfDocument(
+        total_pages=len(pages),
+        pages=pages,
+        text_pages_count=len(pages),
+        scanned_pages=[],
+        partial_scan_warning=False,
+    )
+
+
 def parse_document_bytes(
     data: bytes,
     *,
@@ -450,7 +531,7 @@ def parse_document_bytes(
     filename: str | None = None,
     min_meaningful_chars_per_page: int = 30,
 ) -> ParsedPdfDocument:
-    """Dispatcher parser terpadu untuk dokumen PDF, DOCX, dan XLSX."""
+    """Dispatcher parser terpadu untuk dokumen PDF, DOCX, XLSX, dan TXT."""
     lowered_name = (filename or "").strip().lower()
     lowered_mime = (mime_type or "").strip().lower()
 
@@ -465,6 +546,9 @@ def parse_document_bytes(
         or lowered_name.endswith(".xlsx")
     ):
         return parse_xlsx_document(data)
+
+    if lowered_mime.startswith("text/plain") or lowered_name.endswith(".txt"):
+        return parse_txt_document(data)
 
     return parse_pdf_document(
         data,
