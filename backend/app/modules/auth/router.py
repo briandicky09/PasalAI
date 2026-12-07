@@ -18,9 +18,11 @@ from app.modules.auth.schemas import (
     ProfileResponse,
     RegisterRequest,
     RegisterResponse,
+    ResendVerificationRequest,
     ResetPasswordRequest,
     SessionListResponse,
     UpdateProfileRequest,
+    VerifyEmailRequest,
 )
 from app.modules.auth.service import AuthService
 
@@ -203,6 +205,69 @@ async def reset_password(
     return GenericMessageResponse(
         status="password_reset",
         message="Kata sandi berhasil diperbarui. Silakan masuk kembali.",
+    )
+
+
+@router.post("/verify-email", response_model=ProfileResponse)
+async def verify_email(
+    payload: VerifyEmailRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    email_provider: BaseEmailProvider = Depends(get_email_provider),
+) -> ProfileResponse:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="auth_verify_email",
+        limit=settings.auth_rate_limit_per_minute,
+    )
+    _, ip_address, request_id = _request_meta(request)
+    service = AuthService(db, settings, email_provider)
+    verified_user = await service.verify_email(
+        payload.token, ip_address=ip_address, request_id=request_id
+    )
+    return ProfileResponse(user=verified_user)
+
+
+@router.post(
+    "/resend-verification",
+    response_model=GenericMessageResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def resend_verification(
+    payload: ResendVerificationRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    email_provider: BaseEmailProvider = Depends(get_email_provider),
+) -> GenericMessageResponse:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="auth_resend_verification",
+        limit=settings.auth_rate_limit_per_minute,
+    )
+    account_digest = hashlib.sha256(str(payload.email).strip().lower().encode("utf-8")).hexdigest()[
+        :16
+    ]
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="auth_resend_verification_account",
+        limit=settings.auth_rate_limit_per_minute,
+        subject_key=account_digest,
+    )
+    _, ip_address, request_id = _request_meta(request)
+    service = AuthService(db, settings, email_provider)
+    await service.resend_verification(payload.email, ip_address=ip_address, request_id=request_id)
+    return GenericMessageResponse(
+        status="accepted",
+        message=(
+            "Jika email terdaftar dan belum terverifikasi, tautan verifikasi baru telah diproses."
+        ),
     )
 
 

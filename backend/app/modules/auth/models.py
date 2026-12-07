@@ -15,6 +15,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
             "platform_role IN ('USER', 'PLATFORM_OPERATOR', 'SUPER_ADMIN')",
             name="platform_role_valid",
         ),
+        Index("ix_users_email_verification_token_hash", "email_verification_token_hash"),
     )
 
     email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
@@ -34,6 +35,18 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     password_reset_token_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     password_reset_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    email_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    email_verification_token_hash: Mapped[str | None] = mapped_column(
+        String(128),
+        nullable=True,
+    )
+    email_verification_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
     )

@@ -14,6 +14,7 @@ from app.core.exceptions import (
     NotFoundError,
     UnauthorizedError,
 )
+from app.core.logging import get_logger, sanitize_error_string
 from app.core.security import (
     derive_csrf_token,
     generate_secure_token,
@@ -41,6 +42,8 @@ from app.modules.auth.schemas import (
 from app.modules.workspaces.models import AuditLog, Workspace, WorkspaceMember
 from app.modules.workspaces.rbac import WorkspaceRole, WorkspaceType
 
+logger = get_logger(__name__)
+
 
 def _to_user_public(user: User) -> UserPublic:
     return UserPublic(
@@ -49,6 +52,8 @@ def _to_user_public(user: User) -> UserPublic:
         full_name=user.full_name,
         platform_role=user.platform_role,
         is_active=user.is_active,
+        email_verified=user.email_verified_at is not None,
+        email_verified_at=user.email_verified_at,
         created_at=user.created_at,
     )
 
@@ -162,11 +167,16 @@ class AuthService:
             )
 
         pw_hash = hash_password(payload.password)
+        raw_verify_token = generate_secure_token(32)
         try:
             user = await self.repo.create_user(
                 email=payload.email,
                 full_name=payload.full_name,
                 password_hash=pw_hash,
+            )
+            user.email_verification_token_hash = hash_token_sha256(raw_verify_token)
+            user.email_verification_expires_at = utc_now() + timedelta(
+                hours=self.settings.email_verification_ttl_hours
             )
 
             personal_ws = Workspace(
@@ -212,6 +222,8 @@ class AuthService:
 
         await self.db.refresh(user)
         await self.db.refresh(personal_ws)
+
+        await self._dispatch_verification_email(user, raw_verify_token)
 
         response = RegisterResponse(
             user=_to_user_public(user),
@@ -406,6 +418,95 @@ class AuthService:
             request_id=request_id,
         )
         await self.db.commit()
+
+    async def _dispatch_verification_email(self, user: User, raw_token: str) -> None:
+        verify_url = f"{self.settings.frontend_base_url.rstrip('/')}/verify-email?token={raw_token}"
+        text_body, html_body = render_transactional_email(
+            title="Verifikasi Alamat Email PasalAI",
+            intro=(
+                f"Halo {user.full_name}, klik tombol di bawah untuk memverifikasi alamat email "
+                "akun PasalAI Anda."
+            ),
+            cta_label="Verifikasi Email Sekarang",
+            cta_url=verify_url,
+            footer_note=(
+                "Tautan verifikasi berlaku selama "
+                f"{self.settings.email_verification_ttl_hours} jam."
+            ),
+        )
+        try:
+            await self.email_provider.send_email(
+                to_email=user.email,
+                subject="Verifikasi Email Akun PasalAI",
+                body_text=text_body,
+                action_url=verify_url,
+                html_body=html_body,
+            )
+        except Exception as exc:
+            logger.warning(
+                "verification_email_dispatch_failed",
+                error=sanitize_error_string(f"{type(exc).__name__}: {exc}", max_len=240),
+            )
+
+    async def verify_email(
+        self,
+        token: str,
+        *,
+        ip_address: str | None,
+        request_id: str | None,
+    ) -> UserPublic:
+        token_hash = hash_token_sha256(token)
+        user = await self.repo.get_user_by_verification_token_hash(token_hash)
+        if user is None or not user.is_active:
+            raise AppError(
+                code="INVALID_VERIFICATION_TOKEN",
+                message="Token verifikasi email tidak valid atau sudah kedaluwarsa.",
+                status_code=400,
+            )
+
+        user.email_verified_at = utc_now()
+        user.email_verification_token_hash = None
+        user.email_verification_expires_at = None
+        self._add_audit_log(
+            actor_user_id=user.id,
+            workspace_id=None,
+            action="EMAIL_VERIFIED",
+            resource_type="user",
+            resource_id=user.id,
+            ip_address=ip_address,
+            request_id=request_id,
+        )
+        await self.db.commit()
+        await self.db.refresh(user)
+        return _to_user_public(user)
+
+    async def resend_verification(
+        self,
+        email: str,
+        *,
+        ip_address: str | None,
+        request_id: str | None,
+    ) -> None:
+        user = await self.repo.get_user_by_email(email)
+        if user is None or not user.is_active or user.email_verified_at is not None:
+            return
+
+        raw_token = generate_secure_token(32)
+        user.email_verification_token_hash = hash_token_sha256(raw_token)
+        user.email_verification_expires_at = utc_now() + timedelta(
+            hours=self.settings.email_verification_ttl_hours
+        )
+        self._add_audit_log(
+            actor_user_id=user.id,
+            workspace_id=None,
+            action="EMAIL_VERIFICATION_RESENT",
+            resource_type="user",
+            resource_id=user.id,
+            ip_address=ip_address,
+            request_id=request_id,
+        )
+        await self.db.commit()
+        await self._dispatch_verification_email(user, raw_token)
 
     async def update_profile(
         self,

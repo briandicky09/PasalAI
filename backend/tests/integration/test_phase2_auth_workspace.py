@@ -107,8 +107,11 @@ async def test_login_csrf_logout_sessions_and_password_reset_flow(
 
         forgot = await client.post("/api/v1/auth/forgot-password", json={"email": email})
         assert forgot.status_code == 202
-        assert len(email_provider.outbox) == 1
-        reset_token = extract_token_from_url(email_provider.outbox[0].action_url)
+        reset_records = [
+            rec for rec in email_provider.outbox if "Pemulihan Kata Sandi" in rec.subject
+        ]
+        assert len(reset_records) == 1
+        reset_token = extract_token_from_url(reset_records[0].action_url)
 
         reset_resp = await client.post(
             "/api/v1/auth/reset-password",

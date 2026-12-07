@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     session_ttl_hours: int = Field(default=168, ge=1, le=720)
     cookie_secure: bool | None = None
     password_reset_ttl_minutes: int = Field(default=30, ge=5, le=120)
+    email_verification_ttl_hours: int = Field(default=24, ge=1, le=168)
     invitation_ttl_hours: int = Field(default=168, ge=1, le=720)
     frontend_base_url: str = "http://localhost:3000"
 

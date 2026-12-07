@@ -6,6 +6,8 @@ export interface UserPublic {
   full_name: string;
   platform_role: string;
   is_active: boolean;
+  email_verified?: boolean;
+  email_verified_at?: string | null;
   created_at: string;
 }
 
@@ -108,6 +110,24 @@ export async function resetPassword(payload: {
   return apiFetch<StatusMessageResponse>("/api/v1/auth/reset-password", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export async function verifyEmail(
+  token: string
+): Promise<{ user: UserPublic }> {
+  return apiFetch<{ user: UserPublic }>("/api/v1/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ token }),
+  });
+}
+
+export async function resendVerificationEmail(
+  email: string
+): Promise<StatusMessageResponse> {
+  return apiFetch<StatusMessageResponse>("/api/v1/auth/resend-verification", {
+    method: "POST",
+    body: JSON.stringify({ email }),
   });
 }
 

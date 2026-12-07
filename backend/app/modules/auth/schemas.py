@@ -50,6 +50,14 @@ class ResetPasswordRequest(BaseModel):
         return _validate_password_strength(value)
 
 
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=16, max_length=256)
+
+
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
+
+
 class UpdateProfileRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=150)
 
@@ -78,6 +86,8 @@ class UserPublic(BaseModel):
     full_name: str
     platform_role: str
     is_active: bool
+    email_verified: bool = False
+    email_verified_at: datetime | None = None
     created_at: datetime
 
 

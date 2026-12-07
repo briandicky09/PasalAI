@@ -31,6 +31,15 @@ class AuthRepository:
         )
         return (await self.db.scalars(stmt)).first()
 
+    async def get_user_by_verification_token_hash(self, token_hash: str) -> User | None:
+        now = utc_now()
+        stmt = select(User).where(
+            User.email_verification_token_hash == token_hash,
+            User.email_verification_expires_at.is_not(None),
+            User.email_verification_expires_at > now,
+        )
+        return (await self.db.scalars(stmt)).first()
+
     async def create_user(
         self,
         *,

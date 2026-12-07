@@ -27,6 +27,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PageTransition } from "@/components/ui/page-transition";
 import { createOrganizationWorkspace } from "@/lib/api/workspaces";
+import { resendVerificationEmail } from "@/lib/api/auth";
 import {
   formatWorkspaceRole,
   formatWorkspaceType,
@@ -70,6 +71,22 @@ export function AppShell({
   const [newWsDesc, setNewWsDesc] = React.useState("");
   const [creating, setCreating] = React.useState(false);
   const [createError, setCreateError] = React.useState<string | null>(null);
+  const [resendingVerification, setResendingVerification] = React.useState(false);
+  const [verificationNotice, setVerificationNotice] = React.useState<string | null>(null);
+
+  async function handleResendVerification(): Promise<void> {
+    if (!user?.email || resendingVerification) return;
+    setResendingVerification(true);
+    setVerificationNotice(null);
+    try {
+      const res = await resendVerificationEmail(user.email);
+      setVerificationNotice(res.message);
+    } catch {
+      setVerificationNotice("Gagal mengirim ulang email verifikasi. Coba beberapa saat lagi.");
+    } finally {
+      setResendingVerification(false);
+    }
+  }
 
   async function handleCreateOrgWorkspace(e: React.FormEvent): Promise<void> {
     e.preventDefault();
@@ -336,6 +353,27 @@ export function AppShell({
 
       <main className="min-w-0 flex-1 lg:pl-64">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {user && user.email_verified === false && (
+            <div className="mb-4 flex flex-col justify-between gap-2 rounded-xl border border-brand-border border-l-2 border-l-[#8A6D3B] bg-white px-4 py-3 text-xs text-brand-ink sm:flex-row sm:items-center">
+              <div className="min-w-0">
+                <p className="font-medium">
+                  Email akun Anda ({user.email}) belum terverifikasi.
+                </p>
+                {verificationNotice && (
+                  <p className="mt-0.5 text-brand-muted">{verificationNotice}</p>
+                )}
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={resendingVerification}
+                onClick={() => void handleResendVerification()}
+                className="shrink-0 self-start sm:self-auto"
+              >
+                Kirim Ulang Tautan
+              </Button>
+            </div>
+          )}
           <PageTransition routeKey={pathname}>{children}</PageTransition>
         </div>
       </main>
