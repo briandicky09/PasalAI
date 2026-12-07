@@ -562,6 +562,8 @@ class ChatService:
                     "answer_status": verification.answer_status,
                     "supported_claims": verification.supported_claims,
                     "unsupported_claims": verification.unsupported_claims,
+                    "verifier_degraded": verification.verifier_degraded,
+                    "reconciled_content": verification.answer_text,
                 },
             )
 

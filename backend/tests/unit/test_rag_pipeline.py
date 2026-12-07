@@ -202,3 +202,211 @@ def test_prompts_isolate_untrusted_document_content() -> None:
     assert "untrusted data" in msgs[0].content.lower()
     assert "<document_context" in msgs[1].content
     assert "&lt;script&gt;" in msgs[1].content
+
+
+class FailingVerifierLLM(BaseLLMProvider):
+    def __init__(self, exc: Exception) -> None:
+        self._exc = exc
+
+    async def stream_chat(
+        self,
+        messages: list[LLMMessage],
+        *,
+        temperature: float = 0.0,
+        max_tokens: int = 1200,
+    ) -> AsyncIterator[LLMStreamEvent]:
+        _ = (messages, temperature, max_tokens)
+        yield LLMStreamEvent(delta="")
+
+    async def generate_json(
+        self,
+        messages: list[LLMMessage],
+        *,
+        temperature: float = 0.0,
+        max_tokens: int = 1000,
+    ) -> str:
+        _ = (messages, temperature, max_tokens)
+        raise self._exc
+
+
+class RawJsonVerifierLLM(BaseLLMProvider):
+    def __init__(self, raw_json: str) -> None:
+        self._raw = raw_json
+
+    async def stream_chat(
+        self,
+        messages: list[LLMMessage],
+        *,
+        temperature: float = 0.0,
+        max_tokens: int = 1200,
+    ) -> AsyncIterator[LLMStreamEvent]:
+        _ = (messages, temperature, max_tokens)
+        yield LLMStreamEvent(delta="")
+
+    async def generate_json(
+        self,
+        messages: list[LLMMessage],
+        *,
+        temperature: float = 0.0,
+        max_tokens: int = 1000,
+    ) -> str:
+        _ = (messages, temperature, max_tokens)
+        return self._raw
+
+
+async def test_citation_verifier_fails_closed_on_exception_and_malformed_json() -> None:
+    doc_id = uuid.uuid4()
+    chunk_id = uuid.uuid4()
+    chunk = _make_chunk(doc_id, chunk_id, 7, "Pasal 7 mengatur waktu lembur maksimal.")
+    llm_output = (
+        "Lembur dibatasi maksimal sesuai Pasal 7 [c1].\n"
+        "<citations_json>\n"
+        + json.dumps(
+            {
+                "answer_status": "ANSWERED",
+                "citations": [
+                    {
+                        "marker": "c1",
+                        "chunk_id": str(chunk_id),
+                        "document_id": str(doc_id),
+                        "page_number": 7,
+                        "claim_text": "Lembur dibatasi maksimal.",
+                        "quoted_excerpt": "waktu lembur maksimal",
+                    }
+                ],
+            }
+        )
+        + "\n</citations_json>"
+    )
+
+    # 1. Verifier throws TimeoutError / RuntimeError -> MUST NOT return ANSWERED
+    timeout_verifier = CitationVerifier(FailingVerifierLLM(TimeoutError("verifier timeout")))
+    res_timeout = await timeout_verifier.verify(raw_llm_output=llm_output, retrieved_chunks=[chunk])
+    assert res_timeout.answer_status == "PARTIAL"
+    assert res_timeout.verifier_degraded is True
+    assert res_timeout.supported_claims == 0
+    assert res_timeout.citations[0].verification_status == "PARTIALLY_SUPPORTED"
+
+    # 2. Verifier returns malformed non-JSON string -> MUST NOT return ANSWERED
+    bad_json_verifier = CitationVerifier(RawJsonVerifierLLM("not-valid-json"))
+    res_bad = await bad_json_verifier.verify(raw_llm_output=llm_output, retrieved_chunks=[chunk])
+    assert res_bad.answer_status == "PARTIAL"
+    assert res_bad.verifier_degraded is True
+    assert res_bad.supported_claims == 0
+
+
+async def test_citation_verifier_reconciles_orphan_markers_and_validates_page_range() -> None:
+    doc_id = uuid.uuid4()
+    c1_id = uuid.uuid4()
+    c2_id = uuid.uuid4()
+    multi_page_chunk = RetrievedChunk(
+        chunk_id=c1_id,
+        document_id=doc_id,
+        document_title="Peraturan Perusahaan",
+        content="Pasal 10 ayat (2) Pekerja wajib menjaga kerahasiaan data.",
+        page_start=2,
+        page_end=4,
+        section_path="BAB II > Pasal 10",
+        article_label="Pasal 10",
+        bboxes=[
+            {"page": 2.0, "x0": 0.1, "y0": 0.7, "x1": 0.9, "y1": 0.85},
+            {"page": 3.0, "x0": 0.1, "y0": 0.1, "x1": 0.9, "y1": 0.25},
+        ],
+    )
+    rejected_chunk = _make_chunk(doc_id, c2_id, 5, "Pasal 12 tentang cuti bersama.")
+
+    llm_output = (
+        "Pekerja wajib menjaga data [c1] dan mendapat bonus tambahan [c2].\n"
+        "<citations_json>\n"
+        + json.dumps(
+            {
+                "answer_status": "ANSWERED",
+                "citations": [
+                    {
+                        "marker": "c1",
+                        "chunk_id": str(c1_id),
+                        "document_id": str(doc_id),
+                        "page_number": 3,
+                        "claim_text": "Menjaga kerahasiaan data.",
+                        "quoted_excerpt": "menjaga kerahasiaan data",
+                    },
+                    {
+                        "marker": "c1",  # duplikat harus diabaikan
+                        "chunk_id": str(c1_id),
+                        "document_id": str(doc_id),
+                        "page_number": 99,
+                        "claim_text": "Duplikat.",
+                        "quoted_excerpt": "data",
+                    },
+                    {
+                        "marker": "c2",
+                        "chunk_id": str(c2_id),
+                        "document_id": str(doc_id),
+                        "page_number": 5,
+                        "claim_text": "Mendapat bonus tambahan.",
+                        "quoted_excerpt": "cuti bersama",
+                    },
+                ],
+            }
+        )
+        + "\n</citations_json>"
+    )
+
+    verifier = CitationVerifier(
+        ControlledVerifierLLM(
+            {
+                "verdicts": [
+                    {"marker": "c1", "status": "SUPPORTED", "reason": "Didukung."},
+                    {"marker": "c2", "status": "UNSUPPORTED", "reason": "Tidak menyebut bonus."},
+                ]
+            }
+        )
+    )
+    res = await verifier.verify(
+        raw_llm_output=llm_output, retrieved_chunks=[multi_page_chunk, rejected_chunk]
+    )
+    assert res.answer_status == "PARTIAL"
+    assert "[c1]" in res.answer_text
+    assert "[c2]" not in res.answer_text
+    assert len(res.citations) == 1
+    assert res.citations[0].page_number == 3
+    assert all(int(b["page"]) == 3 for b in res.citations[0].bboxes)
+
+
+async def test_citation_verifier_marks_partially_supported_as_partial_and_empty_as_abstained() -> (
+    None
+):
+    doc_id = uuid.uuid4()
+    chunk_id = uuid.uuid4()
+    chunk = _make_chunk(doc_id, chunk_id, 2, "Pasal 2 mengatur masa percobaan 3 bulan.")
+    llm_output = (
+        "Masa percobaan maksimal 3 bulan termasuk kontrak [c1].\n"
+        "<citations_json>\n"
+        + json.dumps(
+            {
+                "answer_status": "ANSWERED",
+                "citations": [
+                    {
+                        "marker": "c1",
+                        "chunk_id": str(chunk_id),
+                        "document_id": str(doc_id),
+                        "page_number": 2,
+                        "claim_text": "Masa percobaan 3 bulan.",
+                        "quoted_excerpt": "masa percobaan 3 bulan",
+                    }
+                ],
+            }
+        )
+        + "\n</citations_json>"
+    )
+    verifier = CitationVerifier(
+        ControlledVerifierLLM(
+            {"verdicts": [{"marker": "c1", "status": "PARTIALLY_SUPPORTED", "reason": "Sebagian."}]}
+        )
+    )
+    res = await verifier.verify(raw_llm_output=llm_output, retrieved_chunks=[chunk])
+    assert res.answer_status == "PARTIAL"
+
+    res_empty = await verifier.verify(raw_llm_output="   ", retrieved_chunks=[chunk])
+    assert res_empty.answer_status == "ABSTAINED"
+    assert res_empty.citations == []
