@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.chunker import chunk_parsed_pdf
 from app.ai.embeddings import BaseEmbeddingProvider, resolve_embedding_provider
-from app.ai.parser import PdfParseError, parse_pdf_document
+from app.ai.parser import PdfParseError, parse_document_bytes
 from app.core.config import Settings, get_settings
 from app.core.database import async_session_factory
 from app.core.exceptions import ServiceUnavailableError
@@ -105,20 +105,22 @@ class IngestionProcessor:
         await self.db.commit()
 
         try:
-            pdf_bytes = await self.storage.download_bytes(doc.storage_key)
+            file_bytes = await self.storage.download_bytes(doc.storage_key)
         except Exception as exc:
             await self._mark_failed(
                 job,
                 doc,
                 error_code="STORAGE_OBJECT_MISSING",
-                user_message="Berkas PDF tidak dapat diambil dari penyimpanan.",
+                user_message="Berkas dokumen tidak dapat diambil dari penyimpanan.",
                 internal_detail=f"Failed reading {doc.storage_key}: {exc}",
             )
             return {"status": "failed", "error_code": "STORAGE_OBJECT_MISSING"}
 
         try:
-            parsed = parse_pdf_document(
-                pdf_bytes,
+            parsed = parse_document_bytes(
+                file_bytes,
+                mime_type=doc.mime_type,
+                filename=doc.original_filename,
                 min_meaningful_chars_per_page=self.settings.min_meaningful_chars_per_page,
             )
         except PdfParseError as exc:

@@ -157,6 +157,25 @@ export interface UploadDocumentPayload {
   document_year?: string;
 }
 
+const EXTENSION_MIME_MAP: Record<string, string> = {
+  ".pdf": "application/pdf",
+  ".docx":
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xlsx":
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+};
+
+export function resolveDocumentMimeType(file: File): string {
+  if (file.type && Object.values(EXTENSION_MIME_MAP).includes(file.type)) {
+    return file.type;
+  }
+  const lower = file.name.toLowerCase();
+  for (const [ext, mime] of Object.entries(EXTENSION_MIME_MAP)) {
+    if (lower.endsWith(ext)) return mime;
+  }
+  return file.type || "application/pdf";
+}
+
 export async function initDirectUpload(
   workspaceId: string,
   file: File
@@ -168,7 +187,7 @@ export async function initDirectUpload(
       body: JSON.stringify({
         filename: file.name,
         file_size_bytes: file.size,
-        content_type: file.type || "application/pdf",
+        content_type: resolveDocumentMimeType(file),
       }),
     }
   );
@@ -400,7 +419,7 @@ export async function uploadPdfSmart(
       options?.signal
     );
 
-    options?.onStageChange?.("Memverifikasi keaslian PDF...");
+    options?.onStageChange?.("Memverifikasi keaslian dokumen...");
     const parsedYear = payload.document_year?.trim()
       ? Number(payload.document_year.trim())
       : undefined;

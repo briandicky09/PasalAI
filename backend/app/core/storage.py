@@ -62,16 +62,20 @@ class StorageService:
         workspace_id: UUID,
         document_id: UUID,
         sha256_hash: str,
+        extension: str = ".pdf",
     ) -> str:
-        return f"workspaces/{workspace_id}/documents/{document_id}/{sha256_hash}.pdf"
+        ext = extension if extension.startswith(".") else f".{extension}"
+        return f"workspaces/{workspace_id}/documents/{document_id}/{sha256_hash}{ext}"
 
     @staticmethod
     def build_demo_document_key(
         workspace_id: UUID,
         document_id: UUID,
         sha256_hash: str,
+        extension: str = ".pdf",
     ) -> str:
-        return f"demo/workspaces/{workspace_id}/documents/{document_id}/{sha256_hash}.pdf"
+        ext = extension if extension.startswith(".") else f".{extension}"
+        return f"demo/workspaces/{workspace_id}/documents/{document_id}/{sha256_hash}{ext}"
 
     def _create_client(self, *, use_public_endpoint: bool = False) -> "S3Client":
         endpoint_url = (
@@ -146,13 +150,23 @@ class StorageService:
 
     def _generate_presigned_get_sync(self, storage_key: str, ttl_seconds: int) -> str:
         client = self._create_client(use_public_endpoint=True)
+        lowered = storage_key.lower()
+        if lowered.endswith(".docx"):
+            content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            disposition = "attachment"
+        elif lowered.endswith(".xlsx"):
+            content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            disposition = "attachment"
+        else:
+            content_type = "application/pdf"
+            disposition = "inline"
         return client.generate_presigned_url(
             "get_object",
             Params={
                 "Bucket": self._settings.s3_bucket_name,
                 "Key": storage_key,
-                "ResponseContentDisposition": "inline",
-                "ResponseContentType": "application/pdf",
+                "ResponseContentDisposition": disposition,
+                "ResponseContentType": content_type,
             },
             ExpiresIn=ttl_seconds,
         )

@@ -2,7 +2,6 @@ import base64
 import hashlib
 import hmac
 import json
-import os
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -40,8 +39,9 @@ from app.modules.documents.schemas import (
 )
 from app.modules.documents.validator import (
     ValidatedPdfFile,
-    sanitize_pdf_filename,
-    validate_pdf_bytes,
+    resolve_document_format,
+    sanitize_document_filename,
+    validate_document_bytes,
 )
 from app.modules.workspaces.models import Workspace
 from app.modules.workspaces.rbac import WorkspaceRole, can_delete_document
@@ -169,7 +169,7 @@ class DocumentService:
         ip_address: str | None,
         request_id: str | None,
     ) -> DocumentPublic:
-        validated = validate_pdf_bytes(
+        validated = validate_document_bytes(
             data=file_bytes,
             content_type=content_type,
             settings=self.settings,
@@ -180,21 +180,28 @@ class DocumentService:
         if existing is not None:
             raise ConflictError(
                 code="DOCUMENT_DUPLICATE",
-                message="Dokumen PDF yang identik sudah ada di workspace ini.",
+                message="Dokumen yang identik sudah ada di workspace ini.",
                 details={"existing_document_id": str(existing.id)},
             )
 
+        ext = f".{validated.source_format}"
         document_id = uuid.uuid4()
         storage_key = (
-            StorageService.build_demo_document_key(workspace.id, document_id, validated.sha256_hash)
+            StorageService.build_demo_document_key(
+                workspace.id, document_id, validated.sha256_hash, extension=ext
+            )
             if workspace.is_demo
             else StorageService.build_workspace_document_key(
-                workspace.id, document_id, validated.sha256_hash
+                workspace.id, document_id, validated.sha256_hash, extension=ext
             )
         )
 
-        safe_filename = sanitize_pdf_filename(filename)
-        await self.storage.upload_bytes(storage_key, file_bytes, content_type="application/pdf")
+        safe_filename = sanitize_document_filename(filename, default_ext=ext)
+        await self.storage.upload_bytes(
+            storage_key,
+            file_bytes,
+            content_type=validated.mime_type,
+        )
 
         doc = await self._persist_validated_document(
             workspace=workspace,
@@ -243,7 +250,7 @@ class DocumentService:
             title=resolved_title,
             original_filename=safe_filename,
             storage_key=storage_key,
-            mime_type="application/pdf",
+            mime_type=validated.mime_type,
             file_size_bytes=validated.file_size_bytes,
             page_count=validated.page_count,
             sha256_hash=validated.sha256_hash,
@@ -316,19 +323,10 @@ class DocumentService:
         actor: User,
         payload: DirectUploadInitRequest,
     ) -> DirectUploadInitResponse:
-        raw_base = os.path.basename(payload.filename.replace("\\", "/")).strip()
-        if "." not in raw_base or not raw_base.lower().endswith(".pdf"):
-            raise AppError(
-                code="INVALID_FILE_EXTENSION",
-                message="Hanya berkas berekstensi .pdf yang diperbolehkan.",
-                status_code=400,
-            )
-        if payload.content_type not in {"application/pdf", "application/octet-stream"}:
-            raise AppError(
-                code="INVALID_MIME_TYPE",
-                message="Hanya berkas berformat PDF yang didukung.",
-                status_code=400,
-            )
+        source_format, ext, canonical_mime = resolve_document_format(
+            filename=payload.filename,
+            content_type=payload.content_type,
+        )
         if payload.file_size_bytes > self.settings.max_upload_size_bytes:
             raise PayloadTooLargeError(
                 message=(
@@ -345,15 +343,15 @@ class DocumentService:
             if existing is not None:
                 raise ConflictError(
                     code="DOCUMENT_DUPLICATE",
-                    message="Dokumen PDF yang identik sudah ada di workspace ini.",
+                    message="Dokumen yang identik sudah ada di workspace ini.",
                     details={"existing_document_id": str(existing.id)},
                 )
 
         document_id = uuid.uuid4()
-        safe_filename = sanitize_pdf_filename(payload.filename)
+        safe_filename = sanitize_document_filename(payload.filename, default_ext=ext)
         upload_nonce = uuid.uuid4().hex
         prefix = "demo/" if workspace.is_demo else ""
-        pending_key = f"{prefix}workspaces/{workspace.id}/uploads/{document_id}/{upload_nonce}.pdf"
+        pending_key = f"{prefix}workspaces/{workspace.id}/uploads/{document_id}/{upload_nonce}{ext}"
         expires_in = _DIRECT_UPLOAD_TOKEN_TTL_SECONDS
         token = _encode_signed_upload_token(
             {
@@ -362,7 +360,8 @@ class DocumentService:
                 "actor_user_id": str(actor.id),
                 "storage_key": pending_key,
                 "filename": safe_filename,
-                "content_type": payload.content_type,
+                "content_type": canonical_mime,
+                "source_format": source_format,
                 "file_size_bytes": payload.file_size_bytes,
                 "exp": int(time.time()) + expires_in,
             },
@@ -370,14 +369,14 @@ class DocumentService:
         )
         presigned_put_url = await self.storage.generate_presigned_upload_url(
             pending_key,
-            content_type="application/pdf",
+            content_type=canonical_mime,
             ttl_seconds=expires_in,
         )
         return DirectUploadInitResponse(
             upload_token=token,
             upload_url=presigned_put_url,
             method="PUT",
-            headers={"Content-Type": "application/pdf"},
+            headers={"Content-Type": canonical_mime},
             expires_in_seconds=expires_in,
             max_size_bytes=self.settings.max_upload_size_bytes,
         )
@@ -412,7 +411,8 @@ class DocumentService:
         )
         storage_key = str(token_data["storage_key"])
         document_id = UUID(str(token_data["document_id"]))
-        safe_filename = sanitize_pdf_filename(str(token_data["filename"]))
+        token_mime = str(token_data.get("content_type") or "application/pdf")
+        safe_filename = sanitize_document_filename(str(token_data["filename"]))
 
         try:
             file_bytes = await self.storage.download_bytes(storage_key)
@@ -422,9 +422,9 @@ class DocumentService:
             ) from exc
 
         try:
-            validated = validate_pdf_bytes(
+            validated = validate_document_bytes(
                 data=file_bytes,
-                content_type="application/pdf",
+                content_type=token_mime,
                 settings=self.settings,
                 filename=safe_filename,
             )
@@ -432,22 +432,25 @@ class DocumentService:
             if existing is not None:
                 raise ConflictError(
                     code="DOCUMENT_DUPLICATE",
-                    message="Dokumen PDF yang identik sudah ada di workspace ini.",
+                    message="Dokumen yang identik sudah ada di workspace ini.",
                     details={"existing_document_id": str(existing.id)},
                 )
         except Exception:
             await self.storage.delete_object(storage_key)
             raise
 
+        ext = f".{validated.source_format}"
         final_key = (
-            StorageService.build_demo_document_key(workspace.id, document_id, validated.sha256_hash)
+            StorageService.build_demo_document_key(
+                workspace.id, document_id, validated.sha256_hash, extension=ext
+            )
             if workspace.is_demo
             else StorageService.build_workspace_document_key(
-                workspace.id, document_id, validated.sha256_hash
+                workspace.id, document_id, validated.sha256_hash, extension=ext
             )
         )
         try:
-            await self.storage.upload_bytes(final_key, file_bytes, content_type="application/pdf")
+            await self.storage.upload_bytes(final_key, file_bytes, content_type=validated.mime_type)
         finally:
             await self.storage.delete_object(storage_key)
 

@@ -210,10 +210,19 @@ function ChatWorkspaceInner(): React.JSX.Element {
     async (citation: CitationPublic) => {
       if (!activeWorkspaceId) return;
       setSelectedCitation(citation);
-      setLoadingPdfUrl(true);
+      setCitationPdfUrl(null);
       if (typeof window !== "undefined" && window.innerWidth < 1280) {
         setMobilePdfModalOpen(true);
       }
+      const matchedDoc = indexedDocs.find((d) => d.id === citation.document_id);
+      const isNonPdf =
+        matchedDoc?.mime_type !== undefined &&
+        matchedDoc.mime_type !== "application/pdf";
+      if (isNonPdf) {
+        setLoadingPdfUrl(false);
+        return;
+      }
+      setLoadingPdfUrl(true);
       try {
         const res = await getDocumentViewUrl(
           activeWorkspaceId,
@@ -224,13 +233,13 @@ function ChatWorkspaceInner(): React.JSX.Element {
         setError(
           err instanceof Error
             ? err.message
-            : "Gagal membuka dokumen PDF untuk kutipan ini."
+            : "Gagal membuka dokumen sumber untuk kutipan ini."
         );
       } finally {
         setLoadingPdfUrl(false);
       }
     },
-    [activeWorkspaceId]
+    [activeWorkspaceId, indexedDocs]
   );
 
   async function handleSendMessage(e: React.FormEvent): Promise<void> {

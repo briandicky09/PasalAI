@@ -1,8 +1,15 @@
+import io
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 
+import docx
+import openpyxl
 import pymupdf
+from docx.oxml.table import CT_Tbl
+from docx.oxml.text.paragraph import CT_P
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 
 
 class PdfParseError(Exception):
@@ -48,6 +55,9 @@ class ParsedPdfDocument:
     text_pages_count: int
     scanned_pages: list[int]
     partial_scan_warning: bool
+
+
+ParsedDocument = ParsedPdfDocument
 
 
 def _clean_meaningful_chars(text: str) -> int:
@@ -219,4 +229,244 @@ def parse_pdf_document(
         text_pages_count=len(text_pages),
         scanned_pages=scanned_pages,
         partial_scan_warning=len(scanned_pages) > 0,
+    )
+
+
+def parse_docx_document(
+    data: bytes,
+    *,
+    max_extracted_chars: int = 2_000_000,
+    chars_per_virtual_page: int = 2600,
+) -> ParsedPdfDocument:
+    """Mengekstrak judul, paragraf, daftar, dan tabel DOCX secara berurutan."""
+    try:
+        doc = docx.Document(io.BytesIO(data))
+    except Exception as exc:
+        raise PdfParseError(
+            code="DOCX_CORRUPTED",
+            user_message="Berkas DOCX tidak dapat dibuka atau struktur arsipnya rusak.",
+            internal_detail=f"python-docx failed to open DOCX: {exc}",
+        ) from exc
+
+    segments: list[tuple[bool, str]] = []
+    total_chars = 0
+
+    for child in doc.element.body.iterchildren():
+        if isinstance(child, CT_P):
+            para = Paragraph(child, doc)
+            text = para.text.replace("\x00", "").strip()
+            if not text:
+                continue
+            style_name = (para.style.name if para.style and para.style.name else "").lower()
+            is_top_heading = style_name.startswith("heading 1")
+            if "list" in style_name or style_name.startswith("bullet"):
+                formatted = f"- {text}"
+            else:
+                formatted = text
+            total_chars += len(formatted)
+            if total_chars > max_extracted_chars:
+                raise PdfParseError(
+                    code="DOCUMENT_TEXT_LIMIT_EXCEEDED",
+                    user_message="Jumlah teks di dalam dokumen melebihi batas pemrosesan aman.",
+                    internal_detail=f"Extracted DOCX text exceeded {max_extracted_chars} chars.",
+                )
+            segments.append((is_top_heading, formatted))
+        elif isinstance(child, CT_Tbl):
+            table = Table(child, doc)
+            table_rows: list[str] = []
+            for row in table.rows:
+                cells = [
+                    cell.text.replace("\x00", "").replace("\n", " ").strip() for cell in row.cells
+                ]
+                if any(cells):
+                    table_rows.append(" | ".join(cells))
+            if table_rows:
+                table_text = "\n".join(table_rows)
+                total_chars += len(table_text)
+                if total_chars > max_extracted_chars:
+                    raise PdfParseError(
+                        code="DOCUMENT_TEXT_LIMIT_EXCEEDED",
+                        user_message=(
+                            "Jumlah teks di dalam dokumen melebihi batas pemrosesan aman."
+                        ),
+                        internal_detail=(
+                            f"Extracted DOCX text exceeded {max_extracted_chars} chars."
+                        ),
+                    )
+                segments.append((False, table_text))
+
+    if not segments:
+        raise PdfParseError(
+            code="EMPTY_TEXT_CONTENT",
+            user_message="Berkas DOCX tidak memiliki teks atau tabel yang dapat diekstrak.",
+            internal_detail="DOCX contained 0 extractable paragraphs or table rows.",
+        )
+
+    pages: list[ParsedPage] = []
+    current_lines: list[str] = []
+    current_chars = 0
+
+    for is_top_heading, text in segments:
+        if current_lines and (is_top_heading or current_chars + len(text) > chars_per_virtual_page):
+            joined = "\n".join(current_lines)
+            pages.append(
+                ParsedPage(
+                    page_number=len(pages) + 1,
+                    text=joined,
+                    meaningful_char_count=_clean_meaningful_chars(joined),
+                    is_scanned=False,
+                    blocks=[],
+                )
+            )
+            current_lines = []
+            current_chars = 0
+        current_lines.append(text)
+        current_chars += len(text) + 1
+
+    if current_lines:
+        joined = "\n".join(current_lines)
+        pages.append(
+            ParsedPage(
+                page_number=len(pages) + 1,
+                text=joined,
+                meaningful_char_count=_clean_meaningful_chars(joined),
+                is_scanned=False,
+                blocks=[],
+            )
+        )
+
+    return ParsedPdfDocument(
+        total_pages=len(pages),
+        pages=pages,
+        text_pages_count=len(pages),
+        scanned_pages=[],
+        partial_scan_warning=False,
+    )
+
+
+def _format_cell_value(value: object) -> str:
+    if value is None:
+        return ""
+    return re.sub(r"\s+", " ", str(value).replace("\x00", "")).strip()
+
+
+def parse_xlsx_document(
+    data: bytes,
+    *,
+    max_extracted_chars: int = 2_000_000,
+    max_rows_per_sheet: int = 2500,
+) -> ParsedPdfDocument:
+    """Mengekstrak setiap worksheet XLSX secara aman (read_only=True, data_only=True)."""
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+    except Exception as exc:
+        raise PdfParseError(
+            code="XLSX_CORRUPTED",
+            user_message="Berkas XLSX tidak dapat dibuka atau format spreadsheet rusak.",
+            internal_detail=f"openpyxl failed to open XLSX: {exc}",
+        ) from exc
+
+    pages: list[ParsedPage] = []
+    total_chars = 0
+
+    try:
+        for sheet_name in wb.sheetnames:
+            ws = wb[sheet_name]
+            rows_iter = ws.iter_rows(values_only=True)
+            headers: list[str] | None = None
+            sheet_lines: list[str] = [f"SHEET: {sheet_name}"]
+            row_count_seen = 0
+
+            for row_idx, raw_row in enumerate(rows_iter, start=1):
+                if row_count_seen >= max_rows_per_sheet:
+                    sheet_lines.append(
+                        f"[Catatan: baris berikutnya pada sheet {sheet_name} "
+                        f"dipotong pada batas {max_rows_per_sheet} baris]"
+                    )
+                    break
+                cells = [_format_cell_value(cell) for cell in raw_row]
+                if not any(cells):
+                    continue
+                row_count_seen += 1
+
+                if headers is None:
+                    headers = [c or f"Kolom_{idx + 1}" for idx, c in enumerate(cells)]
+                    header_line = "Header: " + " | ".join(headers)
+                    sheet_lines.append(header_line)
+                    continue
+
+                pairs: list[str] = []
+                for idx, val in enumerate(cells):
+                    if not val:
+                        continue
+                    col_name = headers[idx] if idx < len(headers) else f"Kolom_{idx + 1}"
+                    pairs.append(f"{col_name}={val}")
+                if pairs:
+                    sheet_lines.append(f"Baris {row_idx}: " + " | ".join(pairs))
+
+            if len(sheet_lines) <= 1:
+                continue
+
+            joined = "\n".join(sheet_lines)
+            total_chars += len(joined)
+            if total_chars > max_extracted_chars:
+                raise PdfParseError(
+                    code="DOCUMENT_TEXT_LIMIT_EXCEEDED",
+                    user_message="Jumlah teks di dalam spreadsheet melebihi batas pemrosesan aman.",
+                    internal_detail=f"Extracted XLSX text exceeded {max_extracted_chars} chars.",
+                )
+            pages.append(
+                ParsedPage(
+                    page_number=len(pages) + 1,
+                    text=joined,
+                    meaningful_char_count=_clean_meaningful_chars(joined),
+                    is_scanned=False,
+                    blocks=[],
+                )
+            )
+    finally:
+        wb.close()
+
+    if not pages:
+        raise PdfParseError(
+            code="EMPTY_TEXT_CONTENT",
+            user_message="Berkas XLSX tidak berisi data sel yang dapat diekstrak.",
+            internal_detail="XLSX contained 0 non-empty worksheets.",
+        )
+
+    return ParsedPdfDocument(
+        total_pages=len(pages),
+        pages=pages,
+        text_pages_count=len(pages),
+        scanned_pages=[],
+        partial_scan_warning=False,
+    )
+
+
+def parse_document_bytes(
+    data: bytes,
+    *,
+    mime_type: str | None = None,
+    filename: str | None = None,
+    min_meaningful_chars_per_page: int = 30,
+) -> ParsedPdfDocument:
+    """Dispatcher parser terpadu untuk dokumen PDF, DOCX, dan XLSX."""
+    lowered_name = (filename or "").strip().lower()
+    lowered_mime = (mime_type or "").strip().lower()
+
+    if (
+        lowered_mime == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        or lowered_name.endswith(".docx")
+    ):
+        return parse_docx_document(data)
+
+    if (
+        lowered_mime == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        or lowered_name.endswith(".xlsx")
+    ):
+        return parse_xlsx_document(data)
+
+    return parse_pdf_document(
+        data,
+        min_meaningful_chars_per_page=min_meaningful_chars_per_page,
     )
