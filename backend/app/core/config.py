@@ -89,6 +89,14 @@ class Settings(BaseSettings):
     ai_request_timeout_seconds: float = Field(default=30.0, ge=5.0, le=180.0)
     ai_max_retries: int = Field(default=2, ge=0, le=5)
 
+    # --- Pluggable OCR Providers (Nonaktif secara default) ---
+    ocr_provider: Literal["disabled", "mistral", "google_docai", "paddle_local"] = "disabled"
+    ocr_api_key: str | None = None
+    ocr_endpoint_url: str | None = None
+    ocr_model: str = "mistral-ocr-latest"
+    ocr_min_confidence: float = Field(default=0.70, ge=0.0, le=1.0)
+    ocr_timeout_seconds: float = Field(default=60.0, ge=5.0, le=300.0)
+
     rag_vector_top_k: int = Field(default=30, ge=5, le=100)
     rag_fts_top_k: int = Field(default=30, ge=5, le=100)
     rag_rrf_k: int = Field(default=60, ge=1, le=200)

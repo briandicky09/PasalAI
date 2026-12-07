@@ -8,7 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.chunker import chunk_parsed_pdf
 from app.ai.embeddings import BaseEmbeddingProvider, resolve_embedding_provider
-from app.ai.parser import PdfParseError, parse_document_bytes
+from app.ai.ocr import BaseOCRProvider, resolve_ocr_provider
+from app.ai.parser import PdfParseError, ScannedPdfUnsupportedError, parse_document_bytes
 from app.core.config import Settings, get_settings
 from app.core.database import async_session_factory
 from app.core.exceptions import ServiceUnavailableError
@@ -32,11 +33,13 @@ class IngestionProcessor:
         storage: BaseStorageService,
         embedding_provider: BaseEmbeddingProvider,
         settings: Settings,
+        ocr_provider: BaseOCRProvider | None = None,
     ) -> None:
         self.db = db
         self.storage = storage
         self.embedding_provider = embedding_provider
         self.settings = settings
+        self.ocr_provider = ocr_provider or resolve_ocr_provider(settings)
 
     async def _is_document_deleted(self, document_id: UUID) -> bool:
         doc = await self.db.get(Document, document_id)
@@ -116,6 +119,7 @@ class IngestionProcessor:
             )
             return {"status": "failed", "error_code": "STORAGE_OBJECT_MISSING"}
 
+        ocr_provenance: dict[str, Any] | None = None
         try:
             parsed = parse_document_bytes(
                 file_bytes,
@@ -123,6 +127,34 @@ class IngestionProcessor:
                 filename=doc.original_filename,
                 min_meaningful_chars_per_page=self.settings.min_meaningful_chars_per_page,
             )
+        except ScannedPdfUnsupportedError as exc:
+            if self.ocr_provider.name == "disabled":
+                await self._mark_failed(
+                    job,
+                    doc,
+                    error_code=exc.code,
+                    user_message=exc.user_message,
+                    internal_detail=exc.internal_detail,
+                )
+                return {"status": "failed", "error_code": exc.code}
+            try:
+                ocr_res = await self.ocr_provider.extract_pdf_pages(
+                    file_bytes,
+                    total_pages=doc.page_count,
+                )
+                parsed = ocr_res.to_parsed_document(
+                    min_meaningful_chars_per_page=self.settings.min_meaningful_chars_per_page
+                )
+                ocr_provenance = ocr_res.provenance_metadata()
+            except PdfParseError as ocr_exc:
+                await self._mark_failed(
+                    job,
+                    doc,
+                    error_code=ocr_exc.code,
+                    user_message=ocr_exc.user_message,
+                    internal_detail=ocr_exc.internal_detail,
+                )
+                return {"status": "failed", "error_code": ocr_exc.code}
         except PdfParseError as exc:
             await self._mark_failed(
                 job,
@@ -138,11 +170,13 @@ class IngestionProcessor:
         if await self._is_document_deleted(doc.id):
             return {"status": "aborted_deleted", "job_id": str(job_id)}
 
-        # Simpan info halaman scan pada dokumen campuran tanpa kehilangan halaman berteks
+        # Simpan info halaman scan dan provenance OCR (jika digunakan)
         updated_meta = dict(doc.pdf_metadata or {})
         updated_meta["text_pages_count"] = parsed.text_pages_count
         updated_meta["scanned_pages"] = parsed.scanned_pages
         updated_meta["partial_scan_warning"] = parsed.partial_scan_warning
+        if ocr_provenance is not None:
+            updated_meta["ocr"] = ocr_provenance
         doc.pdf_metadata = updated_meta
 
         # --- Stage 2: CHUNKING ---
