@@ -5,7 +5,13 @@ from collections.abc import AsyncIterator
 import httpx
 from app.ai.llm import BaseLLMProvider, LLMMessage, LLMStreamEvent
 from app.ai.prompts import build_grounded_qa_messages
-from app.ai.reranker import CohereCompatibleRerankerProvider, RerankCandidate
+from app.ai.reranker import (
+    BaseRerankerProvider,
+    CohereCompatibleRerankerProvider,
+    RerankCandidate,
+    RerankItem,
+    RerankResult,
+)
 from app.ai.retrieval import RetrievedChunk, reciprocal_rank_fusion
 from app.ai.verifier import CitationVerifier
 from app.core.config import Settings
@@ -410,3 +416,111 @@ async def test_citation_verifier_marks_partially_supported_as_partial_and_empty_
     res_empty = await verifier.verify(raw_llm_output="   ", retrieved_chunks=[chunk])
     assert res_empty.answer_status == "ABSTAINED"
     assert res_empty.citations == []
+
+
+class _FakePgBind:
+    class _Dialect:
+        name = "postgresql"
+
+    dialect = _Dialect()
+
+
+class _FakePgSession:
+    def get_bind(self) -> _FakePgBind:
+        return _FakePgBind()
+
+
+class _CountingEmbeddingProvider:
+    def __init__(self) -> None:
+        self.query_calls = 0
+
+    @property
+    def dimension(self) -> int:
+        return 1024
+
+    async def embed_documents(self, texts: list[str]) -> object:
+        return {"vectors": [[0.1] * 1024 for _ in texts]}
+
+    async def embed_query(self, text: str) -> list[float]:
+        _ = text
+        self.query_calls += 1
+        return [0.25] * 1024
+
+
+class _NoiseTrimReranker(BaseRerankerProvider):
+    async def rerank(
+        self,
+        query: str,
+        candidates: list[RerankCandidate],
+        top_n: int = 8,
+    ) -> RerankResult:
+        _ = (query, top_n)
+        items = [
+            RerankItem(chunk_id=c.chunk_id, score=0.92 if idx == 0 else 0.18, rank=idx + 1)
+            for idx, c in enumerate(candidates)
+        ]
+        return RerankResult(items=items, model_name="noise-trim-test", fallback_used=False)
+
+
+async def test_hybrid_retriever_parallel_pg_telemetry_fts_only_and_noise_filter(
+    monkeypatch: object,
+) -> None:
+    from app.ai.retrieval import HybridRetriever
+
+    doc_id = uuid.uuid4()
+    high_chunk = _make_chunk(doc_id, uuid.uuid4(), 1, "Pasal 1 kewajiban pelaporan 3x24 jam.")
+    noise_chunk = _make_chunk(doc_id, uuid.uuid4(), 8, "Lampiran daftar hadir internal.")
+    high_chunk.vector_score = 0.85
+    high_chunk.fts_score = 0.72
+    noise_chunk.vector_score = 0.40
+    noise_chunk.fts_score = 0.0
+
+    embedder = _CountingEmbeddingProvider()
+    retriever = HybridRetriever(
+        db=_FakePgSession(),  # type: ignore[arg-type]
+        embedding_provider=embedder,  # type: ignore[arg-type]
+        reranker_provider=_NoiseTrimReranker(),
+        settings=Settings(reranker_min_score=0.25),
+    )
+
+    async def fake_vec(**kwargs: object) -> list[RetrievedChunk]:
+        _ = kwargs
+        return [high_chunk, noise_chunk]
+
+    async def fake_fts(**kwargs: object) -> list[RetrievedChunk]:
+        _ = kwargs
+        return [high_chunk]
+
+    mp = monkeypatch  # type: ignore[assignment]
+    mp.setattr(retriever, "_vector_search_postgres", fake_vec)  # type: ignore[attr-defined]
+    mp.setattr(retriever, "_fts_search_postgres", fake_fts)  # type: ignore[attr-defined]
+
+    # 1. FTS_ONLY skips embedding completely and gates cleanly on FTS hits
+    fts_res = await retriever.retrieve(
+        workspace_id=uuid.uuid4(),
+        query_text="pelaporan 3x24 jam",
+        retrieval_mode="FTS_ONLY",
+    )
+    assert embedder.query_calls == 0
+    assert fts_res.evidence_gate_passed is True
+    assert len(fts_res.chunks) == 1
+    assert "fts_search_ms" in fts_res.timings_ms
+
+    # 2. HYBRID_RRF_RERANK embeds query + records granular timings + trims low-score noise chunk
+    hyb_res = await retriever.retrieve(
+        workspace_id=uuid.uuid4(),
+        query_text="pelaporan 3x24 jam",
+        retrieval_mode="HYBRID_RRF_RERANK",
+    )
+    assert embedder.query_calls == 1
+    assert hyb_res.evidence_gate_passed is True
+    assert [c.chunk_id for c in hyb_res.chunks] == [high_chunk.chunk_id]
+    for key in (
+        "embed_query_ms",
+        "fts_search_ms",
+        "vector_search_ms",
+        "rrf_ms",
+        "rerank_ms",
+        "retrieval_ms",
+    ):
+        assert key in hyb_res.timings_ms

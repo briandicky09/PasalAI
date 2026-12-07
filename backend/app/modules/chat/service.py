@@ -407,6 +407,7 @@ class ChatService:
             in_citations_block = False
             token_usage: dict[str, int] = {}
             guard_tail_len = len(_CITATIONS_TAG)
+            ttft_ms: float | None = None
 
             t_gen = time.perf_counter()
             async for ev in self.llm_provider.stream_chat(qa_messages, temperature=0.0):
@@ -429,6 +430,8 @@ class ChatService:
                 if tag_idx != -1:
                     visible_prefix = pending_buf[:tag_idx]
                     if visible_prefix:
+                        if ttft_ms is None:
+                            ttft_ms = round((time.perf_counter() - t_start) * 1000, 2)
                         yield format_sse_event("token", {"delta": visible_prefix})
                     in_citations_block = True
                     pending_buf = ""
@@ -436,11 +439,15 @@ class ChatService:
                     emit_now = pending_buf[:-guard_tail_len]
                     pending_buf = pending_buf[-guard_tail_len:]
                     if emit_now:
+                        if ttft_ms is None:
+                            ttft_ms = round((time.perf_counter() - t_start) * 1000, 2)
                         yield format_sse_event("token", {"delta": emit_now})
 
             generation_ms = round((time.perf_counter() - t_gen) * 1000, 2)
 
             if not in_citations_block and pending_buf:
+                if ttft_ms is None:
+                    ttft_ms = round((time.perf_counter() - t_start) * 1000, 2)
                 yield format_sse_event("token", {"delta": pending_buf})
 
             raw_full_output = "".join(raw_chunks)
@@ -515,6 +522,7 @@ class ChatService:
                     query=question,
                     retrieval=retrieval,
                     extra_timings_ms={
+                        "ttft_ms": ttft_ms if ttft_ms is not None else generation_ms,
                         "generation_ms": generation_ms,
                         "verification_ms": verification_ms,
                         "total_ms": float(latency_ms),
