@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { WorkspaceOnboardingCard } from "@/components/app-shell/workspace-onboarding-card";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -103,8 +104,8 @@ export default function AppDashboardPage(): React.JSX.Element {
             {activeWorkspace?.name ?? "Beranda"}
           </h1>
           <p className="mt-1 break-words text-sm text-brand-muted">
-            Halo, {user?.full_name ?? "Pengguna"}. Unggah file PDF dokumen kamu
-            atau tanyakan apa saja ke Asisten AI.
+            Halo, {user?.full_name ?? "Pengguna"}. Unggah file PDF, DOCX, atau
+            XLSX dokumen kamu atau tanyakan apa saja ke Asisten AI.
           </p>
         </div>
 
@@ -130,6 +131,13 @@ export default function AppDashboardPage(): React.JSX.Element {
         <div className="rounded-xl border border-brand-border border-l-2 border-l-[#9F1239] bg-brand-surface px-4 py-3 text-xs text-brand-ink">
           {error}
         </div>
+      )}
+
+      {!loading && activeWorkspaceId && (
+        <WorkspaceOnboardingCard
+          workspaceId={activeWorkspaceId}
+          documentCount={documents.length}
+        />
       )}
 
       {loading ? (
