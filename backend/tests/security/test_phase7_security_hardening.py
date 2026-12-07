@@ -531,3 +531,97 @@ async def test_worker_guards_invalid_job_id_and_cross_workspace_mismatch(
         assert doc_a.status == "QUEUED"
         await db.refresh(tampered_job)
         assert tampered_job.error_code == "WORKSPACE_MISMATCH"
+
+
+async def test_proxy_ip_extraction_ignores_untrusted_headers_and_protects_login_by_account(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core.rate_limit import extract_client_ip
+    from starlette.requests import Request as StarletteRequest
+
+    def _build_req(headers: list[tuple[bytes, bytes]]) -> StarletteRequest:
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/v1/auth/login",
+            "headers": headers,
+            "client": ("10.0.0.5", 12345),
+        }
+        return StarletteRequest(scope)
+
+    default_settings = Settings(_env_file=None, app_env="test")  # type: ignore[call-arg]
+    spoofed_req = _build_req([(b"x-forwarded-for", b"203.0.113.99")])
+    # Tanpa trusted_proxy_headers / VERCEL, header X-Forwarded-For wajib diabaikan
+    assert extract_client_ip(spoofed_req, default_settings) == "10.0.0.5"
+
+    monkeypatch.setenv("VERCEL", "1")
+    vercel_req = _build_req(
+        [
+            (b"x-vercel-forwarded-for", b"198.51.100.42, 10.0.0.1"),
+            (b"x-forwarded-for", b"203.0.113.99"),
+        ]
+    )
+    assert extract_client_ip(vercel_req, default_settings) == "198.51.100.42"
+    monkeypatch.delenv("VERCEL", raising=False)
+
+    # Uji account-level rate limiting meski request datang dari IP berbeda (via trusted proxy)
+    def _fail_redis() -> Any:
+        raise RedisError("redis offline in test")
+
+    monkeypatch.setattr("app.core.rate_limit.time.time", lambda: 1_700_000_000.0)
+    monkeypatch.setattr("app.core.rate_limit.create_redis_client", _fail_redis)
+
+    async for env in _make_security_app(tmp_path, auth_limit=2):
+        app = env["app"]
+        target_email = unique_email("acctlock")
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as c:
+            r1 = await c.post(
+                "/api/v1/auth/login",
+                json={"email": target_email, "password": "WrongPassword1"},
+            )
+            r2 = await c.post(
+                "/api/v1/auth/login",
+                json={"email": target_email, "password": "WrongPassword2"},
+            )
+            r3 = await c.post(
+                "/api/v1/auth/login",
+                json={"email": target_email, "password": "WrongPassword3"},
+            )
+            assert r1.status_code == 401
+            assert r2.status_code == 401
+            assert r3.status_code == 429
+
+
+def test_production_disables_openapi_and_rejects_localhost_cors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from pydantic import ValidationError
+
+    for key in ("APP_ENV", "SECRET_KEY", "S3_SECRET_KEY", "DATABASE_URL", "CORS_ORIGINS"):
+        monkeypatch.delenv(key, raising=False)
+
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,  # type: ignore[call-arg]
+            app_env="production",
+            secret_key="a-truly-random-production-secret-key-64-chars-long-value",
+            s3_secret_key="prod-minio-or-aws-secret-key-strong",
+            database_url="postgresql+asyncpg://pasalai:strong-prod-db-pw@db:5432/pasalai",
+            email_driver="smtp",
+            cors_origins="http://localhost:3000",
+        )
+
+    prod_settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        app_env="production",
+        secret_key="a-truly-random-production-secret-key-64-chars-long-value",
+        s3_secret_key="prod-minio-or-aws-secret-key-strong",
+        database_url="postgresql+asyncpg://pasalai:strong-prod-db-pw@db:5432/pasalai",
+        email_driver="smtp",
+        cors_origins="https://pasalai.vercel.app",
+    )
+    monkeypatch.setattr("app.main.get_settings", lambda: prod_settings)
+    prod_app = create_app()
+    assert prod_app.docs_url is None
+    assert prod_app.openapi_url is None

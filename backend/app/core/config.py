@@ -107,6 +107,7 @@ class Settings(BaseSettings):
 
     # --- Web, CORS & Rate Limits ---
     cors_origins: str = "http://localhost:3000"
+    trusted_proxy_headers: bool = False
     auth_rate_limit_per_minute: int = Field(default=20, ge=1, le=200)
     demo_rate_limit_per_minute: int = Field(default=10, ge=1, le=120)
     upload_rate_limit_per_minute: int = Field(default=20, ge=1, le=200)
@@ -149,6 +150,13 @@ class Settings(BaseSettings):
                 )
             if "*" in self.cors_origin_list:
                 raise ValueError("CORS_ORIGINS tidak boleh mengandung '*' pada staging/production.")
+            if self.app_env == "production" and any(
+                "localhost" in origin.lower() or "127.0.0.1" in origin.lower()
+                for origin in self.cors_origin_list
+            ):
+                raise ValueError(
+                    "CORS_ORIGINS tidak boleh mengandung localhost/127.0.0.1 pada production."
+                )
             if "pasalai_local_dev_pw" in self.database_url:
                 raise ValueError(
                     "DATABASE_URL tidak boleh memakai sandi lokal di staging/production."

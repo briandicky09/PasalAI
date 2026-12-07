@@ -1,3 +1,5 @@
+import ipaddress
+import os
 import time
 from collections import defaultdict
 from dataclasses import dataclass
@@ -5,11 +7,42 @@ from dataclasses import dataclass
 from fastapi import Request, Response
 from redis.exceptions import RedisError
 
+from app.core.config import Settings, get_settings
 from app.core.exceptions import TooManyRequestsError
 from app.core.logging import get_logger
-from app.core.redis import create_redis_client
+from app.core.redis import create_redis_client, get_pooled_redis_client
 
 logger = get_logger(__name__)
+_DEFAULT_CREATE_REDIS_CLIENT = create_redis_client
+
+
+def _parse_valid_ip(raw_value: str | None) -> str | None:
+    if not raw_value:
+        return None
+    candidate = raw_value.split(",")[0].strip()
+    if not candidate:
+        return None
+    try:
+        ipaddress.ip_address(candidate)
+        return candidate
+    except ValueError:
+        return None
+
+
+def extract_client_ip(request: Request, settings: Settings | None = None) -> str:
+    """Mengambil IP klien secara aman tanpa mempercayai X-Forwarded-For sembarangan."""
+    cfg = settings or get_settings()
+    if os.environ.get("VERCEL"):
+        vercel_ip = _parse_valid_ip(request.headers.get("x-vercel-forwarded-for"))
+        if vercel_ip:
+            return vercel_ip
+    if cfg.trusted_proxy_headers:
+        forwarded_ip = _parse_valid_ip(request.headers.get("x-forwarded-for"))
+        if forwarded_ip:
+            return forwarded_ip
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
 
 
 @dataclass(slots=True)
@@ -21,7 +54,7 @@ class RateLimitResult:
 
 
 class RateLimiter:
-    """Rate limiter fixed-window berbasis Redis dengan fallback in-memory saat dev/test."""
+    """Rate limiter fixed-window berbasis Redis ber-pool dengan fallback in-memory."""
 
     def __init__(self) -> None:
         self._memory_buckets: dict[str, tuple[int, int]] = defaultdict(lambda: (0, 0))
@@ -33,7 +66,12 @@ class RateLimiter:
         redis_key = f"pasalai:rl:{key}:{bucket}"
 
         try:
-            client = create_redis_client()
+            if create_redis_client is not _DEFAULT_CREATE_REDIS_CLIENT:
+                client = create_redis_client()
+                should_close = True
+            else:
+                client = get_pooled_redis_client()
+                should_close = False
             try:
                 count = int(await client.incr(redis_key))
                 if count == 1:
@@ -46,7 +84,8 @@ class RateLimiter:
                     reset_epoch=reset_epoch,
                 )
             finally:
-                await client.aclose()
+                if should_close:
+                    await client.aclose()
         except (RedisError, OSError):
             if len(self._memory_buckets) >= 5000:
                 stale_keys = [k for k, (b, _) in self._memory_buckets.items() if b < bucket]
@@ -83,11 +122,13 @@ async def enforce_rate_limit(
     scope: str,
     limit: int,
     window_seconds: int = 60,
+    subject_key: str | None = None,
 ) -> None:
-    """Menegakkan rate limit per IP dan menempelkan header X-RateLimit-* standar."""
-    client_ip = request.client.host if request.client else "unknown"
+    """Menegakkan rate limit per IP terpercaya/subjek dan menempelkan header X-RateLimit-*."""
+    client_ip = extract_client_ip(request)
+    rate_key = f"{scope}:{subject_key}" if subject_key else f"{scope}:{client_ip}"
     result = await _rate_limiter.check(
-        f"{scope}:{client_ip}",
+        rate_key,
         limit=limit,
         window_seconds=window_seconds,
     )
@@ -95,7 +136,12 @@ async def enforce_rate_limit(
     response.headers["X-RateLimit-Remaining"] = str(result.remaining)
     response.headers["X-RateLimit-Reset"] = str(result.reset_epoch)
     if not result.allowed:
-        logger.warning("rate_limit_exceeded", scope=scope, client_ip=client_ip)
+        logger.warning(
+            "rate_limit_exceeded",
+            scope=scope,
+            client_ip=client_ip,
+            has_subject=bool(subject_key),
+        )
         raise TooManyRequestsError(
             details={"retry_after_seconds": max(1, result.reset_epoch - int(time.time()))}
         )

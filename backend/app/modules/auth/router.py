@@ -1,3 +1,4 @@
+import hashlib
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response, status
@@ -6,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.database import get_db_session
 from app.core.email import BaseEmailProvider, get_email_provider
-from app.core.rate_limit import enforce_rate_limit
+from app.core.rate_limit import enforce_rate_limit, extract_client_ip
 from app.modules.auth.dependencies import AuthContext, get_current_auth_context, require_csrf
 from app.modules.auth.schemas import (
     AuthResponse,
@@ -50,7 +51,7 @@ def _clear_session_cookie(response: Response, settings: Settings) -> None:
 
 def _request_meta(request: Request) -> tuple[str | None, str | None, str | None]:
     user_agent = request.headers.get("User-Agent")
-    ip_address = request.client.host if request.client else None
+    ip_address = extract_client_ip(request)
     request_id = getattr(request.state, "request_id", None)
     return user_agent, ip_address, request_id
 
@@ -96,6 +97,16 @@ async def login(
         response,
         scope="auth_login",
         limit=settings.auth_rate_limit_per_minute,
+    )
+    account_digest = hashlib.sha256(str(payload.email).strip().lower().encode("utf-8")).hexdigest()[
+        :16
+    ]
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="auth_login_account",
+        limit=settings.auth_rate_limit_per_minute,
+        subject_key=account_digest,
     )
     user_agent, ip_address, request_id = _request_meta(request)
     service = AuthService(db, settings, email_provider)

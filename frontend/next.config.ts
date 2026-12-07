@@ -9,27 +9,49 @@ const apiOrigin = (() => {
   }
 })();
 
-const connectSources = ["'self'", apiOrigin, "http://localhost:8000", "http://127.0.0.1:8000", "https:"]
-  .filter(Boolean)
-  .join(" ");
+const s3Origin = (() => {
+  try {
+    const raw = process.env.NEXT_PUBLIC_S3_ORIGIN;
+    return raw ? new URL(raw).origin : "";
+  } catch {
+    return "";
+  }
+})();
 
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "worker-src 'self' blob:",
-  `connect-src ${connectSources}`,
-].join("; ");
+export function buildContentSecurityPolicy(
+  env: string | undefined = process.env.NODE_ENV
+): string {
+  const isProd = env === "production";
+  const connectSources = [
+    "'self'",
+    apiOrigin,
+    s3Origin,
+    ...(isProd ? [] : ["http://localhost:8000", "http://127.0.0.1:8000"]),
+    "https:",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-export function buildSecurityHeaders(): Array<{ key: string; value: string }> {
   return [
-    { key: "Content-Security-Policy", value: contentSecurityPolicy },
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    `connect-src ${connectSources}`,
+  ].join("; ");
+}
+
+export function buildSecurityHeaders(
+  env: string | undefined = process.env.NODE_ENV
+): Array<{ key: string; value: string }> {
+  return [
+    { key: "Content-Security-Policy", value: buildContentSecurityPolicy(env) },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

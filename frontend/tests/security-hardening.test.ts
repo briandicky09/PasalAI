@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import nextConfig, { buildSecurityHeaders } from "../next.config";
+import nextConfig, {
+  buildContentSecurityPolicy,
+  buildSecurityHeaders,
+} from "../next.config";
 import { getSafeHttpUrl, getSafeNextPath } from "@/lib/utils/safe-url";
 
 describe("Phase 7 Frontend Security Hardening", () => {
@@ -46,5 +49,16 @@ describe("Phase 7 Frontend Security Hardening", () => {
     expect(sources.has("/:path*")).toBe(true);
     expect(sources.has("/app/:path*")).toBe(true);
     expect(sources.has("/ops/:path*")).toBe(true);
+  });
+
+  it("menghapus localhost/127.0.0.1 dari CSP production sambil mempertahankan worker PDF", () => {
+    const prodCsp = buildContentSecurityPolicy("production");
+    expect(prodCsp).not.toContain("localhost");
+    expect(prodCsp).not.toContain("127.0.0.1");
+    expect(prodCsp).toContain("worker-src 'self' blob:");
+    expect(prodCsp).toContain("frame-ancestors 'none'");
+
+    const devCsp = buildContentSecurityPolicy("development");
+    expect(devCsp).toContain("http://localhost:8000");
   });
 });
