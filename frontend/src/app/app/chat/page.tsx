@@ -36,9 +36,11 @@ import {
   getChatSessionDetail,
   listChatSessions,
   renameChatSession,
+  submitMessageFeedback,
   type ChatMessagePublic,
   type ChatSessionPublic,
   type CitationPublic,
+  type MessageFeedbackType,
 } from "@/lib/api/chat";
 import {
   getDocumentViewUrl,
@@ -74,6 +76,8 @@ function ChatWorkspaceInner(): React.JSX.Element {
   const [renamingId, setRenamingId] = React.useState<string | null>(null);
   const [renameText, setRenameText] = React.useState("");
   const [exportingFormat, setExportingFormat] = React.useState<"pdf" | "docx" | null>(null);
+  const [feedbackGiven, setFeedbackGiven] = React.useState<Record<string, MessageFeedbackType>>({});
+  const [submittingFeedbackId, setSubmittingFeedbackId] = React.useState<string | null>(null);
 
   const [selectedCitation, setSelectedCitation] =
     React.useState<CitationPublic | null>(null);
@@ -391,6 +395,28 @@ function ChatWorkspaceInner(): React.JSX.Element {
     }
   }
 
+  async function handleSubmitFeedback(
+    messageId: string,
+    feedbackType: MessageFeedbackType
+  ): Promise<void> {
+    if (!activeWorkspaceId || submittingFeedbackId) return;
+    setSubmittingFeedbackId(messageId);
+    try {
+      await submitMessageFeedback(activeWorkspaceId, messageId, {
+        feedback_type: feedbackType,
+      });
+      setFeedbackGiven((prev) => ({ ...prev, [messageId]: feedbackType }));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal menyimpan masukan evaluasi jawaban."
+      );
+    } finally {
+      setSubmittingFeedbackId(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-2 border-b border-brand-border pb-4 sm:flex-row sm:items-center">
@@ -699,6 +725,48 @@ function ChatWorkspaceInner(): React.JSX.Element {
                               </button>
                             ))}
                           </div>
+                        </div>
+                      )}
+
+                      {msg.content && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-brand-border/70 pt-2.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] text-brand-muted">
+                              Evaluasi jawaban:
+                            </span>
+                            {(
+                              [
+                                { type: "HELPFUL", label: "Membantu" },
+                                { type: "NOT_HELPFUL", label: "Kurang Tepat" },
+                                { type: "CITATION_INCORRECT", label: "Sitasi Salah" },
+                                { type: "MISSING_EVIDENCE", label: "Bukti Kurang" },
+                              ] as const
+                            ).map((item) => {
+                              const selected = feedbackGiven[msg.id] === item.type;
+                              return (
+                                <button
+                                  key={item.type}
+                                  type="button"
+                                  disabled={submittingFeedbackId === msg.id}
+                                  onClick={() =>
+                                    void handleSubmitFeedback(msg.id, item.type)
+                                  }
+                                  className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                    selected
+                                      ? "border-brand-navy bg-brand-navy text-white"
+                                      : "border-brand-border bg-white text-brand-muted hover:border-brand-navy/50 hover:text-brand-ink"
+                                  }`}
+                                >
+                                  {item.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {feedbackGiven[msg.id] && (
+                            <span className="text-[11px] font-medium text-brand-navy">
+                              Masukan tercatat
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>

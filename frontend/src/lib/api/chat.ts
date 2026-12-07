@@ -167,3 +167,38 @@ export async function downloadChatSessionReport(
   link.remove();
   window.URL.revokeObjectURL(objectUrl);
 }
+
+export type MessageFeedbackType =
+  | "HELPFUL"
+  | "NOT_HELPFUL"
+  | "CITATION_CORRECT"
+  | "CITATION_INCORRECT"
+  | "MISSING_EVIDENCE"
+  | "INCORRECT_INTERPRETATION";
+
+export interface MessageFeedbackPublic {
+  id: string;
+  message_id: string;
+  citation_id: string | null;
+  feedback_type: string;
+  comment: string | null;
+  created_at: string;
+}
+
+export async function submitMessageFeedback(
+  workspaceId: string,
+  messageId: string,
+  payload: {
+    feedback_type: MessageFeedbackType;
+    citation_id?: string;
+    comment?: string;
+  }
+): Promise<MessageFeedbackPublic> {
+  return apiFetch<MessageFeedbackPublic>(
+    `/api/v1/workspaces/${workspaceId}/chat/messages/${messageId}/feedback`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}

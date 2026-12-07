@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -93,3 +93,33 @@ class ChatSessionDetailResponse(BaseModel):
 class MessageCitationsResponse(BaseModel):
     message_id: UUID
     items: list[CitationPublic]
+
+
+FeedbackType = Literal[
+    "HELPFUL",
+    "NOT_HELPFUL",
+    "CITATION_CORRECT",
+    "CITATION_INCORRECT",
+    "MISSING_EVIDENCE",
+    "INCORRECT_INTERPRETATION",
+]
+
+
+class SubmitMessageFeedbackRequest(BaseModel):
+    feedback_type: FeedbackType
+    citation_id: UUID | None = None
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class MessageFeedbackPublic(BaseModel):
+    id: UUID
+    message_id: UUID
+    citation_id: UUID | None
+    feedback_type: str
+    comment: str | None
+    created_at: datetime
+
+
+class MessageFeedbackListResponse(BaseModel):
+    message_id: UUID
+    items: list[MessageFeedbackPublic]

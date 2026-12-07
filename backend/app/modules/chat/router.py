@@ -18,10 +18,13 @@ from app.modules.chat.schemas import (
     ChatSessionPublic,
     CreateChatSessionRequest,
     MessageCitationsResponse,
+    MessageFeedbackListResponse,
+    MessageFeedbackPublic,
     RenameChatSessionRequest,
     SearchRequest,
     SearchResponse,
     SendChatMessageRequest,
+    SubmitMessageFeedbackRequest,
 )
 from app.modules.chat.service import ChatService
 from app.modules.workspaces.dependencies import WorkspaceAccessContext, require_workspace_role
@@ -247,6 +250,72 @@ async def get_message_citations(
         llm_provider=llm_provider,
     )
     return await service.get_message_citations(ctx.user, message_id)
+
+
+@router.post(
+    "/chat/messages/{message_id}/feedback",
+    response_model=MessageFeedbackPublic,
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_message_feedback(
+    message_id: UUID,
+    payload: SubmitMessageFeedbackRequest,
+    request: Request,
+    response: Response,
+    ctx: WorkspaceAccessContext = Depends(require_workspace_role(csrf_required=True)),
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    embedding_provider: BaseEmbeddingProvider = Depends(get_embedding_provider),
+    reranker_provider: BaseRerankerProvider = Depends(get_reranker_provider),
+    llm_provider: BaseLLMProvider = Depends(get_llm_provider),
+) -> MessageFeedbackPublic:
+    await enforce_rate_limit(
+        request,
+        response,
+        scope="workspace-chat-feedback",
+        limit=settings.chat_rate_limit_per_minute,
+    )
+    service = _build_chat_service(
+        db=db,
+        workspace_id=ctx.workspace.id,
+        settings=settings,
+        embedding_provider=embedding_provider,
+        reranker_provider=reranker_provider,
+        llm_provider=llm_provider,
+    )
+    ip_address = request.client.host if request.client else None
+    request_id = getattr(request.state, "request_id", None)
+    return await service.submit_message_feedback(
+        user=ctx.user,
+        message_id=message_id,
+        payload=payload,
+        ip_address=ip_address,
+        request_id=request_id,
+    )
+
+
+@router.get(
+    "/chat/messages/{message_id}/feedback",
+    response_model=MessageFeedbackListResponse,
+)
+async def list_message_feedback(
+    message_id: UUID,
+    ctx: WorkspaceAccessContext = Depends(require_workspace_role()),
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    embedding_provider: BaseEmbeddingProvider = Depends(get_embedding_provider),
+    reranker_provider: BaseRerankerProvider = Depends(get_reranker_provider),
+    llm_provider: BaseLLMProvider = Depends(get_llm_provider),
+) -> MessageFeedbackListResponse:
+    service = _build_chat_service(
+        db=db,
+        workspace_id=ctx.workspace.id,
+        settings=settings,
+        embedding_provider=embedding_provider,
+        reranker_provider=reranker_provider,
+        llm_provider=llm_provider,
+    )
+    return await service.list_message_feedback(user=ctx.user, message_id=message_id)
 
 
 @router.post("/chat/sessions/{session_id}/messages")

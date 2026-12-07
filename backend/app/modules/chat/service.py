@@ -1,4 +1,5 @@
 import json
+import re
 import time
 from collections.abc import AsyncIterator
 from typing import Any, Literal
@@ -38,12 +39,16 @@ from app.modules.chat.schemas import (
     CitationPublic,
     CreateChatSessionRequest,
     MessageCitationsResponse,
+    MessageFeedbackListResponse,
+    MessageFeedbackPublic,
     RenameChatSessionRequest,
     SearchHitPublic,
     SearchRequest,
     SearchResponse,
+    SubmitMessageFeedbackRequest,
 )
 from app.modules.documents.models import Document
+from app.modules.workspaces.models import AuditLog
 from app.modules.workspaces.repository import record_audit_log
 from app.modules.workspaces.schemas import PaginationMeta
 
@@ -329,6 +334,104 @@ class ChatService:
                 for cit, doc_title, bboxes in rows
             ],
         )
+
+    async def submit_message_feedback(
+        self,
+        *,
+        user: User,
+        message_id: UUID,
+        payload: SubmitMessageFeedbackRequest,
+        ip_address: str | None = None,
+        request_id: str | None = None,
+    ) -> MessageFeedbackPublic:
+        msg = await self.repo.get_owned_message(message_id, user.id)
+        if msg is None:
+            raise NotFoundError("Pesan tidak ditemukan.")
+        if msg.role.upper() != "ASSISTANT":
+            raise AppError(
+                code="INVALID_FEEDBACK_TARGET",
+                message="Masukan hanya dapat diberikan untuk balasan Asisten AI.",
+                status_code=400,
+            )
+
+        if payload.citation_id is not None:
+            cit_stmt = select(Citation.id).where(
+                Citation.id == payload.citation_id,
+                Citation.message_id == msg.id,
+                Citation.workspace_id == self.workspace_id,
+            )
+            owned_cit = await self.db.scalar(cit_stmt)
+            if owned_cit is None:
+                raise NotFoundError("Sitasi yang dirujuk tidak ditemukan pada pesan ini.")
+
+        cleaned_comment = (
+            re.sub(r"[\x00-\x1f\x7f]+", " ", payload.comment).strip()[:500]
+            if payload.comment and payload.comment.strip()
+            else None
+        )
+        entry = AuditLog(
+            workspace_id=self.workspace_id,
+            actor_user_id=user.id,
+            action="AI_CITATION_FEEDBACK",
+            resource_type="chat_message",
+            resource_id=msg.id,
+            metadata_json={
+                "feedback_type": payload.feedback_type,
+                "citation_id": str(payload.citation_id) if payload.citation_id else None,
+                "comment": cleaned_comment,
+                "session_id": str(msg.session_id),
+            },
+            ip_address=ip_address,
+            request_id=request_id,
+        )
+        self.db.add(entry)
+        await self.db.commit()
+        await self.db.refresh(entry)
+        return MessageFeedbackPublic(
+            id=entry.id,
+            message_id=msg.id,
+            citation_id=payload.citation_id,
+            feedback_type=payload.feedback_type,
+            comment=cleaned_comment,
+            created_at=entry.created_at,
+        )
+
+    async def list_message_feedback(
+        self,
+        *,
+        user: User,
+        message_id: UUID,
+    ) -> MessageFeedbackListResponse:
+        msg = await self.repo.get_owned_message(message_id, user.id)
+        if msg is None:
+            raise NotFoundError("Pesan tidak ditemukan.")
+        stmt = (
+            select(AuditLog)
+            .where(
+                AuditLog.workspace_id == self.workspace_id,
+                AuditLog.actor_user_id == user.id,
+                AuditLog.action == "AI_CITATION_FEEDBACK",
+                AuditLog.resource_type == "chat_message",
+                AuditLog.resource_id == msg.id,
+            )
+            .order_by(AuditLog.created_at.desc())
+        )
+        rows = list((await self.db.scalars(stmt)).all())
+        items: list[MessageFeedbackPublic] = []
+        for row in rows:
+            meta = row.metadata_json or {}
+            raw_cit = meta.get("citation_id")
+            items.append(
+                MessageFeedbackPublic(
+                    id=row.id,
+                    message_id=msg.id,
+                    citation_id=UUID(str(raw_cit)) if raw_cit else None,
+                    feedback_type=str(meta.get("feedback_type") or "HELPFUL"),
+                    comment=str(meta["comment"]) if meta.get("comment") else None,
+                    created_at=row.created_at,
+                )
+            )
+        return MessageFeedbackListResponse(message_id=msg.id, items=items)
 
     async def _persist_retrieval_trace(
         self,
