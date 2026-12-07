@@ -1,7 +1,7 @@
 import json
 import time
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import Request
@@ -20,6 +20,14 @@ from app.core.exceptions import AppError, NotFoundError
 from app.core.logging import get_logger
 from app.db.base import utc_now
 from app.modules.auth.models import User
+from app.modules.chat.exporter import (
+    ExportCitationItem,
+    ExportMessageItem,
+    ExportSessionReport,
+    render_session_report_docx,
+    render_session_report_pdf,
+    sanitize_export_filename,
+)
 from app.modules.chat.models import ChatMessage, ChatSession, Citation, RetrievalTrace
 from app.modules.chat.repository import ChatRepository
 from app.modules.chat.schemas import (
@@ -224,6 +232,74 @@ class ChatService:
             raise NotFoundError("Sesi percakapan tidak ditemukan.")
         await self.db.delete(session_obj)
         await self.db.commit()
+
+    async def export_session_report(
+        self,
+        *,
+        user: User,
+        workspace_name: str,
+        session_id: UUID,
+        export_format: Literal["pdf", "docx"],
+        ip_address: str | None = None,
+        request_id: str | None = None,
+    ) -> tuple[bytes, str, str]:
+        session_obj = await self.repo.get_owned_session(session_id, user.id)
+        if session_obj is None:
+            raise NotFoundError("Sesi percakapan tidak ditemukan.")
+
+        messages = await self.repo.list_messages(session_obj.id)
+        export_messages: list[ExportMessageItem] = []
+        for msg in messages:
+            citation_rows = await self.repo.list_citations_for_message(msg.id)
+            export_messages.append(
+                ExportMessageItem(
+                    role=msg.role,
+                    content=msg.content,
+                    answer_status=msg.answer_status,
+                    abstention_reason=msg.abstention_reason,
+                    created_at=msg.created_at,
+                    citations=[
+                        ExportCitationItem(
+                            marker=cit.citation_marker,
+                            document_title=doc_title or "Dokumen Sumber",
+                            page_number=cit.page_number,
+                            verification_status=cit.verification_status,
+                            source_excerpt=cit.source_excerpt,
+                        )
+                        for cit, doc_title, _bboxes in citation_rows
+                    ],
+                )
+            )
+
+        report = ExportSessionReport(
+            workspace_name=workspace_name,
+            session_title=session_obj.title,
+            exported_by=user.full_name,
+            exported_at=utc_now(),
+            messages=export_messages,
+        )
+        if export_format == "docx":
+            content_bytes = render_session_report_docx(report)
+            media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            filename = sanitize_export_filename(session_obj.title, "docx")
+        else:
+            content_bytes = render_session_report_pdf(report)
+            media_type = "application/pdf"
+            filename = sanitize_export_filename(session_obj.title, "pdf")
+
+        record_audit_log(
+            self.db,
+            workspace_id=self.workspace_id,
+            actor_user_id=user.id,
+            action="CHAT_SESSION_EXPORTED",
+            resource_type="chat_session",
+            resource_id=session_obj.id,
+            metadata={"format": export_format, "message_count": len(export_messages)},
+            ip_address=ip_address,
+            request_id=request_id,
+        )
+        await self.db.commit()
+        return content_bytes, media_type, filename
 
     async def get_message_citations(
         self,

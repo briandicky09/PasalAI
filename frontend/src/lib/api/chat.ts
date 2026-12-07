@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api/client";
+import { apiFetch, getApiBaseUrl } from "@/lib/api/client";
 import type { DocumentBBox } from "@/lib/api/documents";
 
 export interface ChatSessionPublic {
@@ -142,4 +142,28 @@ export async function getMessageCitations(
     `/api/v1/workspaces/${workspaceId}/chat/messages/${messageId}/citations`
   );
   return res.items;
+}
+
+export async function downloadChatSessionReport(
+  workspaceId: string,
+  sessionId: string,
+  format: "pdf" | "docx"
+): Promise<void> {
+  const url = `${getApiBaseUrl()}/api/v1/workspaces/${workspaceId}/chat/sessions/${sessionId}/export?format=${format}`;
+  const res = await fetch(url, {
+    method: "GET",
+    credentials: "include",
+  });
+  if (!res.ok) {
+    throw new Error(`Gagal mengekspor laporan sesi (${res.status}).`);
+  }
+  const blob = await res.blob();
+  const objectUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = `laporan-pasalai.${format}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(objectUrl);
 }

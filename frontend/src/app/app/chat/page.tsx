@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import {
   CheckCircle2,
   Copy,
+  Download,
   FileText,
   MessageSquarePlus,
   MessageSquareText,
@@ -31,6 +32,7 @@ import { messageTransition } from "@/lib/motion/variants";
 import {
   createChatSession,
   deleteChatSession,
+  downloadChatSessionReport,
   getChatSessionDetail,
   listChatSessions,
   renameChatSession,
@@ -71,6 +73,7 @@ function ChatWorkspaceInner(): React.JSX.Element {
 
   const [renamingId, setRenamingId] = React.useState<string | null>(null);
   const [renameText, setRenameText] = React.useState("");
+  const [exportingFormat, setExportingFormat] = React.useState<"pdf" | "docx" | null>(null);
 
   const [selectedCitation, setSelectedCitation] =
     React.useState<CitationPublic | null>(null);
@@ -371,6 +374,23 @@ function ChatWorkspaceInner(): React.JSX.Element {
     }
   }
 
+  async function handleExportSession(format: "pdf" | "docx"): Promise<void> {
+    if (!activeWorkspaceId || !activeSessionId || exportingFormat) return;
+    setError(null);
+    setExportingFormat(format);
+    try {
+      await downloadChatSessionReport(activeWorkspaceId, activeSessionId, format);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Gagal mengekspor laporan percakapan."
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-2 border-b border-brand-border pb-4 sm:flex-row sm:items-center">
@@ -383,19 +403,45 @@ function ChatWorkspaceInner(): React.JSX.Element {
             <strong className="text-brand-ink">
               {activeWorkspace?.name ?? "-"}
             </strong>{" "}
-            · Klik nomor sumber pada jawaban untuk membuka halaman PDF aslinya.
+            · Klik nomor sumber pada jawaban untuk memeriksa kutipan atau halaman PDF aslinya.
           </p>
         </div>
 
-        <Button
-          size="sm"
-          variant="secondary"
-          className="w-full shrink-0 sm:w-auto"
-          onClick={() => void handleCreateSession()}
-        >
-          <MessageSquarePlus className="h-3.5 w-3.5" />
-          Percakapan Baru
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {activeSessionId && messages.length > 0 && (
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={exportingFormat !== null}
+                loading={exportingFormat === "pdf"}
+                onClick={() => void handleExportSession("pdf")}
+              >
+                <Download className="h-3.5 w-3.5" />
+                Ekspor PDF
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={exportingFormat !== null}
+                loading={exportingFormat === "docx"}
+                onClick={() => void handleExportSession("docx")}
+              >
+                <Download className="h-3.5 w-3.5" />
+                Ekspor DOCX
+              </Button>
+            </>
+          )}
+          <Button
+            size="sm"
+            variant="secondary"
+            className="w-full shrink-0 sm:w-auto"
+            onClick={() => void handleCreateSession()}
+          >
+            <MessageSquarePlus className="h-3.5 w-3.5" />
+            Percakapan Baru
+          </Button>
+        </div>
       </div>
 
       {error && (

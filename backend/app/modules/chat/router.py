@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
@@ -185,6 +186,46 @@ async def delete_chat_session(
         llm_provider=llm_provider,
     )
     await service.delete_session(ctx.user, session_id)
+
+
+@router.get("/chat/sessions/{session_id}/export")
+async def export_chat_session(
+    session_id: UUID,
+    request: Request,
+    export_format: Literal["pdf", "docx"] = Query(default="pdf", alias="format"),
+    ctx: WorkspaceAccessContext = Depends(require_workspace_role()),
+    db: AsyncSession = Depends(get_db_session),
+    settings: Settings = Depends(get_settings),
+    embedding_provider: BaseEmbeddingProvider = Depends(get_embedding_provider),
+    reranker_provider: BaseRerankerProvider = Depends(get_reranker_provider),
+    llm_provider: BaseLLMProvider = Depends(get_llm_provider),
+) -> Response:
+    service = _build_chat_service(
+        db=db,
+        workspace_id=ctx.workspace.id,
+        settings=settings,
+        embedding_provider=embedding_provider,
+        reranker_provider=reranker_provider,
+        llm_provider=llm_provider,
+    )
+    ip_address = request.client.host if request.client else None
+    request_id = getattr(request.state, "request_id", None)
+    data, media_type, filename = await service.export_session_report(
+        user=ctx.user,
+        workspace_name=ctx.workspace.name,
+        session_id=session_id,
+        export_format=export_format,
+        ip_address=ip_address,
+        request_id=request_id,
+    )
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/chat/messages/{message_id}/citations", response_model=MessageCitationsResponse)
