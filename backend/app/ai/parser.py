@@ -75,12 +75,47 @@ def _strip_repeated_headers_footers(pages: list[ParsedPage]) -> None:
         return
 
     for p in text_pages:
-        lines = [ln.strip() for ln in p.text.splitlines() if ln.strip()]
-        if lines and lines[0] in repeated_headers:
-            lines = lines[1:]
-        if lines and lines[-1] in repeated_footers:
-            lines = lines[:-1]
-        p.text = "\n".join(lines)
+        if p.blocks:
+            blk_lines_list: list[tuple[TextBlock, list[str]]] = [
+                (blk, [ln.strip() for ln in blk.text.splitlines() if ln.strip()])
+                for blk in p.blocks
+            ]
+            # Strip repeated top header from first non-empty block
+            for idx, (blk, b_lines) in enumerate(blk_lines_list):
+                if b_lines:
+                    if b_lines[0] in repeated_headers:
+                        blk_lines_list[idx] = (blk, b_lines[1:])
+                    break
+            # Strip repeated bottom footer from last non-empty block
+            for idx in range(len(blk_lines_list) - 1, -1, -1):
+                blk, b_lines = blk_lines_list[idx]
+                if b_lines:
+                    if b_lines[-1] in repeated_footers:
+                        blk_lines_list[idx] = (blk, b_lines[:-1])
+                    break
+
+            new_blocks: list[TextBlock] = []
+            rebuilt_lines: list[str] = []
+            for blk, b_lines in blk_lines_list:
+                if b_lines:
+                    cleaned_blk_text = "\n".join(b_lines)
+                    new_blocks.append(
+                        TextBlock(
+                            page_number=blk.page_number,
+                            text=cleaned_blk_text,
+                            bbox=blk.bbox,
+                        )
+                    )
+                    rebuilt_lines.extend(b_lines)
+            p.blocks = new_blocks
+            p.text = "\n".join(rebuilt_lines)
+        else:
+            lines = [ln.strip() for ln in p.text.splitlines() if ln.strip()]
+            if lines and lines[0] in repeated_headers:
+                lines = lines[1:]
+            if lines and lines[-1] in repeated_footers:
+                lines = lines[:-1]
+            p.text = "\n".join(lines)
 
 
 def parse_pdf_document(

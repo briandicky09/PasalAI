@@ -104,3 +104,114 @@ def test_parser_handles_pure_scanned_vs_mixed_pdf() -> None:
     assert any("Pasal 1" in (c.article_label or "") for c in chunks)
     assert any("Pasal 2" in (c.article_label or "") for c in chunks)
     assert all(c.page_start in {1, 3} for c in chunks)
+
+
+def test_chunker_maps_exact_block_bounding_boxes_across_regions_columns_and_pages() -> None:
+    doc = pymupdf.open()
+    try:
+        # Halaman 1: 3 blok teks berjarak di atas, tengah, dan bawah halaman
+        p1 = doc.new_page(width=595, height=842)
+        p1.insert_textbox(
+            pymupdf.Rect(50, 40, 545, 170),
+            "Pasal 1\nKetentuan atas mengatur jam kerja normal pegawai delapan jam per hari.",
+            fontsize=11,
+        )
+        p1.insert_textbox(
+            pymupdf.Rect(50, 340, 545, 470),
+            "Pasal 2\nKetentuan tengah mengatur hak cuti tahunan setelah dua belas bulan bekerja.",
+            fontsize=11,
+        )
+        p1.insert_textbox(
+            pymupdf.Rect(50, 640, 545, 780),
+            "Pasal 3\nKetentuan bawah mengatur pemberitahuan lembur tertulis sebelumnya.",
+            fontsize=11,
+        )
+
+        # Halaman 2: tata letak dua kolom terpisah + ketentuan yang berlanjut ke halaman 3
+        p2 = doc.new_page(width=595, height=842)
+        p2.insert_textbox(
+            pymupdf.Rect(40, 60, 275, 260),
+            "Pasal 4\nKolom kiri menjelaskan kewajiban kerahasiaan data pelanggan perusahaan.",
+            fontsize=11,
+        )
+        p2.insert_textbox(
+            pymupdf.Rect(320, 60, 555, 260),
+            "Pasal 5\nKolom kanan menjelaskan larangan pembagian kredensial sistem internal.",
+            fontsize=11,
+        )
+        p2.insert_textbox(
+            pymupdf.Rect(50, 620, 545, 760),
+            "Pasal 6\n(1) Setiap pelanggaran keamanan data wajib dilaporkan dalam 1x24 jam.",
+            fontsize=11,
+        )
+
+        p3 = doc.new_page(width=595, height=842)
+        p3.insert_textbox(
+            pymupdf.Rect(50, 60, 545, 200),
+            "(2) Laporan pelanggaran disampaikan kepada tim kepatuhan dan penanggung jawab SOP.",
+            fontsize=11,
+        )
+        pdf_bytes = bytes(doc.tobytes())
+    finally:
+        doc.close()
+
+    parsed = parse_pdf_document(pdf_bytes, min_meaningful_chars_per_page=20)
+    chunks = chunk_parsed_pdf(parsed, target_tokens=180, max_tokens=300, overlap_tokens=30)
+
+    by_article = {c.article_label: c for c in chunks}
+    assert "Pasal 1" in by_article
+    assert "Pasal 2" in by_article
+    assert "Pasal 3" in by_article
+    assert "Pasal 4" in by_article
+    assert "Pasal 5" in by_article
+    assert "Pasal 6" in by_article
+
+    # Tidak mewarisi kotak atas halaman: masing-masing pasal cocok dengan koordinat blok aslinya
+    p1_boxes = by_article["Pasal 1"].bboxes
+    p2_boxes = by_article["Pasal 2"].bboxes
+    p3_boxes = by_article["Pasal 3"].bboxes
+    assert p1_boxes and all(b["y0"] < 0.25 for b in p1_boxes)
+    assert p2_boxes and all(0.35 <= b["y0"] <= 0.65 for b in p2_boxes)
+    assert p3_boxes and all(b["y0"] >= 0.70 for b in p3_boxes)
+
+    # Multi-kolom pada halaman 2 terpisah secara horizontal
+    col_left = by_article["Pasal 4"].bboxes
+    col_right = by_article["Pasal 5"].bboxes
+    assert col_left and all(b["x1"] < 0.50 for b in col_left)
+    assert col_right and all(b["x0"] > 0.50 for b in col_right)
+
+    # Ketentuan yang melintasi halaman 2 -> 3 mencatat bboxes dari kedua halaman
+    cross = by_article["Pasal 6"]
+    assert cross.page_start == 2
+    assert cross.page_end == 3
+    cross_pages = {int(b["page"]) for b in cross.bboxes}
+    assert cross_pages == {2, 3}
+
+
+def test_strip_repeated_headers_and_footers_also_prunes_block_bboxes() -> None:
+    pages = [
+        build_pdf_bytes_line
+        for build_pdf_bytes_line in [
+            "PT CONTOH PERSERO\nPasal 1\nIsi substansi halaman satu cukup panjang untuk diuji.",
+            "PT CONTOH PERSERO\nPasal 2\nIsi substansi halaman dua cukup panjang untuk diuji.",
+            "PT CONTOH PERSERO\nPasal 3\nIsi substansi halaman tiga cukup panjang untuk diuji.",
+            "PT CONTOH PERSERO\nPasal 4\nIsi substansi halaman empat cukup panjang untuk diuji.",
+        ]
+    ]
+    doc = pymupdf.open()
+    try:
+        for txt in pages:
+            page = doc.new_page(width=595, height=842)
+            lines = txt.split("\n", 1)
+            page.insert_textbox(pymupdf.Rect(50, 20, 545, 55), lines[0], fontsize=10)
+            page.insert_textbox(pymupdf.Rect(50, 320, 545, 500), lines[1], fontsize=11)
+        pdf_bytes = bytes(doc.tobytes())
+    finally:
+        doc.close()
+
+    parsed = parse_pdf_document(pdf_bytes, min_meaningful_chars_per_page=20)
+    chunks = chunk_parsed_pdf(parsed)
+    assert chunks
+    for c in chunks:
+        assert "PT CONTOH PERSERO" not in c.content
+        assert c.bboxes and all(b["y0"] > 0.25 for b in c.bboxes)

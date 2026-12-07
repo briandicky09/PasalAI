@@ -39,6 +39,38 @@ def _tail_overlap(text: str, overlap_tokens: int) -> str:
     return " ".join(words[-keep_words:])
 
 
+_MAX_CHUNKS_BBOXES = 24
+
+
+def _bbox_key(bbox: dict[str, float]) -> tuple[float, float, float, float, float]:
+    return (
+        float(bbox.get("page", 0.0)),
+        float(bbox.get("x0", 0.0)),
+        float(bbox.get("y0", 0.0)),
+        float(bbox.get("x1", 0.0)),
+        float(bbox.get("y1", 0.0)),
+    )
+
+
+def _merge_unique_bboxes(
+    existing: list[dict[str, float]],
+    incoming: list[dict[str, float]],
+    *,
+    limit: int = _MAX_CHUNKS_BBOXES,
+) -> list[dict[str, float]]:
+    merged: list[dict[str, float]] = []
+    seen: set[tuple[float, float, float, float, float]] = set()
+    for box in (*existing, *incoming):
+        key = _bbox_key(box)
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(dict(box))
+        if len(merged) >= limit:
+            break
+    return merged
+
+
 @dataclass(slots=True)
 class _Segment:
     text: str
@@ -47,6 +79,49 @@ class _Segment:
     article_label: str | None
     bboxes: list[dict[str, float]]
     starts_new_provision: bool
+
+
+@dataclass(slots=True)
+class _PageSegmentBuffer:
+    lines: list[str] = field(default_factory=list)
+    bboxes: list[dict[str, float]] = field(default_factory=list)
+    seen_keys: set[tuple[float, float, float, float, float]] = field(default_factory=set)
+    starts_new_provision: bool = False
+
+    def append(self, text_line: str, bbox: dict[str, float] | None) -> None:
+        self.lines.append(text_line)
+        if bbox is not None:
+            key = _bbox_key(bbox)
+            if key not in self.seen_keys and len(self.bboxes) < _MAX_CHUNKS_BBOXES:
+                self.seen_keys.add(key)
+                self.bboxes.append(dict(bbox))
+
+    def flush(
+        self,
+        *,
+        segments: list[_Segment],
+        page_number: int,
+        section_path: str | None,
+        article_label: str | None,
+    ) -> None:
+        if not self.lines:
+            return
+        text_block = "\n".join(self.lines).strip()
+        if text_block:
+            segments.append(
+                _Segment(
+                    text=text_block,
+                    page_number=page_number,
+                    section_path=section_path,
+                    article_label=article_label,
+                    bboxes=list(self.bboxes),
+                    starts_new_provision=self.starts_new_provision,
+                )
+            )
+        self.lines.clear()
+        self.bboxes.clear()
+        self.seen_keys.clear()
+        self.starts_new_provision = False
 
 
 def chunk_parsed_pdf(
@@ -75,118 +150,107 @@ def chunk_parsed_pdf(
         if page.is_scanned or not page.text.strip():
             continue
 
-        page_bboxes = [b.bbox for b in page.blocks]
-        lines = [ln.strip() for ln in page.text.splitlines() if ln.strip()]
-        buffer_lines: list[str] = []
-        buffer_new_prov = False
+        line_entries: list[tuple[str, dict[str, float] | None]] = []
+        if page.blocks:
+            for block in page.blocks:
+                for raw_ln in block.text.splitlines():
+                    cleaned_ln = raw_ln.strip()
+                    if cleaned_ln:
+                        line_entries.append((cleaned_ln, block.bbox))
+        else:
+            for raw_ln in page.text.splitlines():
+                cleaned_ln = raw_ln.strip()
+                if cleaned_ln:
+                    line_entries.append((cleaned_ln, None))
 
-        def _flush_buffer(
-            p_num: int,
-            p_boxes: list[dict[str, float]],
-            sec_path: str | None = _build_section_path(),
-            art_label: str | None = current_pasal or current_sub,
-        ) -> None:
-            nonlocal buffer_lines, buffer_new_prov
-            if not buffer_lines:
-                return
-            text_block = "\n".join(buffer_lines).strip()
-            if text_block:
-                segments.append(
-                    _Segment(
-                        text=text_block,
-                        page_number=p_num,
-                        section_path=sec_path,
-                        article_label=art_label,
-                        bboxes=p_boxes[:8],
-                        starts_new_provision=buffer_new_prov,
-                    )
-                )
-            buffer_lines = []
-            buffer_new_prov = False
+        buf = _PageSegmentBuffer()
 
-        for line in lines:
+        for line, line_bbox in line_entries:
             if m_bab := _RE_BAB.match(line):
-                _flush_buffer(
-                    page.page_number,
-                    page_bboxes,
-                    _build_section_path(),
-                    current_pasal or current_sub,
+                buf.flush(
+                    segments=segments,
+                    page_number=page.page_number,
+                    section_path=_build_section_path(),
+                    article_label=current_pasal or current_sub,
                 )
                 current_bab = m_bab.group(1).strip()
                 current_bagian = None
                 current_paragraf = None
                 current_pasal = None
                 current_sub = None
-                buffer_lines.append(line)
-                buffer_new_prov = True
+                buf.append(line, line_bbox)
+                buf.starts_new_provision = True
                 continue
 
             if m_bag := _RE_BAGIAN.match(line):
-                _flush_buffer(
-                    page.page_number,
-                    page_bboxes,
-                    _build_section_path(),
-                    current_pasal or current_sub,
+                buf.flush(
+                    segments=segments,
+                    page_number=page.page_number,
+                    section_path=_build_section_path(),
+                    article_label=current_pasal or current_sub,
                 )
                 current_bagian = m_bag.group(1).strip()
                 current_paragraf = None
                 current_pasal = None
-                buffer_lines.append(line)
-                buffer_new_prov = True
+                buf.append(line, line_bbox)
+                buf.starts_new_provision = True
                 continue
 
             if m_par := _RE_PARAGRAF.match(line):
-                _flush_buffer(
-                    page.page_number,
-                    page_bboxes,
-                    _build_section_path(),
-                    current_pasal or current_sub,
+                buf.flush(
+                    segments=segments,
+                    page_number=page.page_number,
+                    section_path=_build_section_path(),
+                    article_label=current_pasal or current_sub,
                 )
                 current_paragraf = m_par.group(1).strip()
                 current_pasal = None
-                buffer_lines.append(line)
-                buffer_new_prov = True
+                buf.append(line, line_bbox)
+                buf.starts_new_provision = True
                 continue
 
             if m_pasal := _RE_PASAL.match(line):
-                _flush_buffer(
-                    page.page_number,
-                    page_bboxes,
-                    _build_section_path(),
-                    current_pasal or current_sub,
+                buf.flush(
+                    segments=segments,
+                    page_number=page.page_number,
+                    section_path=_build_section_path(),
+                    article_label=current_pasal or current_sub,
                 )
                 current_pasal = m_pasal.group(1).strip()
                 current_sub = None
-                buffer_lines.append(line)
-                buffer_new_prov = True
+                buf.append(line, line_bbox)
+                buf.starts_new_provision = True
                 continue
 
             if m_sec := _RE_SECTION_NUM.match(line):
-                _flush_buffer(
-                    page.page_number,
-                    page_bboxes,
-                    _build_section_path(),
-                    current_pasal or current_sub,
+                buf.flush(
+                    segments=segments,
+                    page_number=page.page_number,
+                    section_path=_build_section_path(),
+                    article_label=current_pasal or current_sub,
                 )
                 current_sub = f"{m_sec.group(1)} {m_sec.group(2).strip()}"
-                buffer_lines.append(line)
-                buffer_new_prov = True
+                buf.append(line, line_bbox)
+                buf.starts_new_provision = True
                 continue
 
-            if _RE_AYAT.match(line) and buffer_lines:
-                _flush_buffer(
-                    page.page_number,
-                    page_bboxes,
-                    _build_section_path(),
-                    current_pasal or current_sub,
+            if _RE_AYAT.match(line) and buf.lines:
+                buf.flush(
+                    segments=segments,
+                    page_number=page.page_number,
+                    section_path=_build_section_path(),
+                    article_label=current_pasal or current_sub,
                 )
-                buffer_lines.append(line)
+                buf.append(line, line_bbox)
                 continue
 
-            buffer_lines.append(line)
+            buf.append(line, line_bbox)
 
-        _flush_buffer(
-            page.page_number, page_bboxes, _build_section_path(), current_pasal or current_sub
+        buf.flush(
+            segments=segments,
+            page_number=page.page_number,
+            section_path=_build_section_path(),
+            article_label=current_pasal or current_sub,
         )
 
     if not segments:
@@ -215,7 +279,7 @@ def chunk_parsed_pdf(
                 page_end=acc_page_end,
                 section_path=acc_section,
                 article_label=acc_article,
-                bboxes=acc_bboxes[:12],
+                bboxes=list(acc_bboxes[:_MAX_CHUNKS_BBOXES]),
             )
         )
         if carry_overlap:
@@ -258,7 +322,7 @@ def chunk_parsed_pdf(
                     acc_page_end = seg.page_number
                     acc_section = seg.section_path
                     acc_article = seg.article_label
-                    acc_bboxes = list(seg.bboxes)
+                    acc_bboxes = _merge_unique_bboxes([], seg.bboxes)
                     _emit_chunk(carry_overlap=True)
                     sub_buf = list(acc_texts)
                     sub_tok = acc_tokens
@@ -271,7 +335,7 @@ def chunk_parsed_pdf(
                 acc_page_end = seg.page_number
                 acc_section = seg.section_path
                 acc_article = seg.article_label
-                acc_bboxes = list(seg.bboxes)
+                acc_bboxes = _merge_unique_bboxes([], seg.bboxes)
                 _emit_chunk(carry_overlap=False)
             continue
 
@@ -293,7 +357,7 @@ def chunk_parsed_pdf(
             acc_article = seg.article_label
         if seg.section_path and not acc_section:
             acc_section = seg.section_path
-        acc_bboxes.extend(seg.bboxes)
+        acc_bboxes = _merge_unique_bboxes(acc_bboxes, seg.bboxes)
 
     if acc_texts:
         _emit_chunk(carry_overlap=False)
