@@ -57,6 +57,24 @@
 
 ---
 
+## System Architecture
+
+```mermaid
+flowchart LR
+    U[User / Browser] --> FE["Next.js 15 Frontend (App Router, React 19)"]
+    FE -->|"REST / SSE + HttpOnly Cookie + CSRF"| API["FastAPI Backend (Modular Monolith)"]
+    API --> PG["PostgreSQL 16 + pgvector (HNSW + Indonesian FTS)"]
+    API --> RD["Redis 7 (Rate Limits, Queue)"]
+    API --> S3["MinIO / S3 Private Bucket (Presigned URLs)"]
+    RD --> WK["ARQ Worker (PDF/DOCX/XLSX Parsing, Legal Chunking)"]
+    WK --> S3
+    WK --> PG
+    API --> AI["AI Providers (Embedding, Reranker, LLM)"]
+    WK --> AI
+```
+
+---
+
 ## Installation
 
 ### Option 1 — Docker Compose (Full Stack: PostgreSQL + pgvector, Redis, MinIO, Mailpit)
