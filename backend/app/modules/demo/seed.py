@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 
 import pymupdf
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.embeddings import BaseEmbeddingProvider
@@ -127,13 +127,12 @@ def build_deterministic_demo_pdf(spec: DemoDocumentSpec) -> bytes:
         doc.xref_set_key(-1, "ID", f"[<{deterministic_hex}><{deterministic_hex}>]")
         raw_bytes = bytes(doc.tobytes(garbage=4, deflate=True))
         # PyMuPDF selalu menghasilkan komponen kedua /ID secara acak; samakan panjang 32-hex
-        # agar SHA-256 deterministik tanpa menggeser offset xref trailer.
-        fixed_id = f"/ID[<{deterministic_hex}><{deterministic_hex}>]".encode("ascii")
+        # sambil mempertahankan spasi/format token asli agar offset xref tidak bergeser.
+        det_bytes = deterministic_hex.encode("ascii")
         return re.sub(
-            rb"/ID\[<[0-9A-Fa-f]{32}><[0-9A-Fa-f]{32}>\]",
-            fixed_id,
+            rb"(/ID\s*\[\s*<)[0-9A-Fa-f]{32}(>\s*<)[0-9A-Fa-f]{32}(>\s*\])",
+            rb"\g<1>" + det_bytes + rb"\g<2>" + det_bytes + rb"\g<3>",
             raw_bytes,
-            count=1,
         )
     finally:
         doc.close()
@@ -193,7 +192,10 @@ async def seed_public_demo(
 
         stmt = select(Document).where(
             Document.workspace_id == demo_ws.id,
-            Document.sha256_hash == validated.sha256_hash,
+            or_(
+                Document.sha256_hash == validated.sha256_hash,
+                Document.original_filename == spec.filename,
+            ),
             Document.deleted_at.is_(None),
         )
         doc = (await db.scalars(stmt)).first()
