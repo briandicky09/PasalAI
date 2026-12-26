@@ -23,7 +23,10 @@ def test_build_deterministic_demo_pdf_has_stable_hash() -> None:
     for spec in DEMO_SAMPLE_DOCUMENTS:
         first_bytes = build_deterministic_demo_pdf(spec)
         second_bytes = build_deterministic_demo_pdf(spec)
-        assert hashlib.sha256(first_bytes).hexdigest() == hashlib.sha256(second_bytes).hexdigest(), spec.filename
+        assert (
+            hashlib.sha256(first_bytes).hexdigest()
+            == hashlib.sha256(second_bytes).hexdigest()
+        ), spec.filename
 
 
 async def test_public_demo_seed_idempotency_and_endpoint_isolation(
