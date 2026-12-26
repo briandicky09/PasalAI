@@ -24,8 +24,7 @@ def test_build_deterministic_demo_pdf_has_stable_hash() -> None:
         first_bytes = build_deterministic_demo_pdf(spec)
         second_bytes = build_deterministic_demo_pdf(spec)
         assert (
-            hashlib.sha256(first_bytes).hexdigest()
-            == hashlib.sha256(second_bytes).hexdigest()
+            hashlib.sha256(first_bytes).hexdigest() == hashlib.sha256(second_bytes).hexdigest()
         ), spec.filename
 
 
