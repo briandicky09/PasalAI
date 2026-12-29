@@ -124,6 +124,12 @@ Copy `.env.example` to `.env` before running locally. Key variables defined in [
 
 ---
 
+### Embedding provider contract
+
+Each batch must return one numeric vector per input with unique zero-based integer indices. The adapter restores input order and checks vector dimensions and finite values before retrieval or indexing. Malformed batches return a service error instead of pairing a partial response with document chunks.
+
+Transport failures and HTTP 429, 500, 502, 503 and 504 use the configured retry budget. For HTTP 401, check the provider credentials before retrying. From the backend directory, run `python -m pytest tests/unit/test_embedding_contract.py` to test the contract offline. These tests do not measure retrieval accuracy.
+
 ## Usage
 
 1. **Try without registration:** Visit `/demo` (locally or at [pasalai.vercel.app/demo](https://pasalai.vercel.app/demo)) to test grounded Q&A, bound PDF citations, and abstention behavior on sample regulations.

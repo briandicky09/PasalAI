@@ -1,4 +1,5 @@
 import asyncio
+import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
@@ -86,18 +87,42 @@ class OpenAICompatibleEmbeddingProvider(BaseEmbeddingProvider):
                     continue
                 resp.raise_for_status()
                 body = resp.json()
-                items = sorted(body["data"], key=lambda item: int(item["index"]))
-                vectors = [list(map(float, item["embedding"])) for item in items]
-                for vec in vectors:
-                    if len(vec) != self._dimension:
+                items = body["data"]
+                if not isinstance(items, list) or len(items) != len(batch):
+                    raise ValueError
+                if any(type(item["index"]) is not int for item in items):
+                    raise ValueError
+                items.sort(key=lambda item: item["index"])
+                vectors: list[list[float]] = []
+                for index, item in enumerate(items):
+                    raw = item["embedding"]
+                    if item["index"] != index or not isinstance(raw, list):
+                        raise ValueError
+                    if len(raw) != self._dimension:
                         raise AppError(
                             code="EMBEDDING_DIMENSION_MISMATCH",
                             message="Dimensi vektor embedding tidak sesuai konfigurasi skema.",
                             status_code=500,
                         )
-                usage = int(body.get("usage", {}).get("total_tokens", 0))
+                    if any(type(v) not in (float, int) or not math.isfinite(v) for v in raw):
+                        raise ValueError
+                    vectors.append([float(v) for v in raw])
+                usage_data = body.get("usage") or {}
+                if not isinstance(usage_data, dict):
+                    raise ValueError
+                usage = int(usage_data.get("total_tokens", 0))
+                if usage < 0:
+                    raise ValueError
                 return vectors, usage
-            except (httpx.TimeoutException, httpx.TransportError, httpx.HTTPStatusError) as exc:
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ServiceUnavailableError(
+                    code="EMBEDDING_INVALID_RESPONSE",
+                    message="Respons layanan embedding tidak valid.",
+                ) from exc
+            except httpx.HTTPStatusError as exc:
+                last_exc = exc
+                break
+            except httpx.TransportError as exc:
                 last_exc = exc
                 if attempt < self._settings.ai_max_retries:
                     await asyncio.sleep(0.5 * (2**attempt))
