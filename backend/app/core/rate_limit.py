@@ -73,9 +73,13 @@ class RateLimiter:
                 client = get_pooled_redis_client()
                 should_close = False
             try:
-                count = int(await client.incr(redis_key))
-                if count == 1:
-                    await client.expire(redis_key, window_seconds + 2)
+                # Keep INCR and cleanup atomic even when the caller disconnects.
+                # The bucket in the key controls the window, not the cleanup TTL.
+                async with client.pipeline(transaction=True) as pipeline:
+                    pipeline.incr(redis_key)
+                    pipeline.expire(redis_key, window_seconds + 2)
+                    results = await pipeline.execute()
+                count = int(results[0])
                 remaining = max(0, limit - count)
                 return RateLimitResult(
                     allowed=count <= limit,
