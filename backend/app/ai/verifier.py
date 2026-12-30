@@ -25,6 +25,16 @@ def reconcile_citation_markers(answer_text: str, valid_markers: set[str]) -> str
     return "\n".join(line.rstrip() for line in cleaned.splitlines()).strip()
 
 
+def _box_matches_page(box: dict[str, Any], target_page: int) -> bool:
+    raw_page = box.get("page")
+    if isinstance(raw_page, bool) or raw_page is None:
+        return False
+    try:
+        return int(raw_page) == target_page
+    except (TypeError, ValueError):
+        return False
+
+
 def _resolve_verified_page_number(raw_page: Any, *, page_start: int, page_end: int) -> int:
     """Memastikan page_number selalu berada pada rentang halaman chunk asli."""
     lower = min(page_start, page_end)
@@ -154,16 +164,17 @@ class CitationVerifier:
                 dropped_invalid += 1
                 continue
 
-            if marker in seen_markers:
+            marker_key = marker.lower()
+            if marker_key in seen_markers:
                 continue
-            seen_markers.add(marker)
+            seen_markers.add(marker_key)
 
             resolved_page = _resolve_verified_page_number(
                 raw.get("page_number"),
                 page_start=chunk.page_start,
                 page_end=chunk.page_end,
             )
-            page_bboxes = [box for box in chunk.bboxes if int(box.get("page", 0)) == resolved_page]
+            page_bboxes = [box for box in chunk.bboxes if _box_matches_page(box, resolved_page)]
             resolved_bboxes = page_bboxes or list(chunk.bboxes)
 
             claim_text = str(raw.get("claim_text") or answer_text[:200]).strip()
@@ -224,16 +235,16 @@ class CitationVerifier:
             for v in parsed_verdicts["verdicts"]:
                 if not isinstance(v, dict):
                     continue
-                marker = str(v.get("marker") or "").strip()
+                marker_key = str(v.get("marker") or "").strip().lower()
                 v_status = str(v.get("status") or "UNSUPPORTED").upper()
                 if v_status not in {"SUPPORTED", "PARTIALLY_SUPPORTED", "UNSUPPORTED"}:
                     v_status = "UNSUPPORTED"
-                verdict_map[marker] = (v_status, v.get("reason"))
+                verdict_map[marker_key] = (v_status, v.get("reason"))
         except Exception:
             # Fail-closed: bila verifier error/timeout, tandai PARTIALLY_SUPPORTED & verifier_failed
             verifier_failed = True
             for item in candidate_citations:
-                verdict_map[item["marker"]] = (
+                verdict_map[item["marker"].lower()] = (
                     "PARTIALLY_SUPPORTED",
                     (
                         "Verifikasi entailment lanjutan tidak tersedia; "
@@ -249,7 +260,7 @@ class CitationVerifier:
             marker = item["marker"]
             chunk = item["chunk"]
             v_status, v_reason = verdict_map.get(
-                marker,
+                marker.lower(),
                 ("UNSUPPORTED", "Klaim tidak memperoleh konfirmasi entailment."),
             )
             if v_status == "UNSUPPORTED":
