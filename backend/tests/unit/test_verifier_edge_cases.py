@@ -2,7 +2,6 @@ import json
 from uuid import uuid4
 
 import pytest
-
 from app.ai.retrieval import RetrievedChunk
 from app.ai.verifier import CitationVerifier
 
@@ -11,7 +10,9 @@ class _FakeLLM:
     def __init__(self, verdict_payload: dict) -> None:
         self._payload = verdict_payload
 
-    async def generate_json(self, messages, *, temperature: float = 0.0, max_tokens: int = 800) -> str:
+    async def generate_json(
+        self, messages, *, temperature: float = 0.0, max_tokens: int = 800
+    ) -> str:
         return json.dumps(self._payload)
 
 
