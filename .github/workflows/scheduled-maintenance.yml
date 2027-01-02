@@ -1,0 +1,46 @@
+name: Scheduled Maintenance & Health
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maintenance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo-health:
+    uses: briandicky09/.github/.github/workflows/reusable-repo-health.yml@main
+    with:
+      check_lockfiles: false
+      fail_on_missing_docs: true
+
+  backend-maintenance:
+    uses: briandicky09/.github/.github/workflows/reusable-python-fastapi.yml@main
+    with:
+      python_version: "3.12"
+      working_directory: backend
+      installer: uv
+      run_ruff_check: true
+      run_ruff_format: true
+      run_mypy: true
+      mypy_target: app
+      run_pytest: false
+      run_pip_audit: true
+      fail_on_audit: false
+
+  frontend-maintenance:
+    uses: briandicky09/.github/.github/workflows/reusable-node-web.yml@main
+    with:
+      node_version: "22"
+      working_directory: frontend
+      run_lint: true
+      run_typecheck: true
+      run_test: true
+      run_build: false
+      run_audit: true
+      fail_on_audit: false
